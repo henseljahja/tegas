@@ -42,6 +42,15 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --quiet -r scripts/requirements.txt
+      # The render tests read the PDF text with pdftotext.
+      - name: install poppler
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils ;;
+            macOS) brew install --quiet poppler ;;
+            Windows) choco install poppler --yes --no-progress ;;
+          esac
+          pdftotext -v
       - run: scripts/check.sh
 
   # Each binding is its own workspace, so the tests above do not reach it.
