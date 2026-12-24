@@ -41,9 +41,10 @@ pub use keys::{
 pub use overview::{State, Status};
 pub use pdf::{PdfSignature, PdfSignatureKind, RootUse, Roots, MAX_FINAL};
 pub use sign::{
-    add_timestamp, complete_signature, finalize_plan, merge, prepare_signature, seal,
-    signature_file_name, status, Completed, FinalizePlan, LoginRequest, Merged, PendingSignature,
-    Prepared, Randomness, SealInput, SignRequest,
+    add_timestamp, complete_held_signature, complete_signature, finalize_plan, merge,
+    prepare_held_signature, prepare_signature, seal, signature_file_name, status, Completed,
+    FinalizePlan, LoginRequest, Merged, PendingSignature, Prepared, Randomness, SealInput,
+    SignRequest,
 };
 pub use signature::{login_nonce, pae, stamped_hash, Decision, Record, Role, PAYLOAD_TYPE};
 pub use statement::{FileEntry, Person, Statement, VERSION};

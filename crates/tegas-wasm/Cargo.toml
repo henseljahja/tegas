@@ -1,0 +1,28 @@
+[package]
+name = "tegas-wasm"
+description = "Tegas in the browser: the signing page and the editor use it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The PDF engine. The pages load the build with it only when it is needed.
+engine = []
+
+[dependencies]
+tegas-core = { path = "../tegas-core" }
+tegas-data = { path = "../tegas-data" }
+tegas-office = { path = "../tegas-office" }
+tegas-render = { path = "../tegas-render" }
+tegas-seal = { path = "../tegas-seal" }
+tegas-theme = { path = "../tegas-theme" }
+sha2.workspace = true
+# The same as in tegas-render, for the engine that is shared with the command.
+lopdf = { version = "=0.48.0", default-features = false }
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+

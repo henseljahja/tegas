@@ -186,7 +186,19 @@ pub fn export_xlsx(source: &[u8], options: &ExportOptions) -> Result<Vec<u8>, Of
         &doc,
         options.embed_source.then_some(source),
         options.allow_long_numbers,
+        None,
     )
+}
+
+/// Writes an Excel file with one table of the document, counted from 0 in the
+/// order of the document. The source is never put inside.
+pub fn export_xlsx_table(
+    source: &[u8],
+    options: &ExportOptions,
+    table: usize,
+) -> Result<Vec<u8>, OfficeError> {
+    let doc = render::load(source, options)?;
+    xlsx::write(&doc, None, options.allow_long_numbers, Some(table))
 }
 
 /// Reads a Word file.

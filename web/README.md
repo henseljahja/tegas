@@ -1,0 +1,77 @@
+# Tegas in the browser
+
+One static web app with two pages, and no server of ours.
+
+- `index.html`, the signing page: open a `.tegasx` file, read it, sign or reject, merge copies, see who is missing, verify, seal and finalize.
+- `editor.html`, the editor: write `.tegas` text with live checks, apply safe fixes, preview it, and export one block.
+
+**Signatures are previews. Do not use them for real sign-offs.**
+
+## Build
+
+Needs Rust (with the `wasm32-unknown-unknown` target) and Node 24.
+
+```sh
+cd web
+npm ci
+npm run wasm    # builds src/wasm; installs wasm-bindgen into web/.tools once
+npm run build   # makes dist/
+npm run hashes  # prints the SHA-256 of every released file
+```
+
+## Host it
+
+Copy `dist/` to any HTTPS web host. Signing needs HTTPS (or `localhost`).
+
+**No login registration is built in.** As shipped, people can read, check and edit files, but **nobody can sign**, and the page says so. Change `tegas-settings.json` beside the page:
+
+```json
+{
+  "registrations": [
+    {"kind": "oidc", "issuer": "https://login.vendor.example", "client-id": "tegas-signing", "domain": "vendor.example"}
+  ],
+  "company-domains": ["client.example"]
+}
+```
+
+- `registrations`: `kind` is `google`, `entra` or `oidc`. `entra` also needs `tenant`. `domain` is the email domain that this login may vouch for (`*` only for Google). Optional: `user-id-claim`.
+- `company-domains`: the page fetches `https://DOMAIN/.well-known/tegas-company.json` ([format](../spec/SEAL.md)). That server must send `Access-Control-Allow-Origin` for your page.
+
+At the provider, register an app used only for Tegas signing, with the exact address of `index.html` as people open it (such as `https://sign.client.example/`) as redirect address. Google uses the ID token flow. The others use the code flow with PKCE as a public client, so the token address must allow requests from a web page (Entra: register a single-page application).
+
+Send these headers:
+
+```text
+Content-Security-Policy: frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+```
+
+`.wasm` must be served as `application/wasm` and `.mjs` as JavaScript. Turn on brotli or gzip. Each page also carries its own content security policy. It allows no remote script, style or font. It allows connections to any `https:` address, because providers and company files can be anywhere. You may narrow `connect-src` to yours.
+
+Signers must trust whoever hosts the page. Published hashes help the host check its copy. They do not protect a signer from a host that changes the page.
+
+## What leaves the device
+
+Only these requests: `tegas-settings.json` from your host, company files, the discovery document and keys of providers in the trusted list, and the login itself (with the token request). No file is uploaded. No analytics.
+
+The browser keeps the language, theme, added company domains and provider keys. During a login it also keeps the file and a signing key that cannot be read out. Both are deleted when the login comes back. A login that never comes back is deleted on a later visit, after one hour.
+
+## Test
+
+```sh
+npm test                                   # unit tests
+npx playwright install chromium webkit     # once
+npm run build && npm run e2e               # browser tests, phone and desktop
+```
+
+The browser tests use a fake provider on this computer and build the `tegas` command (needs `openssl`).
+
+## Not proven
+
+- No real Google, Microsoft or other registration has been tried.
+- No real phone, no screen reader and no Firefox have been tried. The phone tests are Chromium and WebKit at 360 px on a Mac.
+- No outside security or accessibility review.
+- Messages of the checker and of verify are in English only.
+- A key that a provider has dropped before this browser first saw it cannot be used here. Verify with the command and a key list instead.
+- Own profiles and themes work only in the command.

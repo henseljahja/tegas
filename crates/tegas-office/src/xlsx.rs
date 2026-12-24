@@ -533,8 +533,12 @@ pub(crate) fn write(
     doc: &Loaded,
     source: Option<&[u8]>,
     allow_long: bool,
+    only: Option<usize>,
 ) -> Result<Vec<u8>, OfficeError> {
-    let found = tables(&doc.document.blocks, doc.title());
+    let mut found = tables(&doc.document.blocks, doc.title());
+    if let Some(n) = only {
+        found = found.into_iter().skip(n).take(1).collect();
+    }
     if found.is_empty() {
         return Err(OfficeError::new(
             "The document has no table, so there is nothing to put in Excel",

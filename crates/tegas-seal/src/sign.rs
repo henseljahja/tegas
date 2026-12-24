@@ -211,6 +211,9 @@ pub struct PendingSignature {
     client_id: String,
     #[zeroize(skip)]
     asked: i64,
+    /// The platform holds the private key, and `key` is the public key.
+    #[zeroize(skip)]
+    held: bool,
 }
 
 impl PendingSignature {
@@ -222,6 +225,11 @@ impl PendingSignature {
     /// Whether the answer belongs to this login.
     pub fn state_fits(&self, state: &str) -> bool {
         self.state == state
+    }
+
+    /// The bytes to sign with a key that the platform holds (section 4.2).
+    pub fn signing_bytes(&self) -> Vec<u8> {
+        signature::pae(signature::PAYLOAD_TYPE, &self.record)
     }
 
     /// For the storage of a browser during the redirect. **Holds the key.**
@@ -237,6 +245,7 @@ impl PendingSignature {
                 ("email", Json::str(&self.email)),
                 ("client-id", Json::str(&self.client_id)),
                 ("asked", Json::Number(self.asked.to_string())),
+                ("held", Json::Bool(self.held)),
             ])
             .to_compact()
             .into_bytes(),
@@ -260,6 +269,7 @@ impl PendingSignature {
                 email: r.text("email")?.into(),
                 client_id: r.text("client-id")?.into(),
                 asked: r.int("asked")? as i64,
+                held: matches!(r.get("held")?, Json::Bool(true)),
             };
             r.end()?;
             Ok(pending)
@@ -375,6 +385,29 @@ pub fn prepare_signature(
     random: Randomness,
     options: &VerifyOptions,
 ) -> Result<Prepared> {
+    prepare(sealed, request, random, None, options)
+}
+
+/// `prepare_signature` for a throwaway Ed25519 key that the platform made and
+/// holds, such as a non-extractable WebCrypto key. `random.key` is not used.
+/// Finish with `complete_held_signature`.
+pub fn prepare_held_signature(
+    sealed: &[u8],
+    request: SignRequest,
+    public_key: [u8; 32],
+    random: Randomness,
+    options: &VerifyOptions,
+) -> Result<Prepared> {
+    prepare(sealed, request, random, Some(public_key), options)
+}
+
+fn prepare(
+    sealed: &[u8],
+    request: SignRequest,
+    random: Randomness,
+    held: Option<[u8; 32]>,
+    options: &VerifyOptions,
+) -> Result<Prepared> {
     let container = Container::open(sealed)?;
     let person = find_person(&container.statement, request.role, request.email)?;
     let options = VerifyOptions {
@@ -408,9 +441,11 @@ pub fn prepare_signature(
     let record = record.to_bytes();
     let (entry, client_id) = registration(options.trusted, person, request.client_id)?;
 
-    let public_key = ed25519_dalek::SigningKey::from_bytes(&random.key)
-        .verifying_key()
-        .to_bytes();
+    let public_key = held.unwrap_or_else(|| {
+        ed25519_dalek::SigningKey::from_bytes(&random.key)
+            .verifying_key()
+            .to_bytes()
+    });
     let google = entry.kind == ProviderKind::Google;
     let state = b64url(&random.state);
     let login = LoginRequest {
@@ -436,7 +471,8 @@ pub fn prepare_signature(
     Ok(Prepared {
         login,
         pending: PendingSignature {
-            key: random.key,
+            key: held.unwrap_or(random.key),
+            held: held.is_some(),
             salt: random.salt,
             code_verifier: random.code_verifier,
             state,
@@ -464,6 +500,40 @@ pub fn complete_signature(
     sealed: &[u8],
     pending: PendingSignature,
     id_token: &str,
+    options: &VerifyOptions,
+) -> Result<Completed> {
+    if pending.held {
+        return fail(
+            Code::S4005,
+            "This login was started with another kind of key. Start again",
+        );
+    }
+    complete(sealed, pending, id_token, None, options)
+}
+
+/// `complete_signature` for a held key: `signature` is its Ed25519 signature
+/// of `PendingSignature::signing_bytes`.
+pub fn complete_held_signature(
+    sealed: &[u8],
+    pending: PendingSignature,
+    id_token: &str,
+    signature: [u8; 64],
+    options: &VerifyOptions,
+) -> Result<Completed> {
+    if !pending.held {
+        return fail(
+            Code::S4005,
+            "This login was started with another kind of key. Start again",
+        );
+    }
+    complete(sealed, pending, id_token, Some(signature), options)
+}
+
+fn complete(
+    sealed: &[u8],
+    pending: PendingSignature,
+    id_token: &str,
+    held: Option<[u8; 64]>,
     options: &VerifyOptions,
 ) -> Result<Completed> {
     let mut container = Container::open(sealed)?;
@@ -497,12 +567,23 @@ pub fn complete_signature(
     if login.registration != pending.client_id {
         return fail(Code::S5006, "The login was made for another app");
     }
-    let file = SignatureFile::sign(
-        &pending.key,
-        pending.salt,
-        pending.record.clone(),
-        id_token.into(),
-    );
+    let file = match held {
+        // `signature::check` below verifies it with the public key.
+        Some(signature) => SignatureFile {
+            payload: pending.record.clone(),
+            signature,
+            public_key: pending.key,
+            salt: pending.salt,
+            token: id_token.into(),
+            timestamp: None,
+        },
+        None => SignatureFile::sign(
+            &pending.key,
+            pending.salt,
+            pending.record.clone(),
+            id_token.into(),
+        ),
+    };
     drop(pending);
     let signature = file.name();
     let bytes = file.to_bytes();

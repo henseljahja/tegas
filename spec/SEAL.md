@@ -235,7 +235,7 @@ The program that signs does this, in this order:
 1. Read the file and check it as `verify` does. Refuse if the content changed, the structure is wrong, the PDF does not match, the profile rules fail, or a signature is broken. A signer is also refused if the author has not signed (S4010). Missing and unconfirmed signatures do not block. If the author's login is not confirmed, or the PDF could not be compared, warn first.
 2. Refuse if this person already made a decision in this role with a confirmed login (S4014). An unconfirmed signature in their name does not stop them.
 3. Let the person read `document.pdf` and choose to sign or to reject.
-4. Take 32 random bytes for each of: the throwaway key, the salt, `state`, and the PKCE code verifier. Build the record and the nonce.
+4. Take 32 random bytes for each of: the throwaway key, the salt, `state`, and the PKCE code verifier. Build the record and the nonce. The throwaway key may instead be made and held by the platform, so that no program can read it, such as a non-extractable WebCrypto Ed25519 key.
 5. Send the person to the provider (section 5.1).
 6. Check the token as in section 6, and also that the present time is not later than `exp` plus the clock margin, and that `iat` is not earlier than the start of the login minus the clock margin (S5012). A token that is not confirmed is not used.
 7. Sign, delete the throwaway key, and write the signature file.

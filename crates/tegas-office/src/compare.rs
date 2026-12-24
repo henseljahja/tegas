@@ -333,7 +333,7 @@ pub(crate) fn docx(embedded: Embedded, file: &Docx, options: &ImportOptions) -> 
 pub(crate) fn xlsx(embedded: Embedded, file: &Xlsx, options: &ImportOptions) -> EmbeddedSource {
     let differences = (|| {
         let loaded = load(&embedded.source, options, &[])?;
-        let again = read_xlsx::read(&zip::open(&xlsx::write(&loaded, None, true)?)?)?;
+        let again = read_xlsx::read(&zip::open(&xlsx::write(&loaded, None, true, None)?)?)?;
         Ok(difference(&xlsx_lines(&again), &xlsx_lines(file)))
     })();
     result(
