@@ -194,8 +194,8 @@ impl<'a> Parser<'a> {
             return Err((1306, self.first(i)));
         };
         let mut text = String::new();
-        for n in i + 1..close {
-            let chars = &self.lines[n].chars;
+        for (n, line) in self.lines.iter().enumerate().take(close).skip(i + 1) {
+            let chars = &line.chars;
             let lead = chars.iter().take_while(|&&c| c == ' ').count();
             if lead >= column {
                 text.extend(&chars[column..]);
