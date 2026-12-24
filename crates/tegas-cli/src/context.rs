@@ -124,12 +124,26 @@ pub fn safe(text: &str) -> String {
             out.push_str(" ... ");
         }
         if i < head || i >= tail {
-            if tegas_core::value::is_forbidden(c) {
-                out.extend(c.escape_unicode());
-            } else {
-                out.push(c);
-            }
+            escape(c, &mut out);
         }
+    }
+    out
+}
+
+fn escape(c: char, out: &mut String) {
+    if tegas_core::value::is_forbidden(c) {
+        out.extend(c.escape_unicode());
+    } else {
+        out.push(c);
+    }
+}
+
+/// A path for a terminal: made safe like [`safe`], and never cut, so that the
+/// user can use it.
+pub fn safe_path(path: &Path) -> String {
+    let mut out = String::new();
+    for c in path.display().to_string().chars() {
+        escape(c, &mut out);
     }
     out
 }

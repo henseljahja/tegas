@@ -27,17 +27,37 @@ pub struct Output {
 pub struct TimestampArgs {
     /// Ask this time stamp authority (RFC 3161, http or https) to stamp the
     /// signature
-    #[arg(long, value_name = "URL", value_parser = web_address)]
+    #[arg(long, value_name = "URL")]
     timestamp_url: Option<String>,
 }
 
-/// Checked before the login, so that no login is wasted on a wrong address.
-fn web_address(text: &str) -> Result<String, String> {
-    match text.parse::<ureq::http::Uri>() {
-        Ok(uri) if matches!(uri.scheme_str(), Some("http" | "https")) && uri.host().is_some() => {
-            Ok(text.to_string())
+impl TimestampArgs {
+    /// Checked before the login, so that no login is wasted on a wrong
+    /// address. Not a value parser of clap: its message repeats the value,
+    /// which may hold a password.
+    fn check(&self) -> Result<(), String> {
+        let Some(url) = &self.timestamp_url else {
+            return Ok(());
+        };
+        // A user part, as in `user:password@host`.
+        let user = url
+            .split_once("://")
+            .and_then(|(_, rest)| rest.split(['/', '?', '#']).next())
+            .is_some_and(|authority| authority.contains('@'));
+        if user {
+            return Err(
+                "the time stamp address must not hold a user or password: it must need no login"
+                    .into(),
+            );
         }
-        _ => Err("it must be an http:// or https:// address".into()),
+        match url.parse::<ureq::http::Uri>() {
+            Ok(uri)
+                if matches!(uri.scheme_str(), Some("http" | "https")) && uri.host().is_some() =>
+            {
+                Ok(())
+            }
+            _ => Err("the time stamp address must be an http:// or https:// address".into()),
+        }
     }
 }
 
@@ -352,6 +372,7 @@ pub fn read_sealed(path: &std::path::Path) -> Result<Vec<u8>, String> {
 }
 
 pub fn seal(args: &SealArgs, global: &Global) -> Result<Outcome, String> {
+    args.time.check()?;
     state::may_write(&args.out.output, args.out.force)?;
     let trusted = global.trusted_list()?;
     let author = person(&args.author, &trusted)?;
@@ -398,6 +419,7 @@ pub fn seal(args: &SealArgs, global: &Global) -> Result<Outcome, String> {
 }
 
 pub fn sign(args: &SignArgs, global: &Global) -> Result<Outcome, String> {
+    args.time.check()?;
     state::may_write(&args.out.output, args.out.force)?;
     let sealed = read_sealed(&args.file)?;
     let claims = tegas_seal::status(&sealed).map_err(|p| p.to_string())?;
@@ -425,6 +447,7 @@ pub fn sign(args: &SignArgs, global: &Global) -> Result<Outcome, String> {
 }
 
 pub fn reject(args: &RejectArgs, global: &Global) -> Result<Outcome, String> {
+    args.time.check()?;
     state::may_write(&args.out.output, args.out.force)?;
     let sealed = read_sealed(&args.file)?;
     let net = Net::new(&args.net)?;

@@ -112,7 +112,7 @@ impl Config {
 }
 
 impl Global {
-    fn home(&self) -> Result<PathBuf, String> {
+    pub fn home(&self) -> Result<PathBuf, String> {
         if let Some(home) = &self.home {
             return Ok(home.clone());
         }

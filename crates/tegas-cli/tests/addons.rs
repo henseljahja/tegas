@@ -14,7 +14,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Output;
+use std::process::{Output, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -253,6 +253,32 @@ fn time_stamps_from_a_fake_authority() {
         2,
     );
     assert!(out.contains("http:// or https://"), "{out}");
+
+    // An address with a user part is refused before the login, and never shown.
+    for url in [
+        "http://user:hunter2@127.0.0.1:1/ts?key=k123",
+        "ftp://user:hunter2@x.example/",
+    ] {
+        let signed = round.file("sealed.tegasx");
+        let out = round.file("e.tegasx");
+        let result = run(
+            &round.home,
+            &[
+                "sign",
+                s(&signed),
+                "--as",
+                "budi@client.example",
+                "-o",
+                s(&out),
+                "--timestamp-url",
+                url,
+            ],
+        );
+        let all = code(&result, 2);
+        assert!(all.contains("time stamp address"), "{all}");
+        assert!(!all.contains("hunter2") && !all.contains("k123"), "{all}");
+        assert!(!out.exists());
+    }
 }
 
 /// A stamping program that sends the PDF to the fake service with curl. 401
@@ -311,6 +337,10 @@ fn stamping_with_a_fake_service() {
     };
     let note = |mode: &str| round.file(&format!("{mode}.pdf.request"));
 
+    // Each case below starts with no record of an earlier request for this PDF.
+    let forget = || {
+        let _ = std::fs::remove_dir_all(round.home.join("stamps"));
+    };
     let (good, seen) = serve(move |body| Some((200, signer.sign_pdf(body, now()))));
     // Without --yes nothing is sent.
     let (result, out) = stamp("ask", &good, &[]);
@@ -343,16 +373,44 @@ fn stamping_with_a_fake_service() {
         .unwrap();
     assert!(all.contains(id));
 
+    // Paid once: not sent again, under any output name and also with --force.
+    for (mode, extra) in [
+        ("good2", &["--yes"][..]),
+        ("good", &["--yes", "--force"][..]),
+        ("good3", &["--yes", "--pay-again", "0000"][..]),
+    ] {
+        let (result, _) = stamp(mode, &good, extra);
+        let all = code(&result, 2);
+        assert!(
+            all.contains("nothing was sent") && all.contains(id),
+            "{all}"
+        );
+    }
+    assert_eq!(seen.lock().unwrap().len(), 1);
+    // Naming the earlier request pays again, and only once.
+    let again = ["--yes", "--pay-again", id];
+    let (result, _) = stamp("again", &good, &again);
+    code(&result, 3);
+    let (result, _) = stamp("again2", &good, &again);
+    assert!(code(&result, 2).contains("nothing was sent"));
+    assert_eq!(seen.lock().unwrap().len(), 2);
+    forget();
+
     let (changed, _) = serve(|_| Some((200, b"%PDF-1.7\nother\n".to_vec())));
     let (result, out) = stamp("changed", &changed, &["--yes"]);
     let all = code(&result, 1);
     assert!(all.contains("before stamping: CHANGED"), "{all}");
     assert!(out.exists());
 
+    forget();
+
     let (same, _) = serve(|body| Some((200, body.to_vec())));
     let (result, _) = stamp("same", &same, &["--yes"]);
     assert!(code(&result, 1).contains("unchanged: there is no stamp"));
 
+    forget();
+
+    // Nothing charged leaves no record, so the next run sends.
     let (denied, seen) = serve(|_| Some((401, Vec::new())));
     let (result, out) = stamp("denied", &denied, &["--yes"]);
     let all = code(&result, 2);
@@ -368,6 +426,7 @@ fn stamping_with_a_fake_service() {
         ("silent", &silent, &["--yes", "--timeout", "1"][..]),
         ("junk", &junk, &["--yes"][..]),
     ] {
+        forget();
         let (result, out) = stamp(mode, url, extra);
         let all = code(&result, 2);
         assert!(all.contains("UNKNOWN RESULT for request id"), "{all}");
@@ -379,9 +438,134 @@ fn stamping_with_a_fake_service() {
         // A second run does not send again.
         let (result, _) = stamp(mode, url, extra);
         assert!(code(&result, 2).contains("nothing was sent"));
+        // Nor does a run with another output name.
+        let (result, _) = stamp(&format!("{mode}-other"), url, extra);
+        let all = code(&result, 2);
+        assert!(
+            all.contains("nothing was sent") && all.contains(id.trim()),
+            "{all}"
+        );
     }
     assert_eq!(seen_failed.lock().unwrap().len(), 1);
     assert_eq!(seen_silent.lock().unwrap().len(), 1);
+
+    // A program that only writes a file for each call.
+    let tool = |name: &str, body: &str| {
+        let path = round.file(name);
+        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    };
+    let stamp_args = |tool: &Path, pdf: &str, out: &Path| -> Vec<String> {
+        [
+            "stamp",
+            pdf,
+            s(&signed),
+            "-o",
+            s(out),
+            "--program",
+            s(tool),
+            "--provider-name",
+            "Fake Stamp Co (stamp.example)",
+            "--yes",
+        ]
+        .map(String::from)
+        .to_vec()
+    };
+    let call = |args: &[String], stdin: Option<&[u8]>| {
+        let mut child = command(&round.home)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let _ = child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(stdin.unwrap_or_default());
+        child.wait_with_output().unwrap()
+    };
+    let drop_work = |out: &Path| {
+        let mut note = out.to_path_buf().into_os_string();
+        note.push(".request");
+        if let Ok(id) = std::fs::read_to_string(note) {
+            let work = std::env::temp_dir().join(format!("tegas-stamp-{}", id.trim()));
+            let _ = std::fs::remove_dir_all(work);
+        }
+    };
+
+    // Long paths are printed whole, each on its own line.
+    forget();
+    let long = round.file(&"l".repeat(120)).join("m".repeat(200));
+    std::fs::create_dir_all(&long).unwrap();
+    let out = long.join("u.pdf");
+    let fails = tool("fails.sh", "exit 1");
+    let all = code(&call(&stamp_args(&fails, s(&pdf), &out), None), 2);
+    let note_line = format!("{}.request", s(&out));
+    assert!(all.lines().any(|l| l.trim() == note_line), "{all}");
+    assert!(all.contains("Do not run this again before you have asked your provider"));
+    drop_work(&out);
+
+    // What the program prints is never repeated, and `-` is not standard input.
+    for (name, body) in [
+        ("leak", r#"echo '{"error":"denied","token":"SECRET123"}'"#),
+        ("dash", "echo -"),
+        ("device", "echo /dev/stdin"),
+    ] {
+        forget();
+        let out = round.file(&format!("{name}.pdf"));
+        let printer = tool(&format!("{name}.sh"), body);
+        let result = call(&stamp_args(&printer, s(&pdf), &out), Some(&original));
+        let all = code(&result, 2);
+        assert!(all.contains("UNKNOWN RESULT"), "{all}");
+        assert!(!all.contains("SECRET123") && !out.exists(), "{all}");
+        assert!(all.contains("answer.txt"), "{all}");
+        drop_work(&out);
+    }
+
+    // A time limit that can never work is refused before anything is sent.
+    forget();
+    let count = round.file("count");
+    let counter = tool(
+        "count.sh",
+        &format!(
+            "echo x >> '{}'\ncp \"$1\" \"$1.s\"\necho \"$1.s\"",
+            s(&count)
+        ),
+    );
+    let out = round.file("zero.pdf");
+    let mut args = stamp_args(&counter, s(&pdf), &out);
+    args.extend(["--timeout", "0"].map(String::from));
+    code(&call(&args, None), 2);
+    assert!(!count.exists() && !out.exists());
+
+    // Two runs with one output name, the second still reading when the first
+    // finishes. It has its own home folder, so no record of the PDF helps.
+    let other = round.file("other-home");
+    std::fs::create_dir_all(&other).unwrap();
+    for entry in std::fs::read_dir(&round.home).unwrap().flatten() {
+        if entry.path().is_file() {
+            std::fs::copy(entry.path(), other.join(entry.file_name())).unwrap();
+        }
+    }
+    let out = round.file("race.pdf");
+    let mut late = command(&other)
+        .args(stamp_args(&counter, "-", &out))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_secs(2));
+    // Unchanged PDF: there is no stamp, but the file is written.
+    code(&call(&stamp_args(&counter, s(&pdf), &out), None), 1);
+    late.stdin.take().unwrap().write_all(&original).unwrap();
+    let all = code(&late.wait_with_output().unwrap(), 2);
+    assert!(all.contains("nothing was sent"), "{all}");
+    assert_eq!(std::fs::read_to_string(&count).unwrap(), "x\n");
+    assert!(!round.file("race.pdf.request").exists());
 
     // A PDF that is not the final PDF of the sealed file is never sent.
     std::fs::write(&pdf, [&original[..], b"x"].concat()).unwrap();

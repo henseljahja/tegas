@@ -15,11 +15,16 @@ tegas verify budi.tegasx --root-timestamp tsa-root.der
 
 ## What is sent
 
-A SHA-256 hash, over HTTP or HTTPS (RFC 3161 section 3.4). Not the document, not your email. The authority does see your network address and the time. No redirect is followed. The address must need no login.
+A SHA-256 hash, over HTTP or HTTPS (RFC 3161 section 3.4). Not the document, not your email. The authority does see your network address and the time. No redirect is followed. The address must need no login, and one with a user or password in it is refused.
 
 ## If it fails
 
 The login is already done, so the signature is written **without** a time stamp. The command says `NO TIME STAMP` and ends with exit code 3. A time stamp cannot be added later by this command. A stamp is refused if it is for another hash, or its time does not fit the login.
+
+## What an authority must support
+
+- The signed attribute `signingCertificateV2`, or the older `signingCertificate`.
+- Signatures with RSA of 2048 to 4096 bits, or with P-256, and SHA-256, SHA-384 or SHA-512 (P-256 with SHA-256 only).
 
 ## Trust
 

@@ -122,9 +122,10 @@ impl Provider for CommandProvider {
             .map_err(|e| unknown(format!("cannot read the answer of the program: {e}")))?;
         let line = text.strip_suffix('\n').unwrap_or(&text);
         let line = line.strip_suffix('\r').unwrap_or(line);
-        if line.is_empty() || line.contains('\n') || text.len() as u64 > MAX_ANSWER {
+        // `-` would mean standard input to the caller, not a file.
+        if line.is_empty() || line == "-" || line.contains('\n') || text.len() as u64 > MAX_ANSWER {
             return Err(unknown(
-                "the program did not print exactly one line with the path of the stamped PDF"
+                "the program did not print exactly one line with the path of the stamped PDF. See answer.txt in the folder below"
                     .into(),
             ));
         }

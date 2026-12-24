@@ -7,6 +7,7 @@
 use crate::der::{self, oid, Der};
 use crate::keys::{Hash, PublicKey};
 use p256::ecdsa::signature::hazmat::PrehashVerifier;
+use sha1::Sha1;
 use sha2::{Digest, Sha256};
 
 const SIGNED_DATA: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x07 0x02);
@@ -15,6 +16,7 @@ const TST_INFO: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x09 0x10 0x01 0
 const CONTENT_TYPE: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x09 0x03);
 const MESSAGE_DIGEST: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x09 0x04);
 const SIGNING_TIME: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x09 0x05);
+const SIGNING_CERTIFICATE: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x09 0x10 0x02 0x0C);
 const SIGNING_CERTIFICATE_V2: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x09 0x10 0x02 0x2F);
 pub(crate) const SHA256: &[u8] = oid!(0x60 0x86 0x48 0x01 0x65 0x03 0x04 0x02 0x01);
 const SHA384: &[u8] = oid!(0x60 0x86 0x48 0x01 0x65 0x03 0x04 0x02 0x02);
@@ -536,22 +538,32 @@ pub(crate) fn check_timestamp(
     Ok((time, for_stamps && signed.leads_to(roots, time)))
 }
 
-/// Whether `signingCertificateV2` holds the hash of the signer's certificate.
+/// Whether `signingCertificateV2`, or else `signingCertificate`, holds the hash
+/// of the signer's certificate (RFC 5816 section 2.2.1).
 fn names_certificate(signed: &Signed, signer: &Certificate) -> bool {
-    let read = || -> Option<bool> {
-        let value = signed.attribute(SIGNING_CERTIFICATE_V2)?;
+    let first = |value: der::Item<'_>, v2: bool| -> Option<bool> {
         let mut first = der::only(value.whole, der::SEQUENCE)?
             .open(der::SEQUENCE)?
             .open(der::SEQUENCE)?;
-        // SHA-256 is the default and is then left out.
-        let hash = if first.peek() == Some(der::SEQUENCE) {
-            digest_algorithm(&mut first)?
+        let named = if !v2 {
+            // ESSCertID: always SHA-1.
+            Sha1::digest(signer.whole).to_vec()
+        } else if first.peek() == Some(der::SEQUENCE) {
+            digest_algorithm(&mut first)?.of(signer.whole)
         } else {
-            Hash::Sha256
+            // SHA-256 is the default and is then left out.
+            Hash::Sha256.of(signer.whole)
         };
-        Some(first.take(der::OCTET_STRING)?.body == hash.of(signer.whole))
+        Some(first.take(der::OCTET_STRING)?.body == named)
     };
-    read().unwrap_or(false)
+    // The older attribute counts only when there is no V2 at all.
+    let found = match signed.attribute(SIGNING_CERTIFICATE_V2) {
+        Some(value) => first(value, true),
+        None => signed
+            .attribute(SIGNING_CERTIFICATE)
+            .and_then(|value| first(value, false)),
+    };
+    found.unwrap_or(false)
 }
 
 /// The request for a time stamp of `hash`.
@@ -584,4 +596,26 @@ pub(crate) fn timestamp_answer(bytes: &[u8]) -> Option<&[u8]> {
     let token = answer.take(der::SEQUENCE)?.whole;
     answer.end()?;
     Some(token)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fixed token from OpenSSL (`ess_cert_id_alg = sha1`), for the SHA-256
+    /// of `tegas fixed token`. It has `signingCertificate` and no V2.
+    #[test]
+    fn a_token_may_name_its_certificate_the_older_way() {
+        let token = include_bytes!("../tests/data/ess-sha1-token.der");
+        let root = include_bytes!("../tests/data/ess-sha1-root.der").to_vec();
+        let hash: [u8; 32] = Sha256::digest(b"tegas fixed token").into();
+        let (_, confirmed) = check_timestamp(token, &hash, std::slice::from_ref(&root)).unwrap();
+        assert!(confirmed);
+        // The attribute names the certificate of the signer and no other.
+        let signed = Signed::parse(token).unwrap();
+        assert!(signed.attribute(SIGNING_CERTIFICATE_V2).is_none());
+        assert!(names_certificate(&signed, signed.signer().unwrap()));
+        let other = Certificate::parse(&root).unwrap();
+        assert!(!names_certificate(&signed, &other));
+    }
 }

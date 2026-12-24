@@ -10,6 +10,8 @@ license.workspace = true
 tegas-core.workspace = true
 tegas-theme = { path = "../tegas-theme" }
 sha2.workspace = true
+# Only to read `signingCertificate` in time stamp tokens (RFC 5816).
+sha1 = { version = "0.11", default-features = false }
 unicode-normalization.workspace = true
 base64 = "0.22"
 zeroize = { version = "1.8", features = ["derive"] }

@@ -20,6 +20,8 @@ tegas stamp final.pdf signed.tegasx -o stamped.pdf \
   --program ./my-stamp --provider-name 'Your Provider (provider.example)' --yes
 ```
 
+`--force` only lets the output file be replaced. It never pays again.
+
 Before anything is sent, the PDF must be the final PDF of the sealed file and pass the check. The command then says who gets the PDF. **The provider sees the whole content.** Without `--yes` nothing is sent. `--provider-name` is your own statement: Tegas cannot see where your program sends the file.
 
 ## Your program
@@ -29,11 +31,11 @@ Before anything is sent, the PDF must be the final PDF of the sealed file and pa
 | Called as | `PROGRAM PDF_PATH`, once. The path is a private copy |
 | Request id | environment variable `TEGAS_REQUEST_ID`, 32 hex digits |
 | Keys | your own environment variables. Tegas does not read, print or keep them |
-| Success | print the path of the stamped PDF as the only line on standard output, and exit 0 |
+| Success | print the path of the stamped PDF, a plain file and not `-`, as the only line on standard output, and exit 0 |
 | Nothing stamped and nothing charged | exit 10. Use it only when you are sure |
 | Anything else | unknown result |
 
-Standard error goes to your terminal as it is. Do not write keys there. The program has `--timeout` seconds (default 300). Then Tegas stops it. It does not stop other programs that yours started.
+Standard error goes to your terminal as it is. Do not write keys there, nor on standard output: Tegas does not repeat what your program prints there, but keeps it in `answer.txt` in the temporary folder after an unknown result. The program has `--timeout` seconds (default 300, at least 1). Then Tegas stops it. It does not stop other programs that yours started.
 
 A shape for it, with every provider detail left to you:
 
@@ -48,12 +50,18 @@ exit 10   # nothing was sent
 
 ## Money and unknown results
 
-Tegas never sends a request a second time. If the program fails, stops too late or prints something that is not a PDF, the result is **unknown**: you may have been charged. Tegas prints the request id and keeps two things:
+Tegas does not send a request again by itself. Before anything is sent it makes a record in the `stamps` folder of your home folder (`~/.config/tegas`, or `--home`), named after the SHA-256 of the final PDF. It holds the request id, the state (`sent`, `unknown` or `stamped`) and the output path. It stays after a success and after an unknown result. It is removed only when nothing was sent or your program said that nothing was charged.
+
+While there is a record, `tegas stamp` sends nothing for the same PDF, under any output name. To pay again, on purpose, name the earlier request: `--pay-again REQUEST_ID`.
+
+The record is only on this computer and in this home folder. A run with another home folder, on another computer or by another person does not see it.
+
+If the program fails, stops too late or prints something that is not the path of a PDF, the result is **unknown**: you may have been charged. Tegas prints the request id and also keeps:
 
 - `stamped.pdf.request`, which holds the request id. While it is there, `tegas stamp` with the same output name sends nothing;
 - a folder `tegas-stamp-ID` in the temporary folder of the computer, with the PDF copy and what your program wrote.
 
-Ask your provider about the request id. Then delete both. A run with another output name is not stopped, so look first.
+Ask your provider about the request id. Then delete both. If you must send the PDF again, add `--pay-again` with that id.
 
 ## The check afterwards
 
