@@ -5,6 +5,15 @@ all-features = false
 [advisories]
 version = 2
 yanked = "deny"
+# citationberg reads citation style XML with quick-xml 0.38. No document reaches
+# that code: the fixed template never calls `bibliography` or `cite`, never calls
+# `eval`, and can read no file. scripts/tests/test_policy.py holds these.
+# Remove both once typst uses quick-xml 0.41 or newer, and before anything lets a
+# user give a citation style.
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "slow XML parse; no untrusted XML reaches it; drop with quick-xml 0.41" },
+    { id = "RUSTSEC-2026-0195", reason = "XML memory use; no untrusted XML reaches it; drop with quick-xml 0.41" },
+]
 
 [licenses]
 version = 2

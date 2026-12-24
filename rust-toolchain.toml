@@ -1,4 +1,5 @@
 [toolchain]
-channel = "stable"
+# Raise this in a commit of its own.
+channel = "1.101.0"
 components = ["clippy", "rustfmt"]
 targets = ["wasm32-unknown-unknown"]

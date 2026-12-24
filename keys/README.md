@@ -8,6 +8,17 @@ To use it:
 tegas keys import keys/provider-keys.json --from published
 ```
 
+Only the daily job changes the file. The checks on GitHub refuse any other change in a push or pull request, but a maintainer can still push past a red check.
+
+## Check the history
+
+```sh
+git log --format='%h %an %aI %s' -- keys/provider-keys.json
+python3 -I scripts/check-keys.py history
+```
+
+The second command checks that each commit after the first one was made by the daily job and changed only what one look at Google can change. An author name in Git can be forged, so compare also with the runs of the `keys` workflow on GitHub. A key that was planted and passes all this cannot be told apart from a real one by the file alone.
+
 Limits:
 
 - The list cannot cover keys from before its first entry.

@@ -1,0 +1,4 @@
+# Changes here can make a forged login or a forged release look real.
+/keys/     @henseljahja
+/scripts/  @henseljahja
+/.github/  @henseljahja

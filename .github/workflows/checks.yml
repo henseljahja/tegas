@@ -4,13 +4,19 @@ on:
   push:
     branches: [main, "ci/**"]
   pull_request:
+  # New advisories appear without a change here. Only `dependencies` runs then.
+  schedule:
+    - cron: "41 4 * * 1"
+  # A release runs all of this first.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # On main every commit keeps its own run and result.
+  group: checks-${{ github.event_name }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
@@ -23,6 +29,7 @@ env:
 jobs:
   test:
     name: test (${{ matrix.name }})
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -62,6 +69,7 @@ jobs:
 
   web-browsers:
     name: web browser tests
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -83,6 +91,7 @@ jobs:
   # Each binding is its own workspace, so the tests above do not reach it.
   bindings:
     name: bindings
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -124,7 +133,7 @@ jobs:
   # The release workflow runs only for a tag, so try its build script here.
   release-build:
     name: release build (${{ matrix.name }})
-    if: startsWith(github.ref, 'refs/heads/ci/')
+    if: github.event_name != 'schedule' && startsWith(github.ref, 'refs/heads/ci/')
     strategy:
       fail-fast: false
       matrix:
@@ -143,6 +152,7 @@ jobs:
 
   outputs:
     name: PDF bytes (${{ matrix.name }})
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -157,7 +167,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
       - run: scripts/pdf-bytes.sh pdf-bytes
+      - name: native and wasm give the same bytes
+        run: |
+          cargo build --locked --release -p tegas-render --example wasm_bytes --target wasm32-unknown-unknown
+          cargo test --locked --release -p tegas-render --test wasm -- --ignored
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pdf-bytes-${{ matrix.name }}
@@ -184,6 +201,7 @@ jobs:
 
   validators:
     name: outside validators
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -262,6 +280,33 @@ jobs:
           for name in c node python; do
             cargo deny --manifest-path "bindings/$name/Cargo.toml" --locked --config "$PWD/deny.toml" check
           done
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: "!cancelled()"
+        with:
+          node-version: "24"
+      - name: npm advisories
+        if: "!cancelled()"
+        run: cd web && npm audit --package-lock-only
+      - name: npm licences
+        if: "!cancelled()"
+        run: python3 -I scripts/check-npm-licences.py
+      # The daily job pushes with a token that starts no run, so a change seen
+      # here was made by a person.
+      - name: nobody changed the provider keys by hand
+        if: "!cancelled() && github.event_name != 'schedule'"
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            # The checked out commit is the merge; its first parent is the base.
+            pull_request) base=HEAD^1 ;;
+            *)
+              base=$BEFORE
+              # A new branch or a tag has no commit before it.
+              case "$base" in *[!0]*) ;; *) base=$(git merge-base origin/main HEAD) ;; esac
+              ;;
+          esac
+          python3 -I scripts/check-keys.py unchanged "$base"
       - name: secret scan of the whole history
         if: "!cancelled()"
         run: gitleaks git --redact --no-banner --verbose .

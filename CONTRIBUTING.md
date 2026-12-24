@@ -22,14 +22,15 @@ You need Rust (the version file `rust-toolchain.toml` picks the tools) and Pytho
 scripts/check.sh
 ```
 
-It runs `fmt`, `clippy`, the tests, the checks of the test files, the wasm build and, when `web/` exists, the web build and tests (which need Node). On Windows, run it in Git Bash.
+It runs `fmt`, `clippy`, the tests, the tests of `scripts/`, the checks of the test files, the wasm build and, when `web/` exists, the web build and tests (which need Node). On Windows, run it in Git Bash.
 
-The checks on GitHub also compare the PDF bytes of four systems (`scripts/pdf-bytes.sh`), run outside validators on the output, check dependency licences and advisories (`cargo deny check`) and scan for secrets.
+The checks on GitHub also compare the PDF bytes of four systems (`scripts/pdf-bytes.sh`), run outside validators on the output, check dependency licences and advisories (`cargo deny check` for Rust, `npm audit` and `scripts/check-npm-licences.py` for npm) and scan for secrets. The Rust version is fixed in `rust-toolchain.toml`; raise it in a commit of its own.
 
 ## Rules for changes
 
 - No `unsafe` code. Malformed input must never cause a panic.
-- Few dependencies, with permissive licences only.
+- Few dependencies, with permissive licences only. The exceptions are the fonts (OFL-1.1) and the build tool lightningcss (MPL-2.0), which is used to build the web pages and is not part of them.
+- Never edit `keys/provider-keys.json`. Only the daily job changes it, and the checks refuse any other change.
 - Plain English in every message: what is wrong, where, and what to do.
 - No secrets, real people or real companies in files. Use `.example` domains.
 

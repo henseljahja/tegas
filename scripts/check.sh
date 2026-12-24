@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+python3 -I -m unittest discover -s scripts/tests
 python3 conformance/lint.py
 python3 conformance/seal/lint.py
 wasm=(-p tegas-core -p tegas-theme -p tegas-render -p tegas-seal)

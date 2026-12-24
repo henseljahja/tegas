@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=tegas-${1:?name the system}
+rustc -vV
 cargo build --locked --release -p tegas-cli
 target=${CARGO_TARGET_DIR:-target}
 exe=""

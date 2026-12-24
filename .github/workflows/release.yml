@@ -9,8 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    name: the tag is the version, on main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -I scripts/check-release.py "$GITHUB_REF_NAME" "$GITHUB_SHA"
+
+  checks:
+    needs: gate
+    uses: ./.github/workflows/checks.yml
+
   build:
     name: build (${{ matrix.name }})
+    needs: [gate, checks]
     strategy:
       matrix:
         include:
@@ -32,8 +48,28 @@ jobs:
           path: dist
           if-no-files-found: error
 
-  draft:
+  # Signs a statement of which workflow and commit made each program.
+  attest:
     needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tegas-*
+          path: dist
+          merge-multiple: true
+      - run: rm dist/*.sha256
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+  draft:
+    needs: attest
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -55,4 +91,4 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           gh release create "$GITHUB_REF_NAME" ./* --verify-tag --draft --prerelease \
             --title "$GITHUB_REF_NAME" \
-            --notes "Early work. Signatures are previews. Do not use them for real sign-offs."
+            --notes "Early work. Signatures are previews. Do not use them for real sign-offs. Check where a program came from with: gh attestation verify FILE --repo $GH_REPO"
