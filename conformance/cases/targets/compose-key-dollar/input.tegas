@@ -8,4 +8,5 @@ title: Test
 
 | Key                       | Type | Value |
 |---------------------------|------|-------|
+| services.web.image        | text | web:1 |
 | services.web.labels."a$b" | text | c$d   |

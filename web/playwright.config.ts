@@ -10,7 +10,7 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   workers: 2,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:4173", ignoreHTTPSErrors: true, locale: "en-US" },
+  use: { baseURL: "http://localhost:4173", ignoreHTTPSErrors: true, locale: "en-US", trace: "retain-on-failure" },
   webServer: { command: "npm run build && npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
