@@ -1,0 +1,10 @@
+[package]
+name = "tegas-seal"
+description = "Sealed files and signatures for Tegas documents"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+tegas-core = { path = "../tegas-core" }

@@ -539,6 +539,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "tegas-data"
+version = "0.1.0"
+dependencies = [
+ "tegas-core",
+]
+
+[[package]]
+name = "tegas-office"
+version = "0.1.0"
+dependencies = [
+ "tegas-core",
+]
+
+[[package]]
+name = "tegas-render"
+version = "0.1.0"
+dependencies = [
+ "tegas-core",
+]
+
+[[package]]
+name = "tegas-seal"
+version = "0.1.0"
+dependencies = [
+ "tegas-core",
+]
+
+[[package]]
+name = "tegas-theme"
+version = "0.1.0"
+dependencies = [
+ "tegas-core",
+]
+
+[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
