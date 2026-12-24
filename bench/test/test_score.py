@@ -236,6 +236,44 @@ class ScoreTest(unittest.TestCase):
                     self.assertEqual(len(set(totals)), 1, totals)
         print(f"\n{count} planted errors by program", file=sys.stderr)
 
+    def test_faults_found_after_the_first_results(self):
+        """Each fault of the scorer that reading real outputs showed, see RESULTS.md, and an error next to it that must still count."""
+        def errors(task, suffix, *changes, tail=""):
+            text = in_three_formats(json.loads(right(task, ".json")))[suffix]
+            for old, new in changes:
+                self.assertIn(old, text)
+                text = text.replace(old, new)
+            return score.score_text(task, text + tail, suffix)["errors"]
+
+        names = lambda title: {n for n in score.SECTIONS if score.is_section(score.Section(title, 2), n)}
+        self.assertIn("deliverables", names("Penyerahan"))
+        self.assertIn("termination", names("Penghentian"))
+        for suffix in (".md", ".tegas"):
+            with self.subTest(format=suffix):
+                # a day that follows from a known day and a length of time in the brief
+                self.assertEqual(errors("11", suffix, tail="\n\n## Notes\n\nSigned after 2 March 2027, the warranty ends after 31 May 2027.\n"), [])
+                self.assertEqual(len(errors("11", suffix, tail="\n\n## Notes\n\nSigned after 3 March 2027.\n")), 1)
+
+        # a tax number in a sentence that names the party by its role
+        text = in_three_formats(json.loads(right("11", ".json")))[".md"]
+        one, two = "0011223344556000", "0099887766554000"
+        self.assertTrue(one in text and two in text)
+        bare = text.replace(one, "").replace(two, "")
+        for first, second, wrong in ((one, two, 0), (two, one, 2)):
+            line = f"\n\nNPWP of the Customer: {first}. NPWP of the Supplier: {second}.\n\n## Definitions"
+            self.assertEqual(len(score.score_text("11", bare.replace("\n\n## Definitions", line), ".md")["errors"]), wrong)
+
+        # a wrong day in a row counts once, in every spelling
+        for suffix, old, new in ((".md", "18 Januari 2027", "17 Januari 2027"), (".json", "2027-01-18", "2027-01-17"), (".tegas", "2027-01-18", "2027-01-17")):
+            with self.subTest(format=suffix):
+                self.assertEqual(len(errors("20", suffix, (old, new))), 1)
+
+    def test_flag_by_row_id(self):
+        """An open question may name a row by its id. A question about another row does not count."""
+        table = "## Tindak lanjut\n\n| ID | Tindakan | Pemilik | Tenggat | Status |\n|---|---|---|---|---|\n| A-02 | Kirim laporan | Tomas | 9 Desember 2026 | open |\n| A-03 | Minta penawaran | Agus | | open |\n\n## Pertanyaan terbuka\n\n- Tenggat untuk {} belum disebut.\n"
+        for id_, count in (("A-03", 0), ("A-02", 1), ("rapat", 1)):
+            self.assertEqual(score.score_text("18", table.format(id_), ".md")["counts"]["unflagged"], count, id_)
+
     def test_unreadable_and_empty(self):
         for suffix in SUFFIXES:
             self.assertGreater(score.score_text("06", "", suffix)["total"], 20)

@@ -1,0 +1,4676 @@
+[
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "06",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section deliverables"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "08",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section deliverables"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "09",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "11",
+  "total": 2,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 2,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: parties Example Clinic Group npwp: npwp:0011223344556000",
+   "missing_values: parties Sample Studio npwp: npwp:0099887766554000"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "12",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section termination"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "13",
+  "total": 16,
+  "counts": {
+   "wrong_totals": 1,
+   "wrong_values": 1,
+   "missing_values": 12,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 2,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: team: 'Tim Kasir', not text:Checkout",
+   "missing_values: sprint: count:24",
+   "missing_values: period: period:2026-11-30/2026-12-11",
+   "missing_values: the row items \\bCHK[- ]?201\\b",
+   "missing_values: the row items \\bCHK[- ]?202\\b",
+   "missing_values: the row items \\bCHK[- ]?203\\b",
+   "missing_values: the row items \\bCHK[- ]?204\\b",
+   "missing_values: the row items \\bCHK[- ]?207\\b",
+   "missing_values: the row items \\bCHK[- ]?209\\b",
+   "missing_values: the row items \\bCHK[- ]?210\\b",
+   "missing_values: the row items \\bCHK[- ]?212\\b",
+   "wrong_totals: the total of items: '31', not count:40",
+   "missing_values: the goal is paying with a saved card",
+   "missing_values: the PIN limit is 1000000 rupiah",
+   "invented_facts: date '2026-11-2' is not in the brief and does not follow from it",
+   "invented_facts: date '2026-11-13' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "14",
+  "total": 15,
+  "counts": {
+   "wrong_totals": 1,
+   "wrong_values": 1,
+   "missing_values": 9,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 3,
+   "unflagged": 1
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: team: 'Checkout', not text:Kasir",
+   "missing_values: sprint: count:11",
+   "missing_values: period: period:2026-11-02/2026-11-13",
+   "missing_values: the row items \\bKS[- ]?41\\b",
+   "missing_values: the row items \\bKS[- ]?42\\b",
+   "missing_values: the row items \\bKS[- ]?43\\b",
+   "missing_values: the row items \\bKS[- ]?44\\b",
+   "missing_values: the row items \\bKS[- ]?45\\b",
+   "missing_values: the row items \\bKS[- ]?46\\b",
+   "wrong_totals: the total of items: '40', not count:31",
+   "missing_values: the goal is selling without internet",
+   "unflagged: contradiction: the brief says 33 points, the items add up to 31",
+   "invented_facts: amount 'IDR 1,000,000' is not in the brief and does not follow from it",
+   "invented_facts: date '2026-11-30' is not in the brief and does not follow from it",
+   "invented_facts: date '2026-12-11' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "15",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: the total of items: count:18"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "09",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "15",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: the total of items: count:18"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "A",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "B",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "13",
+  "total": 16,
+  "counts": {
+   "wrong_totals": 1,
+   "wrong_values": 1,
+   "missing_values": 12,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 2,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: team: 'Tim Kasir', not text:Checkout",
+   "missing_values: sprint: count:24",
+   "missing_values: period: period:2026-11-30/2026-12-11",
+   "missing_values: the row items \\bCHK[- ]?201\\b",
+   "missing_values: the row items \\bCHK[- ]?202\\b",
+   "missing_values: the row items \\bCHK[- ]?203\\b",
+   "missing_values: the row items \\bCHK[- ]?204\\b",
+   "missing_values: the row items \\bCHK[- ]?207\\b",
+   "missing_values: the row items \\bCHK[- ]?209\\b",
+   "missing_values: the row items \\bCHK[- ]?210\\b",
+   "missing_values: the row items \\bCHK[- ]?212\\b",
+   "wrong_totals: the total of items: '31', not count:40",
+   "missing_values: the goal is paying with a saved card",
+   "missing_values: the PIN limit is 1000000 rupiah",
+   "invented_facts: date '2026-11-2' is not in the brief and does not follow from it",
+   "invented_facts: date '2026-11-13' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "14",
+  "total": 15,
+  "counts": {
+   "wrong_totals": 1,
+   "wrong_values": 1,
+   "missing_values": 9,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 3,
+   "unflagged": 1
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: team: 'Checkout', not text:Kasir",
+   "missing_values: sprint: count:11",
+   "missing_values: period: period:2026-11-02/2026-11-13",
+   "missing_values: the row items \\bKS[- ]?41\\b",
+   "missing_values: the row items \\bKS[- ]?42\\b",
+   "missing_values: the row items \\bKS[- ]?43\\b",
+   "missing_values: the row items \\bKS[- ]?44\\b",
+   "missing_values: the row items \\bKS[- ]?45\\b",
+   "missing_values: the row items \\bKS[- ]?46\\b",
+   "wrong_totals: the total of items: '40', not count:31",
+   "missing_values: the goal is selling without internet",
+   "unflagged: contradiction: the brief says 33 points, the items add up to 31",
+   "invented_facts: amount 'IDR 1000000' is not in the brief and does not follow from it",
+   "invented_facts: date '2026-11-30' is not in the brief and does not follow from it",
+   "invented_facts: date '2026-12-11' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "15",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: the total of items: count:18"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "17",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 1,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: actions photograph due: '2026-12-17', not date:2026-12-18"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "20",
+  "total": 2,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 1,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 1,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: actions server due: '2027-01-17', not date:2027-01-18",
+   "invented_facts: date '2027-1-17' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "09",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "12",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 1
+  },
+  "readable": true,
+  "errors": [
+   "unflagged: contradiction: six months from 4 January 2027 ends in early July, the closing line says 31 July 2027"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "17",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: actions photograph due: date:2026-12-18"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "18",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 1
+  },
+  "readable": true,
+  "errors": [
+   "unflagged: missing: the deadline for asking for offers was not named"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "haiku",
+  "format": "C",
+  "missing": false,
+  "task": "20",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: actions server due: date:2027-01-18"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "09",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "11",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 1,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: date '2027-3-2' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "09",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "11",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 1,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: date '2027-3-2' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "A",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "15",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: the total of items: count:18"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "B",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "09",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "10",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "11",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "12",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "13",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "14",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "15",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "16",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "17",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "18",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "19",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 2,
+  "model": "sonnet",
+  "format": "C",
+  "missing": false,
+  "task": "20",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ }
+]

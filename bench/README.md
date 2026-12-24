@@ -2,7 +2,7 @@
 
 This is stop test 1 of the [design](../docs/specs/2026-12-23-tegas-design.md): does Tegas help an AI to write right documents?
 
-Status: **prepared, not run.** Everything here, with the pass rule, was committed before the first run. There are no results yet.
+Status: **run, and failed.** See [RESULTS.md](RESULTS.md). The briefs, keys, guides, checkers and the pass rule were committed before the first run and have not changed. The scorer was repaired after the first scoring. RESULTS.md lists each change and gives both results.
 
 ## The pass rule
 
@@ -44,6 +44,8 @@ In 02, 07, 15 and 18 the missing fact is one that the checkers of B and C ask fo
 
 ## How to run it
 
+This was the plan. The real run had 2 runs and not 3, five tasks in one session, and the layout `runs/RUN/MODEL/FORMAT/NN.md`. `score.py --runs` reads that layout.
+
 Fixed before the first run:
 
 - **2 models**, from two different makers if possible. Write their exact names and settings in the results.
@@ -57,7 +59,7 @@ Fixed before the first run:
 - Save the last version as `runs/MODEL/A/NN-R.md`, `runs/MODEL/B/NN-R.json` or `runs/MODEL/C/NN-R.tegas`, with R from 1 to 3. If a model gives no document, save an empty file. It counts as a document where everything is missing. No run is repeated because its result is bad.
 
 ```sh
-python3 bench/score.py 06 bench/runs/MODEL/A/06-1.md   # one document
+python3 bench/score.py 06 bench/runs/1/MODEL/A/06.md   # one document
 python3 bench/score.py --runs bench/runs               # all, with the pass rule
 ```
 

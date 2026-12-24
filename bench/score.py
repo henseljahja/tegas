@@ -15,14 +15,14 @@ import json
 import pathlib
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 HERE = pathlib.Path(__file__).resolve().parent
 KINDS_OF_ERROR = ("wrong_totals", "wrong_values", "missing_values", "missing_sections",
                   "missing_evidence", "invented_facts", "unflagged")
 SUFFIX = {"A": ".md", "B": ".json", "C": ".tegas"}
-RUNS, MODELS, TASKS = 3, 2, 20  # fixed before the first run, see README.md
+RUNS, MODELS, TASKS = 2, 2, 20  # the plan was 3 runs, only 2 were made, see RESULTS.md
 I = re.IGNORECASE
 
 # ---------------------------------------------------------------- reading values
@@ -540,7 +540,7 @@ SECTIONS = {
     "results": r"results?\b|test cases|tests\b|hasil|pengujian",
     "defects": r"defects?|bugs?\b|issues found|findings|temuan|cacat|kesalahan",
     "signers": r"sign|approval|persetujuan|tanda ?tangan|penanda|pengesahan",
-    "deliverables": r"deliver(ables|ed)|handed over|what .*(deliver|hand)|yang diserahkan|hasil (kerja|pekerjaan)|daftar (serah|hasil)|barang|luaran|serahan",
+    "deliverables": r"deliver(ables|ed)|handed over|what .*(deliver|hand)|yang diserahkan|penyerahan|hasil (kerja|pekerjaan)|daftar (serah|hasil)|barang|luaran|serahan",
     "acceptance": r"accept|penerimaan|syarat terima|kriteria",
     "cost": r"costs?\b|price|pricing|fees?\b|biaya|harga",
     "parties": r"part(y|ies)\b|para pihak|pihak",
@@ -548,7 +548,7 @@ SECTIONS = {
     "scope": r"scope|services\b|lingkup|pekerjaan",
     "payment": r"payment|fees?\b|price|pembayaran|bayar",
     "term": r"\bterm\b(?!s)|duration|jangka waktu|masa (berlaku|sewa|kontrak)|period|berlakunya",
-    "termination": r"terminat|pengakhiran|mengakhiri|berhenti|pemutusan",
+    "termination": r"terminat|pengakhiran|mengakhiri|penghentian|berhenti|pemutusan",
     "disputes": r"dispute|governing law|sengketa|perselisihan",
     "goal": r"goals?\b|objective|tujuan|sasaran",
     "items": r"items?\b|stor(y|ies)|backlog|work\b|board|pekerjaan|cerita|hasil|daftar",
@@ -745,6 +745,8 @@ class Score:
                     continue  # a plain list of names under "Attendees" says that they were there
                 if best.kind != "row" and says(spec, best.above, False, group):
                     continue
+                if self.by_role(spec, best, inside, group):
+                    continue
                 if not any(says(spec, unit.text, False, group) for unit in others
                            if unit.kind != "row" or unit is best and not self.cell(best, column)):
                     self.add("missing_values", f"{label} {column}: {spec}")
@@ -771,6 +773,20 @@ class Score:
 
     def is_subtotal(self, unit):
         return unit.mark == "subtotal" or not unit.mark and bool(SUBTOTAL.match(self.first_cell(unit)))
+
+    @staticmethod
+    def by_role(spec, best, inside, group):
+        """A sentence of the section can name the row by its role: "NPWP of the Customer: 01.122"."""
+        def role(unit):
+            return next((plain(value).strip() for label, value in unit.cells if re.fullmatch(r"roles?|peran", label.strip(" *").lower())), "")
+
+        own = role(best)
+        others = {role(unit) for unit in inside if unit.kind == "row"} - {own, ""}
+        for unit in inside if own else []:
+            for part in re.split(r"(?<=[.;])\s+|\n", unit.text) if unit.kind in ("para", "item", "line") else []:
+                if f" {own} " in plain(part) and not any(f" {other} " in plain(part) for other in others) and says(spec, part, False, group):
+                    return True
+        return False
 
     def extra_rows(self, name, table, inside):
         if not table["closed"]:
@@ -855,13 +871,23 @@ class Score:
 
     def flags(self):
         flagged = []
+        rows = {}  # the values of each row by its id: an open question may say "A-03" and not what A-03 is
+        for unit in self.document.units():
+            if unit.kind == "row" and re.fullmatch(r"[A-Z]{1,4}-?\d{1,4}", self.first_cell(unit).strip()):
+                rows.setdefault(self.first_cell(unit).strip(), " ".join(value for _, value in unit.cells))
         for index, section in enumerate(self.document.sections):
             is_open = section.level and section_name(section) == "open"
             for unit in self.document.inside(index) if is_open else section.units:
                 if is_open or (unit.kind != "sub" and FLAG.search(unit.text)):
                     flagged.append(unit.text)
         for flag in self.key["flags"]:
-            if not any(all(any(says(spec, text) for spec in group) for group in flag["groups"]) for text in flagged):
+            def told(text):
+                """The text itself gives at least one part of the flag. The row that it names by id may give the rest."""
+                named = "\n".join([text] + [row for id_, row in rows.items() if re.search(rf"(?<![\w-]){id_}(?![\w-])", text)])
+                given = [any(says(spec, text) for spec in group) for group in flag["groups"]]
+                return any(given) and all(own or flag["kind"] == "missing" and any(says(spec, named) for spec in group)
+                                          for own, group in zip(given, flag["groups"]))
+            if not any(told(text) for text in flagged):
                 self.add("unflagged", f"{flag['kind']}: {flag['what']}")
 
     def specs(self, kind):
@@ -946,8 +972,17 @@ class Score:
         known = [day for all_ in dates(self.brief) for day in all_]
         for spec in self.specs("date") + [day for period in self.specs("period") for day in period.split("/")]:
             known.append(tuple(map(int, spec.split("-"))))
+        given = [n for unit, n in durations(self.brief) if unit == "day" and n == int(n)]
+        derived = []
+        for one in [day for day in known if day[0]]:  # a known day and a length of time in the brief give another day
+            for n in given:
+                try:
+                    derived += [((d := date(*one) + timedelta(days=int(n) * way)).year, d.month, d.day) for way in (1, -1)]
+                except (ValueError, OverflowError):
+                    pass
+        counted = [day for value in self.told for all_ in dates(value) for day in all_]  # already counted as a wrong value
         for all_ in dates(text):
-            if not any(same_day(one, day) for one in all_ for day in known):
+            if not any(same_day(one, day) for one in all_ for day in known + derived + counted):
                 day = sorted(all_, key=str)[0]
                 found("date", "-".join(str(part) for part in day if part), day)
         lengths = set(durations(self.brief))
@@ -989,28 +1024,39 @@ def verdict(a, b, c):
     return a > 0 and 2 * c <= a and c <= b
 
 
-def score_runs(root):
-    """Layout: ROOT/MODEL/FORMAT/TASK-RUN.md, .json or .tegas."""
-    models = sorted(p.name for p in root.iterdir() if p.is_dir())
-    totals, missing = {}, 0
+def score_runs(root, details=None):
+    """Layout: ROOT/RUN/MODEL/FORMAT/TASK.md, .json or .tegas. A missing file counts as a failure and is listed."""
+    models = sorted({p.name for run in range(1, RUNS + 1) for p in (root / str(run)).glob("*") if p.is_dir()})
+    totals, by_run, missing, every = {}, {}, [], []
     print(f"{'model':24} {'format':7} {'files':>5} {'errors':>6} {'unread':>6}  " + " ".join(f"{kind[:12]:>12}" for kind in KINDS_OF_ERROR))
     for model in models:
         for form, suffix in SUFFIX.items():
             counts, unread, files = dict.fromkeys(KINDS_OF_ERROR, 0), 0, 0
-            for task in range(1, TASKS + 1):
-                for run in range(1, RUNS + 1):
-                    path = root / model / form / f"{task:02}-{run}{suffix}"
+            for run in range(1, RUNS + 1):
+                for task in range(1, TASKS + 1):
+                    path = root / str(run) / model / form / f"{task:02}{suffix}"
                     files += path.is_file()
+                    if not path.is_file():
+                        missing.append(str(path))
                     result = score_file(f"{task:02}", path)  # a missing file is an empty document
                     unread += not result["readable"]
+                    every.append({"run": run, "model": model, "format": form, "missing": not path.is_file(), **result})
+                    by_run[model, form, run] = by_run.get((model, form, run), 0) + result["total"]
                     for kind, number in result["counts"].items():
                         counts[kind] += number
-            missing += TASKS * RUNS - files
             total = sum(counts.values())
             totals[form] = totals.get(form, 0) + total
             print(f"{model:24} {form:7} {files:5} {total:6} {unread:6}  " + " ".join(f"{counts[kind]:12}" for kind in KINDS_OF_ERROR))
-    if len(models) != MODELS or missing:
-        print(f"NO RESULT: {MODELS} models with all files are needed. There are {len(models)} models, and {missing} files are missing.")
+    print("\nerrors in each run")
+    for (model, form, run), number in by_run.items():
+        print(f"{model:24} {form:7} run {run} {number:6}")
+    if details:
+        details.write_text(json.dumps(every, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"\nmissing files: {len(missing)}")
+    for path in missing:
+        print("  " + path)
+    if len(models) != MODELS:
+        print(f"NO RESULT: {MODELS} models are needed. There are {len(models)}.")
         return 2
     a, b, c = (totals[form] for form in SUFFIX)
     print(f"A {a}, B {b}, C {c}. Rule: 2 x C <= A, and C <= B.")
@@ -1023,10 +1069,11 @@ def main():
     parser.add_argument("task", nargs="?", help="the number of the task, 01 to 20")
     parser.add_argument("file", nargs="?", type=pathlib.Path, help="the document: .md, .json or .tegas")
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
-    parser.add_argument("--runs", type=pathlib.Path, help="score a folder of runs: MODEL/FORMAT/TASK-RUN.md")
+    parser.add_argument("--runs", type=pathlib.Path, help="score a folder of runs: RUN/MODEL/FORMAT/TASK.md")
+    parser.add_argument("--details", type=pathlib.Path, help="with --runs: write each error of each document to this JSON file")
     options = parser.parse_args()
     if options.runs:
-        return score_runs(options.runs)
+        return score_runs(options.runs, options.details)
     if not options.file or not options.file.is_file():
         parser.error("a task and an existing file are needed")
     result = score_file(options.task, options.file)
