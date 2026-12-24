@@ -1,0 +1,162 @@
+//! The command line: exit codes, output formats and what is written to disk.
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use tegas_core::json::{self, Json};
+
+const GOOD: &str = "---\nformat: 1\nprofile: record@1.0\ntitle: T\ndate: 2026-12-24\nowner: A\nstatus: proposed\n---\n\n## Context\n\n## Decision\n\n## Consequences\n";
+
+/// A folder of its own for one test.
+fn folder(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("folder");
+    dir
+}
+
+fn tegas(args: &[&str], dir: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_tegas"))
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .expect("run")
+}
+
+fn out(o: &Output) -> String {
+    String::from_utf8(o.stdout.clone()).expect("UTF-8")
+}
+
+fn status(o: &Output) -> i32 {
+    o.status.code().expect("exit code")
+}
+
+#[test]
+fn check_and_exit_codes() {
+    let dir = folder("check");
+    fs::write(dir.join("good.tegas"), GOOD).unwrap();
+    fs::write(
+        dir.join("bad.tegas"),
+        GOOD.replace("2026-12-24", "24/12/2026"),
+    )
+    .unwrap();
+
+    let good = tegas(&["check", "good.tegas"], &dir);
+    assert_eq!(status(&good), 0, "{}", out(&good));
+    assert!(out(&good).contains("Facts, names and legal terms were not checked."));
+
+    let bad = tegas(&["check", "good.tegas", "bad.tegas"], &dir);
+    assert_eq!(status(&bad), 1);
+    assert!(
+        out(&bad).contains("bad.tegas:5:7: error T1502"),
+        "{}",
+        out(&bad)
+    );
+
+    assert_eq!(status(&tegas(&["check", "none.tegas"], &dir)), 2);
+    assert_eq!(status(&tegas(&["check"], &dir)), 2);
+    assert_eq!(status(&tegas(&["nothing"], &dir)), 2);
+}
+
+#[test]
+fn json_output() {
+    let dir = folder("json");
+    fs::write(dir.join("bad.tegas"), GOOD.replace("2026-12-24", "x")).unwrap();
+    let o = tegas(&["--format", "json", "check", "bad.tegas"], &dir);
+    assert_eq!(status(&o), 1);
+    let value = json::parse(&out(&o), 16).expect("JSON");
+    let Some(Json::Array(files)) = value.get("files") else {
+        panic!("no files");
+    };
+    let Some(Json::Array(list)) = files[0].get("diagnostics") else {
+        panic!("no diagnostics");
+    };
+    assert_eq!(list[0].get("code"), Some(&Json::str("T1502")));
+    assert_eq!(value.get("note"), None);
+}
+
+#[test]
+fn attached_files_need_the_same_case() {
+    let dir = folder("files");
+    let text = format!("{GOOD}\n![A page](shots/Login.png)\n");
+    fs::write(dir.join("a.tegas"), text).unwrap();
+    fs::create_dir(dir.join("shots")).unwrap();
+    fs::write(dir.join("shots/login.png"), b"x").unwrap();
+    let o = tegas(&["check", "a.tegas"], &dir);
+    assert!(out(&o).contains("T1704"), "{}", out(&o));
+    fs::rename(dir.join("shots/login.png"), dir.join("shots/Login.png")).unwrap();
+    assert_eq!(status(&tegas(&["check", "a.tegas"], &dir)), 0);
+}
+
+#[test]
+fn fmt_changes_the_file_and_check_does_not() {
+    let dir = folder("fmt");
+    let messy = GOOD.replace("## Context\n", "##  Context\n");
+    fs::write(dir.join("a.tegas"), &messy).unwrap();
+    assert_eq!(status(&tegas(&["fmt", "--check", "a.tegas"], &dir)), 1);
+    assert_eq!(fs::read_to_string(dir.join("a.tegas")).unwrap(), messy);
+    assert_eq!(status(&tegas(&["fmt", "a.tegas"], &dir)), 0);
+    assert_eq!(fs::read_to_string(dir.join("a.tegas")).unwrap(), GOOD);
+    assert_eq!(status(&tegas(&["fmt", "--check", "a.tegas"], &dir)), 0);
+    assert_eq!(
+        fs::read_dir(&dir).unwrap().count(),
+        1,
+        "a temporary file stays"
+    );
+
+    let broken = format!("{GOOD}\n> quote\n");
+    fs::write(dir.join("b.tegas"), &broken).unwrap();
+    assert_eq!(status(&tegas(&["fmt", "b.tegas"], &dir)), 1);
+    assert_eq!(fs::read_to_string(dir.join("b.tegas")).unwrap(), broken);
+}
+
+#[test]
+fn standard_input() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tegas"))
+        .args(["fmt", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("run");
+    let input = GOOD.replace("## Context\n", "##  Context\n");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    let o = child.wait_with_output().unwrap();
+    assert_eq!(out(&o), GOOD);
+}
+
+#[test]
+fn tree_rules_and_profiles() {
+    let dir = folder("lists");
+    fs::write(dir.join("a.tegas"), GOOD).unwrap();
+    let tree = tegas(&["tree", "a.tegas"], &dir);
+    assert_eq!(status(&tree), 0);
+    assert!(json::parse(&out(&tree), 16)
+        .expect("JSON")
+        .get("blocks")
+        .is_some());
+
+    let rules = tegas(&["rules"], &dir);
+    assert!(out(&rules).contains("T1602  total-mismatch"));
+
+    fs::create_dir(dir.join("mine")).unwrap();
+    let own = r#"{"profile-format":1,"rule-set":1,"name":"note","version":"1.0",
+        "title":"Note","untagged-total":"error","rules":[]}"#;
+    fs::write(dir.join("mine/note@1.0.json"), own).unwrap();
+    let profiles = out(&tegas(&["--profile-dir", "mine", "profiles"], &dir));
+    assert!(profiles.contains("note@1.0") && profiles.contains("custom"));
+    assert!(profiles.contains("uat@1.0") && profiles.contains("released"));
+
+    let note = "---\nformat: 1\nprofile: note@1.0\ntitle: T\n---\n";
+    fs::write(dir.join("n.tegas"), note).unwrap();
+    assert_eq!(status(&tegas(&["check", "n.tegas"], &dir)), 1);
+    let found = tegas(&["check", "n.tegas", "--profile-dir", "mine"], &dir);
+    assert_eq!(status(&found), 0, "{}", out(&found));
+    assert!(out(&found).contains("custom profile"));
+}

@@ -1,0 +1,14 @@
+[package]
+name = "tegas-core"
+description = "Parser, checker and standard form for Tegas documents. No file or network access."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+unicode-normalization.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

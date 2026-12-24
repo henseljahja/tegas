@@ -74,6 +74,8 @@ cell:   { "pos" }                               a blank cell
 | `link` | `address`, `content` (inline) |
 | `value` | `type`, `argument`, `raw`, `value` |
 
+A heading with a key path, and a bullet of a `{values}` list, hold one value text (SPEC 6.5). Their `content` is one `text` node with that text, in either spelling.
+
 Neighbouring `text` nodes are always joined. There is no text node without text. `raw` is the value text after escapes and code marks are resolved. If it does not fit the type, `value` is left out.
 
 The `pos` of a `softbreak` starts right after the last character of the line and ends at the first character of the next line that is not a space.

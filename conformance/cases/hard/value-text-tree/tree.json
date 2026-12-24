@@ -1,0 +1,14 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {"key": "format", "raw": "1", "value": "1"},
+    {"key": "profile", "raw": "blank@1.0", "value": "blank@1.0"},
+    {"key": "title", "raw": "Test", "value": "Test"}
+  ],
+  "blocks": [
+    {"kind": "heading", "level": 2, "key": "app", "tag": "data", "content": [{"kind": "text", "text": "App"}]},
+    {"kind": "heading", "level": 3, "key": "a-b", "tag": "values", "argument": "text", "content": [{"kind": "text", "text": "\"a  b\""}], "path": ["a  b"]},
+    {"kind": "list", "ordered": false, "items": [{"blocks": [{"kind": "paragraph", "content": [{"kind": "text", "text": "x  y"}]}]}]}
+  ]
+}

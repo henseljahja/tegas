@@ -1,0 +1,6 @@
+{
+  "about": "A value text in a heading or a values bullet is one text node, also when it is written as code.",
+  "spec": "6.5",
+  "format": "unchanged",
+  "tree-positions": false
+}

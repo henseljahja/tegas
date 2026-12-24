@@ -1,0 +1,15 @@
+[package]
+name = "tegas-cli"
+description = "The `tegas` command."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "tegas"
+path = "src/main.rs"
+
+[dependencies]
+tegas-core.workspace = true
+clap.workspace = true
