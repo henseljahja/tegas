@@ -5,6 +5,7 @@ This file says how data (section 12 of [`SPEC.md`](SPEC.md)) and models (section
 | Target | From | Section |
 |---|---|---|
 | `json`, `yaml`, `toml`, `env` | one `{data}` section | 2 to 5 |
+| `properties` | one `{data}` section | 5.1 |
 | `kubernetes` | one or more `{data}` sections | 6 |
 | `compose` | one `{data}` section | 7 |
 | `openapi`, `json-schema` | records, enums, operations | 9 |
@@ -16,7 +17,7 @@ This file says how data (section 12 of [`SPEC.md`](SPEC.md)) and models (section
 
 **Which section.** A target that takes one `{data}` section takes the only one, or the one whose section key the user names. If there are several and none is named, the export stops. `kubernetes` takes all of them, in document order, or those that are named.
 
-**Stop.** "The export stops" means: no file is written, and the message names the key or field and the reason. A loss that is marked *may be allowed* is possible if the user asks for it by name. Nothing else is.
+**Stop.** "The export stops" means: no file is written, and the message names the key or field and the reason. A loss that is marked *may be allowed* is possible if the user asks for it by name. Nothing else is. The names are `big-numbers` (section 1.2), and `services`, `operations` and `nullable` (section 8).
 
 **Never guess.** An export uses the type of each value, not only its text. Values in `{json}` have only the types of JSON.
 
@@ -28,11 +29,11 @@ A `secret-ref` is never written as text into a target file. Otherwise a program 
 |---|---|---|---|
 | `compose` | `${NAME}` | stops | stops |
 | `kubernetes` | stops | `valueFrom.secretKeyRef`, see section 6 | stops |
-| all others | stops | stops | stops |
+| all others, also `properties` | stops | stops | stops |
 
 ### 1.2 Numbers
 
-Many programs keep only 64 bits of a number. So the export stops at:
+Many programs keep only 64 bits of a number. An integer here is a number written without a point and without an exponent. So the export stops at:
 
 - an integer below -9223372036854775808 or above 9223372036854775807; for `json`, `openapi` and `json-schema`, below -9007199254740991 or above 9007199254740991;
 - any other number with more than 15 digits, counted from the first digit that is not zero to the last one that is not zero;
@@ -42,10 +43,10 @@ This may be allowed for `json` only. The digits are then written as they are.
 
 ### 1.3 Types with their own spelling
 
-| Type | `json`, `yaml`, `toml`, `env` | `kubernetes` | `compose` |
+| Type | `json`, `yaml`, `toml`, `env`, `properties` | `kubernetes` | `compose` |
 |---|---|---|---|
 | `count`, `number`, `port`, `bool` | number, or true and false | the same | the same |
-| `size` | as in the document: `"512 MiB"` | `B` as the plain number, `kB` as `k`, `MB` `GB` `TB` `PB` as `M` `G` `T` `P`, `KiB` as `Ki`, and so on: `"512Mi"` | `KiB` as `k`, `MiB` as `m`, `GiB` as `g`, `TiB` as 1024 `g`, `PiB` as 1048576 `g`; all others as the number of bytes with `b`: `"512m"`, `"10000000000b"` |
+| `size` | as in the document: `"512 MiB"` | `B` as the number itself, without quotes, `kB` as `k`, `MB` `GB` `TB` `PB` as `M` `G` `T` `P`, `KiB` as `Ki`, and so on: `"512Mi"` | `KiB` as `k`, `MiB` as `m`, `GiB` as `g`, `TiB` as 1024 `g`, `PiB` as 1048576 `g`; all others as the number of bytes with `b`: `"512m"`, `"10000000000b"` |
 | `duration` | as in the document | the same | the same. With `ns` it stops |
 | `money`, `quantity`, `span`, `period` | as in the document | stops | stops |
 | `date`, `time`, `datetime`, `month` and all others | text, as in the document | the same | the same |
@@ -109,6 +110,17 @@ One `NAME=value` on each line, in document order. This is the file that Compose 
 - A value made only of ASCII letters, digits and `_ . / : @ % + , -` is written plain. An empty text is written as nothing: `NAME=`. Any other value is in single quotes: `NAME='two words'`.
 - A value with `'` or a line break stops the export, because programs read these in different ways.
 
+### 5.1 Java properties
+
+The file that `java.util.Properties` reads. It is ASCII, so it reads the same in ISO 8859-1 and in UTF-8. One `name=value` on each line, in document order, each with a line feed.
+
+- The root is a map. A map inside it is joined to its key with `.`: `server.port=8080`. A key that holds `.` stops the export, so a name can be read in only one way.
+- A list, `null` or an empty map stops the export. So does a secret reference.
+- In names and values, `\` is `\\`, and tab, line feed, carriage return and form feed are `\t`, `\n`, `\r` and `\f`. A character outside ASCII 32 to 126 is `\u` and four `hex`, two of them above U+FFFF.
+- In a name, a space, `=`, `:`, `#` and `!` get a `\` in front. In a value, only a space at the start does.
+
+There is no INI target: programs that read INI files do not agree on quotes, comments or nesting.
+
 ## 6. Kubernetes
 
 YAML as in section 3, with these differences:
@@ -142,7 +154,7 @@ These stop it, and may be allowed: services in `openapi`, operations in `proto`,
 
 ## 9. OpenAPI and JSON Schema
 
-OpenAPI 3.1. Two outputs are equal if they are equal as JSON. The order of members does not matter.
+OpenAPI 3.1, as JSON or as YAML (section 3). Two outputs are equal if they are equal as JSON. The order of members does not matter.
 
 | Tegas | OpenAPI |
 |---|---|
@@ -205,7 +217,7 @@ In a pattern, the short classes are written as ASCII classes: `\d` is `[0-9]`, `
 
 ### 9.4 JSON Schema
 
-`json-schema` writes one record that the user names, in the draft 2020-12. It is the schema of that record, with `$schema`, and with every other record and enum that it needs in `$defs`. A `$ref` then starts with `#/$defs/`. All else is as above.
+`json-schema` writes one record that the user names, in the draft 2020-12. It is the schema of that record, with `$schema`, and with every other record and enum that it needs in `$defs`. A `$ref` then starts with `#/$defs/`. A `$ref` to the record itself is `#`. All else is as above.
 
 ## 10. Protocol buffers
 
@@ -240,6 +252,7 @@ Fields of a `oneof` group are written without `optional`, inside `oneof name { }
 - A name with `-` stops the export. In a protocol buffer file it would have to be another name.
 - An enum value is written as `PREFIX_VALUE`. The prefix is the name of the enum in upper case, with `_` where a lower-case letter or digit meets an upper-case letter. The value is in upper case, with `_` for `-` and `.`. If the value starts with the prefix and `_` already, the prefix is not repeated. So `open` in `OrderStatus` is `ORDER_STATUS_OPEN`. Reserved names of an enum are written in the same way.
 - Protocol buffers change `user_id` into `userId` in JSON. To keep one name everywhere, a field whose name would change gets `[json_name = "user_id"]`. The changed name drops each `_` and makes the letter after it upper case.
+- The export stops if a record, enum or service has the name of a scalar type such as `string`, or if a field or `oneof` group has the name of a record or enum that the same message uses, because that name would hide the type. It also stops if a record uses an enum of the profile, which has no numbers.
 - The export stops if two fields of a record have the same changed name, such as `user_id` and `userId`; if a `oneof` group has the name of a field; or if two enum values, or a record, enum and service, end up with the same name in the file.
 
 ### 10.4 The file
@@ -284,3 +297,23 @@ service OrderService {
 - The import is there only if a method uses `empty`.
 - Before a field, value or method there is one comment line with its note, if it has one. Before a field there is then one more, if one of these is there: `required`, `limits: ` and the limits as written, `default: ` and the default, in this order with `; ` between them.
 - `reserved` comes last: all numbers in document order on one line, then all names. A range that ends at the highest number is `N to max`.
+
+## 11. Checking a file against a record
+
+`tegas check response.json --against PaymentResponse` checks a JSON, YAML or TOML file against a record of a Tegas document, as SPEC 12.7 says, as if the whole file were in one `{json}`. The diagnostics have code T1807, with the line and column in the checked file. The rules about secrets (SPEC 12.5) are about Tegas documents and are not applied. Number text is kept exactly.
+
+The file is UTF-8, at most as large as a Tegas file, with maps and lists nested at most 64 deep. A repeated key is an error.
+
+- **YAML.** One document. A plain scalar is `null` (`null`, `Null`, `NULL`, `~` or nothing), `true` or `false` (also with a capital or in capitals), or a number if it is a JSON number. Every other scalar is text, also `yes`, `0755`, `0x1F`, `.inf` and `1_000`. Anchors, aliases, tags and merge keys are not read. A key is its text.
+- **TOML.** An underscore or `+` in a number is dropped. A hexadecimal, octal or binary integer is written in decimal. `inf` and `nan` are an error. A date or time is its text, with `T` between day and time.
+
+## 12. Importing a file
+
+Import makes a `config@1.0` document from a YAML, JSON or TOML file, read as in section 11. Each YAML document becomes one `{data}` section. Import is extraction, so it gives a list of guesses that the user confirms:
+
+- A value under a secret key, or a text that holds a password or a private key (SPEC 12.5), is not copied. A reference `env:NAME`, made from the key path, takes its place, or an empty text inside a `{json}` block.
+- A value that key tables, `{item}` and `{string}` cannot say is kept in a `{json}` block.
+- TOML dates and times get the types `date`, `time` and `datetime` where they fit. No type is guessed from a text.
+- Comments are not kept. The order of keys can change.
+
+The program checks the document that it made. If any value would differ from the file, secrets aside, it gives no document.

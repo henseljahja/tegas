@@ -1,0 +1,8 @@
+{
+  "about": "The first record, Node, as JSON Schema: a record inside itself, one in $defs, an enum, a map and limits.",
+  "spec": "TARGETS 9.4",
+  "format": "unchanged",
+  "targets": {
+    "json-schema": "written"
+  }
+}

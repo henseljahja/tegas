@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["label"],
+  "properties": {
+    "label": { "type": "string", "minLength": 1 },
+    "children": { "type": "array", "items": { "$ref": "#" }, "maxItems": 3 },
+    "leaf": { "anyOf": [{ "$ref": "#/$defs/Leaf" }, { "type": "null" }] }
+  },
+  "$defs": {
+    "Leaf": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/Kind" },
+        "size": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        }
+      }
+    },
+    "Kind": { "type": "string", "enum": ["small", "large"] }
+  }
+}

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use crate::ast::*;
 use crate::check::{check_value, resolve, type_cell, Enums, Place};
 use crate::decimal::Decimal;
-use crate::diag::{pos, Pos, Sink};
+use crate::diag::{pos, Diagnostic, Pos, Sink};
 use crate::inline::split_type;
 use crate::json::{self, Json};
 use crate::model::{Field, Model, Record};
@@ -630,8 +630,9 @@ fn words(key: &str) -> Vec<String> {
     words
 }
 
-/// Whether a key holds a secret, and whether it may still hold a number.
-fn secret_key(key: &str) -> Option<bool> {
+/// Whether a key holds a secret, and whether it may still hold a number
+/// (section 12.5, point 1).
+pub fn secret_key(key: &str) -> Option<bool> {
     let mut words = words(key);
     let last = words.pop()?;
     let tokens = last == "tokens";
@@ -672,6 +673,12 @@ fn text_of(data: &Data) -> Option<String> {
         Json::String(s) => Some(s),
         _ => None,
     }
+}
+
+/// Whether a text holds a password or a `NAME=value` secret (section 12.5,
+/// point 3).
+pub fn holds_secret(text: &str) -> bool {
+    holds_password(text) || holds_assignment(text)
 }
 
 fn holds_password(text: &str) -> bool {
@@ -1003,6 +1010,82 @@ impl Fit<'_, '_> {
             },
         }
     }
+}
+
+/// A value read from another file, with its places in that file.
+#[derive(Clone, Debug)]
+pub struct Placed {
+    /// The place of the key that holds the value.
+    pub key_at: Pos,
+    pub at: Pos,
+    pub value: PlacedValue,
+}
+
+#[derive(Clone, Debug)]
+pub enum PlacedValue {
+    /// `null`, `true`, `false`, a number or a string.
+    Scalar(Json),
+    Array(Vec<Placed>),
+    Object(Vec<(String, Placed)>),
+}
+
+impl Tree {
+    fn placed(&mut self, from: &Placed) -> usize {
+        let node = match &from.value {
+            PlacedValue::Scalar(v) => self.add(Kind::Leaf(Data::Json(v.clone())), from.at, from.at),
+            PlacedValue::Array(values) => {
+                let items = values.iter().map(|v| self.placed(v)).collect();
+                let kind = Kind::List {
+                    items,
+                    by_item: false,
+                };
+                self.add(kind, from.at, from.at)
+            }
+            PlacedValue::Object(members) => {
+                let map = self.map(from.at, false);
+                for (key, v) in members {
+                    let child = self.placed(v);
+                    self.insert(map, key, child);
+                }
+                map
+            }
+        };
+        self.nodes[node].key_at = from.key_at;
+        node
+    }
+}
+
+/// Checks a value from another file against a record of a document, as if the
+/// whole file were in one `{json}` (section 12.7). The positions are the ones
+/// in `value`. The secret rules of section 12.5 are about Tegas documents and
+/// are not applied. `None` if the document has errors or has no such record.
+/// The caller limits how deep `value` is.
+pub fn fit_record(report: &crate::Report, record: &str, value: &Placed) -> Option<Vec<Diagnostic>> {
+    let model = report.model.as_ref()?;
+    let document = report.document.as_ref()?;
+    let records = records(model);
+    records.get(record)?;
+    let enums = Enums::new(
+        crate::check::document_enums(&document.blocks),
+        report.profile.as_ref(),
+        false,
+    );
+    let mut sink = Sink::default();
+    let mut tree = Tree::default();
+    let root = tree.placed(value);
+    if matches!(value.value, PlacedValue::Object(_)) {
+        Fit {
+            records: &records,
+            enums: &enums,
+            patterns: &mut Matcher::default(),
+            tree: &tree,
+            sink: &mut sink,
+        }
+        .record(root, record);
+    } else {
+        sink.add(1807, value.at, format!("`{record}` needs a map"));
+    }
+    Some(sink.finish())
 }
 
 /// Builds the trees of all `{data}` sections and checks them.

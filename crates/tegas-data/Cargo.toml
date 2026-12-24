@@ -8,3 +8,12 @@ license.workspace = true
 
 [dependencies]
 tegas-core = { path = "../tegas-core" }
+# YAML events with positions and the raw text of each scalar.
+saphyr-parser = "0.4"
+# TOML with positions and the text of each number as written.
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
+
+[dev-dependencies]
+proptest.workspace = true
+# An independent proto compiler, to read our output back.
+protox = "0.9"

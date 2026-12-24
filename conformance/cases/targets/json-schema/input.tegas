@@ -1,0 +1,27 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Node {record}
+
+| Field    | Type             | Presence          | Limits       |
+|----------|------------------|-------------------|--------------|
+| label    | text             | required          | min-length 1 |
+| children | record:Node list | optional          | max-items 3  |
+| leaf     | record:Leaf      | optional nullable |              |
+
+## Leaf {record}
+
+| Field | Type      | Presence | Limits |
+|-------|-----------|----------|--------|
+| kind  | enum:Kind | required |        |
+| size  | port map  | optional |        |
+
+## Kind {enum}
+
+| Value |
+|-------|
+| small |
+| large |
