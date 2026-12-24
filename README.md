@@ -2,7 +2,7 @@
 
 One strict document format. A `.tegas` file reads like Markdown, but every value is typed and checked.
 
-**Status: early work, built in public. Nothing here is ready to use yet.**
+**Status: early work, built in public. Signatures are previews. Do not use them for real sign-offs.**
 
 ```text
 | Item {text}     | Qty {count} | Unit price {money} | Amount {money sum} |
@@ -14,22 +14,107 @@ One strict document format. A `.tegas` file reads like Markdown, but every value
 
 A wrong total is an error, not a surprise after signing.
 
-## What we are building
+## Build
 
-- A checker with clear errors that people and AI can act on.
-- Output to PDF, HTML, Word, Excel, OpenAPI, proto and configuration files, all from one source.
-- A sealed file that several people can sign, with no server in the middle. Any later change shows.
+```sh
+cargo install --path crates/tegas-cli
+```
+
+`tegas help COMMAND` lists every option.
+
+## Check and export
+
+```sh
+tegas check report.tegas
+tegas fmt report.tegas
+tegas export pdf report.tegas -o report.pdf
+tegas export html report.tegas -o report.html
+tegas export docx report.tegas -o report.docx
+tegas export xlsx report.tegas --tables-only -o report.xlsx
+tegas export json config.tegas          # also yaml, toml, env, properties, compose
+tegas export k8s config.tegas
+tegas export openapi api.tegas          # also openapi-yaml
+tegas export json-schema api.tegas --record Order
+tegas export proto api.tegas
+tegas check response.json --against Order --schema api.tegas
+```
+
+A target that cannot say something in your document stops with an error. `--allow NAME` accepts a loss by its name. No file is replaced without `--force`.
+
+## Import
+
+```sh
+tegas import report.docx -o draft.tegas   # also .xlsx, .yaml, .json, .toml
+```
+
+The result is a draft with a list of what was guessed or dropped. Check it yourself.
+
+## Sign
+
+Signing uses the login of each person at Google, Microsoft or another OpenID Connect provider. No server of ours is involved.
+
+**No login registration is built in.** Someone must register an app with the provider and use it for Tegas signing only. Either publish a company file at `https://your.domain/.well-known/tegas-company.json` ([format](spec/SEAL.md)), or give the settings to each person:
+
+```sh
+tegas trust add client.example            # fetch the company file of a domain
+tegas trust import company.json --domain client.example --fingerprint HEX
+tegas trust register --issuer https://login.vendor.example --client-id ID --domain vendor.example
+tegas trust list
+```
+
+For a provider other than Google, register a public client (code flow with PKCE, no secret) with the redirect address `http://127.0.0.1/callback`. For Google, register a web application with `http://localhost:PORT/callback` and add `--redirect-host localhost --redirect-port PORT` when you sign. An internal provider with its own certificate authority needs `--ca-file`.
+
+```sh
+tegas seal report.tegas --author 'Hana <hana@vendor.example>' \
+  --signer 'Budi <budi@client.example>' -o report.tegasx
+tegas sign report.tegasx --as budi@client.example -o budi.tegasx
+tegas reject report.tegasx --as budi@client.example --reason 'Total is wrong' -o no.tegasx
+tegas status budi.tegasx
+tegas merge --check-logins budi.tegasx rina.tegasx -o signed.tegasx
+tegas finalize signed.tegasx -o final.pdf      # --attach puts the sealed file inside
+tegas verify signed.tegasx
+tegas verify final.pdf signed.tegasx
+```
+
+`seal`, `sign` and `reject` open a browser and wait for the login on this computer (`--no-browser` only prints the address). Read `document.pdf` inside the sealed file first; the file is a zip.
+
+`status`, and `merge` without `--check-logins`, show claims only. `verify` is what counts.
+
+The exit code of `verify` is 0 if everything passed, 1 if something failed, 2 if it could not run, and 3 if something could not be checked.
+
+## Keys and settings
+
+To check a login you need the key of the provider from the time of signing. `sign` notes it for the signer. A verifier collects keys or takes them from someone:
+
+```sh
+tegas keys fetch                          # providers in your trusted list
+tegas keys import keys.json --from company:client.example   # or own, published
+tegas keys list
+```
+
+Your lists are `trusted.json` and `keys.json` in `~/.config/tegas`, or in `--home DIR` or `TEGAS_HOME`. Optional `config.json` there:
+
+```json
+{"client-ids": {"https://login.vendor.example": "ID"}, "redirect-host": "127.0.0.1", "redirect-port": 8400, "browser": "firefox"}
+```
+
+The network is used only by `seal`, `sign`, `reject`, `trust add` and `keys fetch`.
 
 ## Not proven yet
 
 - Signatures are previews. Do not use them for real sign-offs.
 - No lawyer has reviewed this. Tegas makes no legal claim.
 - No outside security review has been done.
+- No independent verifier has been written from the spec.
 - Nobody outside the project has tested signing on a phone.
+- Login has been tested only against a fake provider on one macOS computer. No real Google, Microsoft or other registration has been tried.
+- The final PDF, with or without the attached file, has not been checked with a PDF/A validator.
+- The command cannot ask for a time stamp yet, and cannot put an e-Meterai stamp on a PDF.
 
 ## Read more
 
 - [Design](docs/specs/2026-12-23-tegas-design.md)
 - [Scope update](docs/specs/2026-12-24-scope-update.md)
+- [Format](spec/SPEC.md), [sealed files](spec/SEAL.md), [target files](spec/TARGETS.md)
 
 Licence: Apache 2.0.

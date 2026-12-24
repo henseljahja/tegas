@@ -20,10 +20,16 @@ pub struct Args {
     /// An older version, to find changes that break old programs
     #[arg(long, value_name = "FILE")]
     baseline: Option<PathBuf>,
+    /// Check JSON, YAML or TOML files against this record of the --schema
+    #[arg(long, value_name = "RECORD", requires = "schema")]
+    against: Option<String>,
+    /// The Tegas document that holds the record of --against
+    #[arg(long, value_name = "FILE", requires = "against")]
+    schema: Option<PathBuf>,
 }
 
 /// Whether a file is there under exactly this name, case included.
-fn exists(base: &Path, name: &str) -> bool {
+pub fn exists(base: &Path, name: &str) -> bool {
     let mut at = base.to_path_buf();
     for part in name.split('/') {
         let found = std::fs::read_dir(&at)
@@ -70,7 +76,54 @@ pub fn check_file(args: &Args, global: &Global, path: &Path) -> Result<Report, S
     Ok(tegas_core::check(&bytes, &options))
 }
 
+/// `check --against`: files of other programs against a record.
+fn against(args: &Args, global: &Global, record: &str, schema: &Path) -> Result<Outcome, String> {
+    let report = check_file(args, global, schema)?;
+    if report.has_errors() {
+        context::print(&context::lines(schema, &report.diagnostics))?;
+        return Ok(Outcome::Wrong);
+    }
+    let mut wrong = false;
+    let mut results = Vec::new();
+    for path in &args.files {
+        let format = tegas_data::Format::from_name(&path.to_string_lossy()).ok_or_else(|| {
+            format!(
+                "{}: the name must end in .json, .yaml, .yml or .toml",
+                path.display()
+            )
+        })?;
+        let bytes = context::read_file(path)?;
+        let list = tegas_data::check_file(&report, record, &bytes, format)
+            .map_err(|e| format!("{}: {}", path.display(), context::safe(&e.to_string())))?;
+        wrong |= !list.is_empty();
+        match global.format {
+            Format::Json => results.push(Json::Object(vec![
+                ("file".into(), Json::str(path.display().to_string())),
+                ("diagnostics".into(), diag::to_json(&list)),
+            ])),
+            Format::Text if list.is_empty() => context::print(&format!(
+                "{}: fits the record {}.\n",
+                path.display(),
+                context::safe(record)
+            ))?,
+            Format::Text => context::print(&context::lines(path, &list))?,
+        }
+    }
+    if global.format == Format::Json {
+        let all = Json::Object(vec![("files".into(), Json::Array(results))]);
+        context::print(&format!("{}\n", all.to_pretty()))?;
+    }
+    Ok(if wrong {
+        Outcome::Wrong
+    } else {
+        Outcome::Right
+    })
+}
+
 pub fn run(args: &Args, global: &Global) -> Result<Outcome, String> {
+    if let (Some(record), Some(schema)) = (&args.against, &args.schema) {
+        return against(args, global, record, schema);
+    }
     let mut wrong = false;
     let mut results = Vec::new();
     for path in &args.files {

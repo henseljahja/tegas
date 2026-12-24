@@ -307,7 +307,7 @@ service OrderService {
 
 ## 11. Checking a file against a record
 
-`tegas check response.json --against PaymentResponse` checks a JSON, YAML or TOML file against a record of a Tegas document, as SPEC 12.7 says, as if the whole file were in one `{json}`. The diagnostics have code T1807, with the line and column in the checked file. The rules about secrets (SPEC 12.5) are about Tegas documents and are not applied. Number text is kept exactly.
+`tegas check response.json --against PaymentResponse --schema api.tegas` checks a JSON, YAML or TOML file against a record of a Tegas document, as SPEC 12.7 says, as if the whole file were in one `{json}`. The diagnostics have code T1807, with the line and column in the checked file. The rules about secrets (SPEC 12.5) are about Tegas documents and are not applied. Number text is kept exactly.
 
 The file is UTF-8, at most as large as a Tegas file, with maps and lists nested at most 64 deep. A repeated key is an error.
 

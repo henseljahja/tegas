@@ -1311,6 +1311,7 @@ fn final_cases(out: &mut Vec<Case>) {
         let page = SignaturePage {
             title: "Gate check".into(),
             statement: files.statement_hash(),
+            source: String::new(),
             engine: version.into(),
             author: page("Hana", HANA, GOOGLE, "Author sealed"),
             signers: vec![page("Budi", BUDI, CLIENT_ISSUER, "Signed")],

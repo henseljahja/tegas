@@ -1,5 +1,12 @@
 pub mod check;
+pub mod export;
 pub mod fmt;
+pub mod import;
+pub mod keys;
 pub mod profiles;
 pub mod rules;
+pub mod seal;
+pub mod sign;
 pub mod tree;
+pub mod trust;
+pub mod verify;

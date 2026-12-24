@@ -184,6 +184,7 @@ fn forced_final(files: &Files, attach: bool) -> Vec<u8> {
     let page = SignaturePage {
         title: "Gate check".into(),
         statement: files.statement_hash(),
+        source: String::new(),
         engine: "0.3.0".into(),
         author: line(HANA, "Author sealed", time),
         signers: vec![line(BUDI, "Signed", if signed { time } else { "" })],

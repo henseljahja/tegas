@@ -1,6 +1,6 @@
 //! Seal, sign, reject, merge and finalize (SEAL sections 5, 10 and 11).
 
-use crate::bytes::{b64url, email_domain, percent, same_email, sha256};
+use crate::bytes::{b64url, email_domain, percent, same_email, sha256, sha256_hex};
 use crate::cms;
 use crate::container::{Attachment, Container, MAX_SIGNATURES};
 use crate::engine::{PageLine, RenderInput, Renderer, SignaturePage};
@@ -677,6 +677,7 @@ impl FinalizePlan {
             page: SignaturePage {
                 title: statement.title.clone(),
                 statement: container.statement_hash(),
+                source: sha256_hex(&container.source),
                 engine: engine.into(),
                 author: line(None, &statement.author, "Author sealed"),
                 signers: statement

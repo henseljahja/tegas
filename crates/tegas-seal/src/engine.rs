@@ -35,6 +35,9 @@ pub struct PageLine {
 pub struct SignaturePage {
     pub title: String,
     pub statement: String,
+    /// The SHA-256 of the source, in hex. An engine that needs a name for the
+    /// document uses it.
+    pub source: String,
     /// The version of the engine that makes the page.
     pub engine: String,
     pub author: PageLine,

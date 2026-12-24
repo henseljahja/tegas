@@ -20,34 +20,65 @@ pub struct Global {
     /// A folder with your own profile files, `name@version.json`
     #[arg(long, global = true, value_name = "DIR")]
     pub profile_dir: Option<PathBuf>,
+    /// A folder with your own theme files, `name@version.json`
+    #[arg(long, global = true, value_name = "DIR")]
+    pub theme_dir: Option<PathBuf>,
+    /// The folder of your trusted list, key list and settings
+    /// [default: ~/.config/tegas]
+    #[arg(long, global = true, value_name = "DIR", env = "TEGAS_HOME")]
+    pub home: Option<PathBuf>,
+    /// Your trusted list [default: trusted.json in the home folder]
+    #[arg(long, global = true, value_name = "FILE")]
+    pub trusted: Option<PathBuf>,
+    /// Your key list [default: keys.json in the home folder]
+    #[arg(long, global = true, value_name = "FILE")]
+    pub keys: Option<PathBuf>,
+    /// The login settings [default: config.json in the home folder]
+    #[arg(long, global = true, value_name = "FILE")]
+    pub config: Option<PathBuf>,
 }
 
 pub enum Outcome {
     Right,
     Wrong,
+    /// Nothing failed, but something could not be checked (exit code 3).
+    NotChecked,
 }
 
 impl Global {
-    /// A profile from your folder, or else a built-in one.
-    pub fn profile(&self, id: &str) -> Option<Vec<u8>> {
+    /// A file `name@version.json` from one of your folders.
+    fn own_file(dir: &Option<PathBuf>, id: &str) -> Option<Vec<u8>> {
         // The name comes from a document, so it may not leave the folder.
         let plain = !id.is_empty()
             && id
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"-.@".contains(&b));
-        let own = self
-            .profile_dir
-            .as_ref()
+        dir.as_ref()
             .filter(|_| plain)
-            .and_then(|dir| read_file(&dir.join(format!("{id}.json"))).ok());
-        own.or_else(|| tegas_core::builtin_profile(id))
+            .and_then(|dir| read_file(&dir.join(format!("{id}.json"))).ok())
+    }
+
+    /// A profile from your folder, or else a built-in one.
+    pub fn profile(&self, id: &str) -> Option<Vec<u8>> {
+        Global::own_file(&self.profile_dir, id).or_else(|| tegas_core::builtin_profile(id))
+    }
+
+    /// A theme from your folder, or else a built-in one.
+    pub fn theme(&self, id: &str) -> Option<Vec<u8>> {
+        Global::own_file(&self.theme_dir, id).or_else(|| tegas_office::builtin_themes(id))
     }
 }
 
-/// Reads a file, or standard input for `-`. Reading stops right after the size
-/// limit, which the checker then reports.
+/// Reads a document, or standard input for `-`. Reading stops right after the
+/// size limit, which the checker then reports.
 pub fn read_file(path: &Path) -> Result<Vec<u8>, String> {
-    let limit = tegas_core::MAX_BYTES as u64 + 1;
+    read_limited(path, tegas_core::MAX_BYTES)
+}
+
+/// Reads a file of at most `max` bytes, and one more so that the reader of the
+/// bytes can report a file that is too large.
+pub fn read_limited(path: &Path, max: usize) -> Result<Vec<u8>, String> {
+    let limit = max as u64 + 1;
     let fail = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
     let mut bytes = Vec::new();
     if path == Path::new("-") {
