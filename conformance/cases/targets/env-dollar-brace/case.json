@@ -1,0 +1,8 @@
+{
+  "about": "`${`, which some dotenv programs fill in even between single quotes.",
+  "spec": "TARGETS 5",
+  "format": "unchanged",
+  "targets": {
+    "env": "stops"
+  }
+}

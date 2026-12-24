@@ -1,0 +1,8 @@
+{
+  "about": "A group name that protocol buffers cannot say.",
+  "spec": "TARGETS 10.3",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

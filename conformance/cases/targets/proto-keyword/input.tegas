@@ -1,0 +1,24 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value |
+|---------|-------|
+| version | 1.0   |
+| package | a.v1  |
+
+## repeated {record}
+
+| Field | Type | Number | Presence |
+|-------|------|--------|----------|
+| a     | bool | 1      | required |
+
+## R {record}
+
+| Field | Type            | Number | Presence |
+|-------|-----------------|--------|----------|
+| b     | record:repeated | 1      | required |

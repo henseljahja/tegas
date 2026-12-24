@@ -1,0 +1,8 @@
+{
+  "about": "A record named like a word of protocol buffers.",
+  "spec": "TARGETS 10.3",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

@@ -804,6 +804,8 @@ A file holds a reference to a secret, never the secret (T1504, an error, meaning
 
 The position for points 1 to 3 is the value cell, or for point 3 the list item or bullet; the heading for `string`, and for `values` in point 1; and the fence for `json`. T1504 is reported once at one position. A value that is already T1502 is not looked at again.
 
+A map under a secret key is not itself a fault, and points 1 and 2 look at its members by their own keys. So `db: x` in a map under `secrets` passes the check, because such maps often hold names and paths, as in a Kubernetes volume `secret: {secretName: web}`. Import is stricter and copies no value below a secret key (TARGETS 12).
+
 `secretName` and `token_url` are fine, because the last word is another one. This rule finds common mistakes. It does not prove that a file has no secrets. For example, it does not see `PASSWORD=x` inside a `{string}`, or a secret under a key such as `pin`.
 
 ### 12.6 Worked example: a Kubernetes manifest

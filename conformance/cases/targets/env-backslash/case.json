@@ -1,0 +1,8 @@
+{
+  "about": "A backslash, which dotenv programs read in different ways.",
+  "spec": "TARGETS 5",
+  "format": "unchanged",
+  "targets": {
+    "env": "stops"
+  }
+}

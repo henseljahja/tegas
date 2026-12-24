@@ -307,3 +307,166 @@ fn import_refuses_what_is_not_a_map() {
         assert!(import(text.as_bytes(), format, "x").is_err(), "{text}");
     }
 }
+
+#[test]
+fn import_copies_nothing_below_a_secret_key() {
+    let yaml = [
+        "secrets:\n  db: zzSECRET1\n",
+        "password:\n  current: zzSECRET2\n",
+        "token:\n  value: zzSECRET3\n",
+        "credentials:\n  - user: zzSECRET4\n    pass: zzSECRET5\n",
+        "api_keys:\n  - key: zzSECRET6\n",
+        "secret:\n  deep:\n    er: [[{x: zzSECRET7}]]\n  max_tokens: 98765\n",
+    ];
+    let toml = "[password]\nold=\"zzSECRET8\"\nday=2026-12-24\n";
+    let inputs = yaml.map(|y| (y, Format::Yaml));
+    for (text, format) in inputs.into_iter().chain([(toml, Format::Toml)]) {
+        let (_, out) = imported(text, format);
+        let guesses = format!("{:?}", out.guesses);
+        for secret in ["zzSECRET", "98765", "2026-12-24"] {
+            assert!(!out.document.contains(secret), "{}", out.document);
+            assert!(!guesses.contains(secret), "{guesses}");
+        }
+        assert!(out.document.contains("env:"), "{}", out.document);
+    }
+}
+
+#[test]
+fn import_gives_each_secret_its_own_variable() {
+    let yaml = "\"a.password\": x1\n\"A.PASSWORD\": x2\na:\n  password: x3\na_password: x4\nkept:\n  password: env:B_PASSWORD\nb:\n  password: x5\n";
+    let (data, out) = imported(yaml, Format::Yaml);
+    let mut names: Vec<&str> = data[0]
+        .split('"')
+        .filter(|p| p.starts_with("env:"))
+        .collect();
+    let all = names.len();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!((all, names.len()), (6, 6), "{}", data[0]);
+    let told = out.guesses.iter().filter(|g| g.message.contains("already"));
+    assert_eq!(told.count(), 4, "{:?}", out.guesses);
+}
+
+fn api(body: &str) -> String {
+    format!("## Api {{api}}\n\n| Key | Value |\n|---|---|\n| version | 1.0 |\n| package | a.v1 |\n\n{body}")
+}
+
+/// Either the export stops, or an independent compiler reads the file.
+fn stops_or_compiles(body: &str) {
+    if let Ok(text) = proto(&api(body), &[]) {
+        compile("keyword", &text);
+    }
+}
+
+#[test]
+fn proto_keywords_as_type_names() {
+    for word in [
+        "repeated",
+        "optional",
+        "required",
+        "oneof",
+        "reserved",
+        "option",
+        "map",
+        "group",
+        "message",
+        "enum",
+        "extensions",
+        "extend",
+        "stream",
+        "service",
+        "rpc",
+        "syntax",
+        "import",
+        "package",
+        "returns",
+        "to",
+        "max",
+        "public",
+        "weak",
+        "true",
+    ] {
+        stops_or_compiles(&format!(
+            "## {word} {{record}}\n\n| Field | Type | Number | Presence |\n|---|---|---|---|\n| a | bool | 1 | required |\n\n\
+## R {{record}}\n\n| Field | Type | Number | Presence |\n|---|---|---|---|\n| b | record:{word} | 1 | required |\n\n\
+## S {{service}}\n\n| Method | Request | Response |\n|---|---|---|\n| M | record:{word} | record:{word} |\n"
+        ));
+        stops_or_compiles(&format!(
+            "## {word} {{enum}}\n\n| Value | Number |\n|---|---|\n| z | 0 |\n\n\
+## R {{record}}\n\n| Field | Type | Number | Presence |\n|---|---|---|---|\n| b | enum:{word} | 1 | required |\n"
+        ));
+    }
+}
+
+#[test]
+fn proto_stops_at_what_does_not_compile() {
+    let record = |rows: &str| {
+        format!("## R {{record}}\n\n| Field | Type | Number | Presence | Oneof |\n|---|---|---|---|---|\n{rows}")
+    };
+    for group in ["pay method", "a\\{b\\}", "1a", "a.b", "é"] {
+        let rows = format!(
+            "| a | bool | 1 | optional | {group} |\n| b | bool | 2 | optional | {group} |\n"
+        );
+        assert!(proto(&api(&record(&rows)), &[]).is_err(), "{group}");
+    }
+    let empty = "## Kind {enum}\n\n| Value | Number |\n|---|---|\n";
+    assert!(proto(&api(empty), &[]).is_err());
+    let one = record("| z | bool | 1 | optional | |\n");
+    for name in ["a.b", "c-d"] {
+        let body = format!("{one}\n### Not used again {{reserved}}\n\n| Number | Name |\n|---|---|\n| | {name} |\n");
+        assert!(proto(&api(&body), &[]).is_err(), "{name}");
+    }
+    for (a, b) in [("foo_bar", "foobar"), ("fooBar", "foo_bar"), ("Ab", "a_b")] {
+        let rows = format!("| {a} | bool | 1 | optional | |\n| {b} | bool | 2 | optional | |\n");
+        assert!(proto(&api(&record(&rows)), &[]).is_err(), "{a} {b}");
+    }
+}
+
+#[test]
+fn a_record_does_not_replace_a_profile_enum() {
+    // The test profile has the enum `result`.
+    let report = report(
+        "## Api {api}\n\n| Key | Value |\n|---|---|\n| version | 1.0 |\n\n\
+## result {record}\n\n| Field | Type | Presence |\n|---|---|---|\n| a | bool | required |\n\n\
+## R {record}\n\n| Field | Type | Presence |\n|---|---|---|\n| x | enum:result | required |\n| y | record:result | required |\n",
+    );
+    assert!(export(&report, &Request::new(Target::OpenApiJson)).is_err());
+    let mut request = Request::new(Target::JsonSchema);
+    request.record = Some("R");
+    assert!(export(&report, &request).is_err());
+}
+
+#[test]
+fn a_long_yaml_key() {
+    let key = |n: usize| data(&format!("| {} | text | x |\n", "k".repeat(n)));
+    assert!(export(&key(1024), &Request::new(Target::Yaml)).is_ok());
+    assert!(export(&key(1025), &Request::new(Target::Yaml)).is_err());
+    // The quotes count.
+    let quoted = data(&format!("| \"a b{}\" | text | x |\n", "k".repeat(1020)));
+    assert!(export(&quoted, &Request::new(Target::Yaml)).is_err());
+}
+
+#[test]
+fn numbers_outside_the_range_of_a_double() {
+    let json = |n: &str| {
+        report(&format!(
+            "## A {{data}}\n\n### b {{json}}\n\n```json\n{{\"n\": {n}}}\n```\n"
+        ))
+    };
+    let zeros = "0".repeat(400);
+    for n in [
+        format!("1{zeros}.0"),
+        "999999999999999e300".to_string(),
+        "10e300".to_string(),
+        format!("0.{zeros}1"),
+        "0.1e-300".to_string(),
+    ] {
+        assert!(
+            export(&json(&n), &Request::new(Target::Yaml)).is_err(),
+            "{n}"
+        );
+    }
+    for n in ["1e300", "0.01e300", "1.5e-300", "0.0", "1000.0"] {
+        assert!(export(&json(n), &Request::new(Target::Yaml)).is_ok(), "{n}");
+    }
+}

@@ -508,6 +508,17 @@ fn media(schema: Json) -> Json {
     Json::Object(vec![("schema".into(), schema)])
 }
 
+/// Adds a schema. A second one of the same name would replace the first.
+fn define(schemas: &mut Object, name: &str, schema: Json) -> Result<(), ExportError> {
+    if schemas.0.iter().any(|m| m.0 == name) {
+        return stop(format!(
+            "A record and an enum are both named `{name}`, and the file has room for one. Rename the record."
+        ));
+    }
+    schemas.add(name, schema);
+    Ok(())
+}
+
 /// The name of the security scheme and the scheme, `None` for `none`.
 fn security(auth: &str) -> (String, Option<Json>) {
     let mut o = Object::default();
@@ -588,10 +599,11 @@ pub(crate) fn openapi(
     // are used.
     let mut schemas = Object::default();
     for e in &model.enums {
-        schemas.add(&e.name, maker.enumeration(&e.name)?);
+        define(&mut schemas, &e.name, maker.enumeration(&e.name)?)?;
     }
     for r in &model.records {
-        schemas.add(&r.name, maker.record(r)?.done());
+        let schema = maker.record(r)?.done();
+        define(&mut schemas, &r.name, schema)?;
     }
     let extra: Vec<String> = maker
         .used
@@ -600,7 +612,7 @@ pub(crate) fn openapi(
         .map(|(_, name)| name.clone())
         .collect();
     for name in extra {
-        schemas.add(&name, maker.enumeration(&name)?);
+        define(&mut schemas, &name, maker.enumeration(&name)?)?;
     }
     let mut components = Object::default();
     if !schemes.0.is_empty() {
@@ -642,7 +654,7 @@ pub(crate) fn json_schema(
     let mut next = 0;
     while let Some((is_record, name)) = maker.used.get(next).cloned() {
         let definition = maker.definition(is_record, &name)?;
-        defs.add(&name, definition);
+        define(&mut defs, &name, definition)?;
         next += 1;
     }
     if !defs.0.is_empty() {

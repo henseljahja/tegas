@@ -1,0 +1,19 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value |
+|---------|-------|
+| version | 1.0   |
+| package | a.v1  |
+
+## R {record}
+
+| Field | Type | Number | Presence | Oneof      |
+|-------|------|--------|----------|------------|
+| a     | bool | 1      | optional | pay method |
+| b     | bool | 2      | optional | pay method |

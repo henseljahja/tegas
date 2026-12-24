@@ -1,0 +1,9 @@
+{
+  "about": "A number outside the range that readers keep, written without an exponent.",
+  "spec": "TARGETS 1.2",
+  "format": "unchanged",
+  "targets": {
+    "json": "stops",
+    "yaml": "stops"
+  }
+}

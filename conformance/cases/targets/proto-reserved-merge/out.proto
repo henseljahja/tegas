@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package a.v1;
+
+message R {
+  // required
+  bool a = 1;
+  reserved 2 to 12, 20, 13;
+  reserved "old", "x";
+}

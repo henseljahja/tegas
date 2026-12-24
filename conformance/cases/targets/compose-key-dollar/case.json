@@ -1,0 +1,8 @@
+{
+  "about": "Compose fills in values, never keys.",
+  "spec": "TARGETS 7",
+  "format": "unchanged",
+  "targets": {
+    "compose": "written"
+  }
+}

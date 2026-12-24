@@ -1,6 +1,8 @@
 //! A YAML, JSON or TOML file as a Tegas config document. Import is
 //! extraction: what had to be guessed is listed.
 
+use std::collections::HashSet;
+
 use tegas_core::data::{holds_secret, secret_key, Data, Placed, PlacedValue};
 use tegas_core::diag::{pos, Pos};
 use tegas_core::json::Json;
@@ -42,6 +44,22 @@ struct Prepare<'a> {
     guesses: Vec<Guess>,
     /// The places of the values that were not copied.
     hidden: Vec<Pos>,
+    /// The variable names that a reference already has.
+    used: HashSet<String>,
+}
+
+/// The variables that the file itself already refers to.
+fn references(value: &Placed, used: &mut HashSet<String>) {
+    match &value.value {
+        PlacedValue::Object(members) => members.iter().for_each(|(_, v)| references(v, used)),
+        PlacedValue::Array(items) => items.iter().for_each(|v| references(v, used)),
+        PlacedValue::Scalar(Json::String(s)) => {
+            if let Some(name) = s.strip_prefix("env:") {
+                used.insert(name.to_string());
+            }
+        }
+        PlacedValue::Scalar(_) => {}
+    }
 }
 
 fn private_key(text: &str) -> bool {
@@ -85,8 +103,22 @@ impl Prepare<'_> {
     }
 
     fn secret(&mut self, at: Pos, path: &str) -> Node {
-        let reference = format!("env:{}", variable(path));
+        let wanted = variable(path);
+        let mut name = wanted.clone();
+        let mut n = 1;
+        while !self.used.insert(name.clone()) {
+            n += 1;
+            name = format!("{wanted}_{n}");
+        }
+        let reference = format!("env:{name}");
         self.hidden.push(at);
+        if n > 1 {
+            self.guess(
+                at,
+                path,
+                format!("`env:{wanted}` is already in use, so this secret is `{reference}`."),
+            );
+        }
         self.guess(
             at,
             path,
@@ -112,10 +144,16 @@ impl Prepare<'_> {
                     members
                         .iter()
                         .map(|(key, v)| {
-                            let mut under = secret_key(key);
-                            if under.is_none() && key == "value" {
-                                under = named.and_then(secret_key);
+                            let mut own = secret_key(key);
+                            if own.is_none() && key == "value" {
+                                own = named.and_then(secret_key);
                             }
+                            // Everything below a secret key is secret. A
+                            // number is fine only if each such key allows it.
+                            let under = match (under, own) {
+                                (Some(a), Some(b)) => Some(a && b),
+                                (a, b) => a.or(b),
+                            };
                             let path = join(path, key);
                             if private_key(key) || holds_secret(key) {
                                 self.guess(v.key_at, "", "A key holds a secret.");
@@ -461,7 +499,11 @@ pub fn import(bytes: &[u8], format: Format, title: &str) -> Result<Imported, Fil
         dates: &file.dates,
         guesses: Vec::new(),
         hidden: Vec::new(),
+        used: HashSet::new(),
     };
+    for document in &file.documents {
+        references(document, &mut prepare.used);
+    }
     let commented = format != Format::Json
         && String::from_utf8_lossy(bytes)
             .lines()

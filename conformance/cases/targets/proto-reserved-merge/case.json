@@ -1,0 +1,8 @@
+{
+  "about": "Reserved ranges that overlap are joined, and a name is written once.",
+  "spec": "TARGETS 10.4",
+  "format": "unchanged",
+  "targets": {
+    "proto": "written"
+  }
+}

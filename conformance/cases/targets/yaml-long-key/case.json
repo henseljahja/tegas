@@ -1,0 +1,8 @@
+{
+  "about": "A YAML key longer than 1024 characters.",
+  "spec": "TARGETS 3",
+  "format": "unchanged",
+  "targets": {
+    "yaml": "stops"
+  }
+}

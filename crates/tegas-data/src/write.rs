@@ -62,7 +62,15 @@ fn yaml_key(key: &str) -> Result<String, ExportError> {
         && !["y", "n", "yes", "no", "on", "off", "true", "false", "null"]
             .iter()
             .any(|w| key.eq_ignore_ascii_case(w));
-    Ok(if plain { key.to_string() } else { quote(key) })
+    let written = if plain { key.to_string() } else { quote(key) };
+    // YAML limits a key on the line of its `:`.
+    if written.chars().count() > 1024 {
+        let start: String = key.chars().take(40).collect();
+        return stop(format!(
+            "The key that starts `{start}` is longer than 1024 characters as written, and YAML readers refuse it. Shorten it."
+        ));
+    }
+    Ok(written)
 }
 
 /// A value that stays on the line of its key.
@@ -252,9 +260,9 @@ pub(crate) fn env(value: &Json) -> Result<String, ExportError> {
             ));
         }
         let text = scalar_text(key, v, "env")?;
-        if text.contains(['\'', '\n', '\r']) {
+        if text.contains(['\'', '\\', '\n', '\r']) || text.contains("${") {
             return stop(format!(
-                "`{key}` holds a `'` or a line break, which programs read in different ways."
+                "`{key}` holds a `'`, a `\\`, `${{` or a line break, which programs read in different ways."
             ));
         }
         let plain = text

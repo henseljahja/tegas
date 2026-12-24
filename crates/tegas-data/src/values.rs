@@ -37,8 +37,22 @@ pub(crate) fn number_fault(text: &str, json: bool) -> Option<&'static str> {
     if digits.trim_end_matches('0').len() > 15 {
         return Some("has more than 15 digits, so a program may change it");
     }
-    let far = exponent.is_some_and(|e| !e.parse::<i64>().is_ok_and(|n| (-300..=300).contains(&n)));
-    far.then_some("has an exponent below -300 or above 300")
+    let range = -300..=300;
+    let exponent = match exponent.map(str::parse::<i64>) {
+        None => 0,
+        Some(Ok(n)) if range.contains(&n) => n,
+        Some(_) => return Some("has an exponent below -300 or above 300"),
+    };
+    // The power of ten of the first digit that is not zero.
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let whole = whole.trim_start_matches('-').trim_start_matches('0').len() as i64;
+    let first = match whole {
+        0 => fraction.find(|c| c != '0').map(|zeros| -(zeros as i64) - 1),
+        n => Some(n - 1),
+    };
+    first
+        .is_some_and(|p| !range.contains(&(p + exponent)))
+        .then_some("is below 1e-300 or at least 1e301 in size, which a program may not keep")
 }
 
 struct Walk<'a> {
@@ -78,11 +92,8 @@ impl Walk<'_> {
         let mut out = Vec::new();
         for (key, v) in members {
             let at = join(at, key);
-            let key = match self.text(key) {
-                Json::String(k) => k,
-                _ => key.to_string(),
-            };
-            out.push((key, value(self, v, &at)?));
+            // Compose fills in values, never keys.
+            out.push((key.to_string(), value(self, v, &at)?));
         }
         Ok(Json::Object(out))
     }
@@ -151,11 +162,7 @@ impl Walk<'_> {
                     }
                 }
             }
-            let key = match self.text(key) {
-                Json::String(k) => k,
-                _ => key.clone(),
-            };
-            out.push((key, self.data(v, &at)?));
+            out.push((key.clone(), self.data(v, &at)?));
         }
         Ok(Json::Object(out))
     }

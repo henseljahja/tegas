@@ -37,7 +37,8 @@ Many programs keep only 64 bits of a number. An integer here is a number written
 
 - an integer below -9223372036854775808 or above 9223372036854775807; for `json`, `openapi` and `json-schema`, below -9007199254740991 or above 9007199254740991;
 - any other number with more than 15 digits, counted from the first digit that is not zero to the last one that is not zero;
-- a number in `{json}` whose exponent is below -300 or above 300.
+- a number in `{json}` whose exponent is below -300 or above 300;
+- a number with a point or an exponent whose size is below 1e-300 or at least 1e301. This counts the place of its first digit that is not zero together with its exponent, so `1000.0e298` is too large. Zero is not.
 
 This may be allowed for `json` only. The digits are then written as they are.
 
@@ -65,6 +66,7 @@ The file must mean the same in YAML 1.1 and YAML 1.2. The output is exactly this
 - **Every text is in double quotes**, on one line. So `no`, `on`, `0123`, `1_000`, `12:30`, `2026-12-24`, `~` and `null` stay text. Inside the quotes, the escapes are `\"`, `\\`, `\b`, `\f`, `\n`, `\r` and `\t`. Every other character that SPEC section 3 forbids is `\u` and four `hex`, or above U+FFFF `\U` and eight `hex`.
 - **A key** is plain if it is `(lower / upper / "_") *(alnum / "_" / "-" / "." / "/")` and is not, in any case, one of `y`, `n`, `yes`, `no`, `on`, `off`, `true`, `false`, `null`. All other keys are in double quotes.
 - The key `<<` stops the export. Some readers take it as a merge, even in quotes.
+- A key that is longer than 1024 characters as written, with its quotes and escapes, stops the export. YAML readers refuse it.
 - `null`, `true` and `false` are those words. A number has its digits as written. A number in `{json}` with an exponent is written with a point and a sign, such as `1.0e+5` for `1E5`, because YAML 1.1 takes `1e5` as text. The `e` is lower case, and zeros in front of the exponent are dropped.
 - An empty map is `{}` and an empty list is `[]`, on the line of the key.
 - Another map or list starts on the line after its key, two spaces deeper. A list item is `- ` and the value. A map in a list has its first key right after the `- ` and the others below it. A list in a list starts right after the `- ` too.
@@ -108,7 +110,7 @@ One `NAME=value` on each line, in document order. This is the file that Compose 
 - Every value is directly in the root. A map, a list or `null` stops the export. Nothing is joined or flattened.
 - A key is `(lower / upper / "_") *(alnum / "_")`. Another key stops the export.
 - A value made only of ASCII letters, digits and `_ . / : @ % + , -` is written plain. An empty text is written as nothing: `NAME=`. Any other value is in single quotes: `NAME='two words'`.
-- A value with `'` or a line break stops the export, because programs read these in different ways.
+- A value with `'`, `\`, `${` or a line break stops the export, because programs read these in different ways. Some change `\\` to `\`, or fill in `${NAME}`, also between single quotes.
 
 ### 5.1 Java properties
 
@@ -144,7 +146,8 @@ env:
 YAML as in section 3, with these differences:
 
 - `env:NAME` is `"${NAME}"`. Compose fills it in when it starts.
-- In every other text, also in `{string}`, `{json}` and keys, `$` is written as `$$`. Otherwise Compose would read `$` as the start of a variable. To use a variable on purpose, write a `secret-ref`, also when it is not a secret.
+- In every other text value, also in `{string}` and `{json}`, `$` is written as `$$`. Otherwise Compose would read `$` as the start of a variable. To use a variable on purpose, write a `secret-ref`, also when it is not a secret.
+- A key is written as it is, because Compose does not fill in variables in keys.
 
 ## 8. Expected losses in models
 
@@ -198,6 +201,7 @@ OpenAPI 3.1, as JSON or as YAML (section 3). Two outputs are equal if they are e
 
 - `X list` is an `array` with `items`. `X map` is an `object` with `additionalProperties`.
 - An enum is a `string` with `enum`. Its numbers are not used.
+- A record and an enum with the same name, such as a record with the name of an enum of the profile that is used, stop the export.
 - A record is an `object` with `properties`. `required` lists the fields that are `required` or `nullable`, and is left out if there are none.
 - `nullable` adds `"null"` to `type`. For a `$ref` it is `anyOf` with the `$ref` and `{ "type": "null" }`.
 - A `oneof` group adds to `allOf` one `{ "not": { "required": [a, b] } }` for each pair of its fields.
@@ -253,7 +257,9 @@ Fields of a `oneof` group are written without `optional`, inside `oneof name { }
 - An enum value is written as `PREFIX_VALUE`. The prefix is the name of the enum in upper case, with `_` where a lower-case letter or digit meets an upper-case letter. The value is in upper case, with `_` for `-` and `.`. If the value starts with the prefix and `_` already, the prefix is not repeated. So `open` in `OrderStatus` is `ORDER_STATUS_OPEN`. Reserved names of an enum are written in the same way.
 - Protocol buffers change `user_id` into `userId` in JSON. To keep one name everywhere, a field whose name would change gets `[json_name = "user_id"]`. The changed name drops each `_` and makes the letter after it upper case.
 - The export stops if a record, enum or service has the name of a scalar type such as `string`, or if a field or `oneof` group has the name of a record or enum that the same message uses, because that name would hide the type. It also stops if a record uses an enum of the profile, which has no numbers.
-- The export stops if two fields of a record have the same changed name, such as `user_id` and `userId`; if a `oneof` group has the name of a field; or if two enum values, or a record, enum and service, end up with the same name in the file.
+- The export stops if a record or enum is named `enum`, `extend`, `extensions`, `group`, `map`, `message`, `oneof`, `option`, `optional`, `repeated`, `required`, `reserved` or `stream`, because a compiler does not read these as a type.
+- The export stops if the name of a `oneof` group or a reserved name, as written, is not `(letter / "_") *(alnum / "_")`. It also stops at an enum with no values.
+- The export stops if two fields of a record have names that are equal without `_` and case, such as `user_id` and `userId`, or `foo_bar` and `foobar`; if a `oneof` group has the name of a field; or if two enum values, or a record, enum and service, end up with the same name in the file.
 
 ### 10.4 The file
 
@@ -296,7 +302,7 @@ service OrderService {
 
 - The import is there only if a method uses `empty`.
 - Before a field, value or method there is one comment line with its note, if it has one. Before a field there is then one more, if one of these is there: `required`, `limits: ` and the limits as written, `default: ` and the default, in this order with `; ` between them.
-- `reserved` comes last: all numbers in document order on one line, then all names. A range that ends at the highest number is `N to max`.
+- `reserved` comes last: all numbers in document order on one line, then all names. A range that ends at the highest number is `N to max`. Numbers and ranges that share a number are joined into one, at the place of the first. A name is written once.
 
 ## 11. Checking a file against a record
 
@@ -311,7 +317,7 @@ The file is UTF-8, at most as large as a Tegas file, with maps and lists nested 
 
 Import makes a `config@1.0` document from a YAML, JSON or TOML file, read as in section 11. Each YAML document becomes one `{data}` section. Import is extraction, so it gives a list of guesses that the user confirms:
 
-- A value under a secret key, or a text that holds a password or a private key (SPEC 12.5), is not copied. A reference `env:NAME`, made from the key path, takes its place, or an empty text inside a `{json}` block.
+- A value under a secret key, however deep in maps and lists, or a text that holds a password or a private key (SPEC 12.5), is not copied. `true`, `false`, `null`, the empty text and an existing `secret-ref` stay. A reference `env:NAME`, made from the key path, takes its place, or an empty text inside a `{json}` block. A name that is already in use gets `_2`, `_3` and so on, and the list of guesses says so.
 - A value that key tables, `{item}` and `{string}` cannot say is kept in a `{json}` block.
 - TOML dates and times get the types `date`, `time` and `datetime` where they fit. No type is guessed from a text.
 - Comments are not kept. The order of keys can change.

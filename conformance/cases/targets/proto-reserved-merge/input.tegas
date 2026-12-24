@@ -1,0 +1,29 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value |
+|---------|-------|
+| version | 1.0   |
+| package | a.v1  |
+
+## R {record}
+
+| Field | Type | Number | Presence |
+|-------|------|--------|----------|
+| a     | bool | 1      | required |
+
+### Not used again {reserved}
+
+| Number  | Name |
+|---------|------|
+| 9 to 12 | old  |
+| 3       | x    |
+| 3       | x    |
+| 20      | old  |
+| 2 to 9  |      |
+| 13      |      |

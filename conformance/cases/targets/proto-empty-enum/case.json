@@ -1,0 +1,8 @@
+{
+  "about": "An enum without values.",
+  "spec": "TARGETS 10.3",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

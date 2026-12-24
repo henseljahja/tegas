@@ -12,6 +12,29 @@ const SCALARS: [&str; 15] = [
     "fixed64", "sfixed32", "sfixed64", "bool", "string", "bytes",
 ];
 
+/// Words that do not read as a type where a type is expected.
+const KEYWORDS: [&str; 13] = [
+    "enum",
+    "extend",
+    "extensions",
+    "group",
+    "map",
+    "message",
+    "oneof",
+    "option",
+    "optional",
+    "repeated",
+    "required",
+    "reserved",
+    "stream",
+];
+
+/// `letter / "_"`, then letters, digits and `_`.
+fn identifier(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
 /// `OrderStatus` is `ORDER_STATUS`.
 fn prefix(name: &str) -> String {
     let mut out = String::new();
@@ -75,9 +98,30 @@ fn comment(out: &mut String, note: Option<&str>) {
     }
 }
 
-fn reserved(out: &mut String, reserved: &Reserved, max: i64, prefix: Option<&str>) {
-    let numbers: Vec<String> = reserved
-        .numbers
+fn reserved(
+    out: &mut String,
+    reserved: &Reserved,
+    max: i64,
+    prefix: Option<&str>,
+) -> Result<(), ExportError> {
+    // Ranges that share a number are joined, at the place of the first.
+    let mut ranges: Vec<(i64, i64)> = Vec::new();
+    for &(mut a, mut b) in &reserved.numbers {
+        let mut place = ranges.len();
+        let mut i = 0;
+        while i < ranges.len() {
+            let (c, d) = ranges[i];
+            if a <= d && c <= b {
+                (a, b) = (a.min(c), b.max(d));
+                place = place.min(i);
+                ranges.remove(i);
+            } else {
+                i += 1;
+            }
+        }
+        ranges.insert(place.min(ranges.len()), (a, b));
+    }
+    let numbers: Vec<String> = ranges
         .iter()
         .map(|&(a, b)| {
             if a == b {
@@ -92,17 +136,26 @@ fn reserved(out: &mut String, reserved: &Reserved, max: i64, prefix: Option<&str
     if !numbers.is_empty() {
         let _ = writeln!(out, "  reserved {};", numbers.join(", "));
     }
-    let names: Vec<String> = reserved
-        .names
-        .iter()
-        .map(|n| match prefix {
-            Some(p) => format!("\"{}\"", value_name(p, n)),
-            None => format!("\"{n}\""),
-        })
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    let mut seen = HashSet::new();
+    for n in &reserved.names {
+        let n = match prefix {
+            Some(p) => value_name(p, n),
+            None => n.clone(),
+        };
+        if !identifier(&n) {
+            return stop(format!(
+                "The reserved name `{n}` is not a name in protocol buffers. Use letters, digits and `_`."
+            ));
+        }
+        if seen.insert(n.clone()) {
+            names.push(format!("\"{n}\""));
+        }
+    }
     if !names.is_empty() {
         let _ = writeln!(out, "  reserved {};", names.join(", "));
     }
+    Ok(())
 }
 
 /// The protocol buffer type of one value of a field.
@@ -202,7 +255,9 @@ fn message(record: &Record, request: &Request) -> Result<String, ExportError> {
     let mut json_names: HashMap<String, &str> = HashMap::new();
     let mut groups: Vec<&str> = Vec::new();
     for f in &record.fields {
-        if let Some(other) = json_names.insert(json_name(&f.name), &f.name) {
+        if let Some(other) =
+            json_names.insert(f.name.replace('_', "").to_ascii_lowercase(), &f.name)
+        {
             return stop(format!(
                 "`{}`: the fields `{other}` and `{}` are one name in JSON.",
                 record.name, f.name
@@ -250,7 +305,13 @@ fn message(record: &Record, request: &Request) -> Result<String, ExportError> {
         if !written.insert(group) {
             continue;
         }
-        let _ = writeln!(out, "  oneof {} {{", name(group)?);
+        if !identifier(group) {
+            return stop(format!(
+                "`{}`: `{group}` is not a name for a `oneof` group. Use letters, digits and `_`, not starting with a digit.",
+                record.name
+            ));
+        }
+        let _ = writeln!(out, "  oneof {group} {{");
         for member in record
             .fields
             .iter()
@@ -263,7 +324,7 @@ fn message(record: &Record, request: &Request) -> Result<String, ExportError> {
         }
         out.push_str("  }\n");
     }
-    reserved(&mut out, &record.reserved, 536_870_911, None);
+    reserved(&mut out, &record.reserved, 536_870_911, None)?;
     out.push_str("}\n");
     Ok(out)
 }
@@ -297,6 +358,12 @@ pub(crate) fn proto(model: &Model, request: &Request) -> Result<String, ExportEr
     let mut blocks = Vec::new();
     for e in &model.enums {
         claim(&mut names, name(&e.name)?)?;
+        if e.values.is_empty() {
+            return stop(format!(
+                "The enum `{}` has no values. Protocol buffers need at least one.",
+                e.name
+            ));
+        }
         let prefix = prefix(&e.name);
         let mut out = format!("enum {} {{\n", e.name);
         for v in &e.values {
@@ -311,7 +378,7 @@ pub(crate) fn proto(model: &Model, request: &Request) -> Result<String, ExportEr
             comment(&mut out, v.note.as_deref());
             let _ = writeln!(out, "  {value} = {number};");
         }
-        reserved(&mut out, &e.reserved, i64::from(i32::MAX), Some(&prefix));
+        reserved(&mut out, &e.reserved, i64::from(i32::MAX), Some(&prefix))?;
         out.push_str("}\n");
         blocks.push(out);
     }
@@ -352,6 +419,15 @@ pub(crate) fn proto(model: &Model, request: &Request) -> Result<String, ExportEr
     if let Some(taken) = SCALARS.iter().find(|s| names.contains(**s)) {
         return stop(format!(
             "`{taken}` is a type of protocol buffers. Rename it."
+        ));
+    }
+    let types = model.enums.iter().map(|e| &e.name);
+    if let Some(taken) = types
+        .chain(model.records.iter().map(|r| &r.name))
+        .find(|n| KEYWORDS.contains(&n.as_str()))
+    {
+        return stop(format!(
+            "`{taken}` is a word of protocol buffers, so it cannot name a type. Rename it."
         ));
     }
     let mut out = format!("syntax = \"proto3\";\n\npackage {package};\n");
