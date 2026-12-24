@@ -3381,6 +3381,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "tegas-api"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "lopdf",
+ "sha2",
+ "tegas-core",
+ "tegas-data",
+ "tegas-office",
+ "tegas-render",
+ "tegas-seal",
+ "tegas-theme",
+]
+
+[[package]]
 name = "tegas-cli"
 version = "0.1.0"
 dependencies = [

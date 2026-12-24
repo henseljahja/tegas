@@ -1,0 +1,18 @@
+[package]
+name = "tegas-api"
+description = "The Tegas engine with JSON in and out, for bindings to other languages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+tegas-core.workspace = true
+tegas-theme = { path = "../tegas-theme" }
+tegas-render = { path = "../tegas-render" }
+tegas-data = { path = "../tegas-data" }
+tegas-office = { path = "../tegas-office" }
+tegas-seal = { path = "../tegas-seal" }
+base64 = "0.22"
+sha2.workspace = true
+lopdf = { version = "=0.48.0", default-features = false }

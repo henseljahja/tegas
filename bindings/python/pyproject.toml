@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "tegas"
+version = "0.1.0"
+description = "Check, format, export, import and verify Tegas documents. Signatures are previews."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.9"
+classifiers = ["Private :: Do Not Upload"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "tegas._native"

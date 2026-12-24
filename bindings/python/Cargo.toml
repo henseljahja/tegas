@@ -1,0 +1,18 @@
+# Its own workspace: a normal `cargo test` of Tegas needs no Python.
+[workspace]
+
+[package]
+name = "tegas-python"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.96"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+tegas-api = { path = "../../crates/tegas-api" }
+pyo3 = { version = "0.30", features = ["extension-module"] }

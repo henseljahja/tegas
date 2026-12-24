@@ -1,0 +1,21 @@
+# Its own workspace: this is the one crate of Tegas with `unsafe` code.
+[workspace]
+
+[package]
+name = "tegas-c"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.96"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "tegas_c"
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[dependencies]
+tegas-api = { path = "../../crates/tegas-api" }
+
+# A panic must unwind to be caught. Never set `panic = "abort"` here.
+[profile.release]
+panic = "unwind"

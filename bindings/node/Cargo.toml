@@ -1,0 +1,21 @@
+# Its own workspace: a normal `cargo test` of Tegas needs no Node.
+[workspace]
+
+[package]
+name = "tegas-node"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.96"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tegas-api = { path = "../../crates/tegas-api" }
+napi = { version = "3", default-features = false, features = ["napi6"] }
+napi-derive = "3"
+
+[build-dependencies]
+napi-build = "2"
