@@ -637,18 +637,23 @@ pub fn append_signature_page(
     append(pdf, &extra).map_err(RenderError::Pdf)
 }
 
+/// The largest a packed object or cross-reference stream may become when a PDF
+/// of this engine is read. The reader's own limit is four times this.
+pub const MAX_PDF_STREAM: usize = 64 * 1024 * 1024;
+
 /// Adds the pages of `extra` to `base` without changing its bytes.
 fn append(base: &[u8], extra: &[u8]) -> Result<Vec<u8>, String> {
-    use lopdf::{Document, IncrementalDocument, Object};
+    use lopdf::{Document, IncrementalDocument, LoadOptions, Object};
     let fail = |e: lopdf::Error| e.to_string();
     if !base.starts_with(b"%PDF-") {
         return Err("this is not a PDF".into());
     }
-    let previous = Document::load_mem(base).map_err(fail)?;
+    let limit = || LoadOptions::with_max_decompressed_size(MAX_PDF_STREAM);
+    let previous = Document::load_mem_with_options(base, limit()).map_err(fail)?;
     if previous.is_encrypted() {
         return Err("it is encrypted".into());
     }
-    let mut add = Document::load_mem(extra).map_err(fail)?;
+    let mut add = Document::load_mem_with_options(extra, limit()).map_err(fail)?;
     if previous
         .max_id
         .checked_add(add.max_id)

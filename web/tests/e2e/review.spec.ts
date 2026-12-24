@@ -234,6 +234,41 @@ test("old results do not stay beside new inputs", async ({ page }) => {
   await expect(page.getByText("Final PDF checked: other.pdf")).toBeVisible({ timeout: 120_000 });
 });
 
+test("a check waits for the chosen final PDF, and uses only the last one", async ({ page }) => {
+  // Reading a file whose name starts with `slow` waits until the test lets it go.
+  await page.addInitScript(() => {
+    const read = File.prototype.arrayBuffer;
+    const gates: (() => void)[] = [];
+    Object.assign(window, { release: () => gates.splice(0).forEach((go) => go()) });
+    File.prototype.arrayBuffer = async function () {
+      if (this.name.startsWith("slow")) await new Promise<void>((go) => gates.push(go));
+      return read.call(this);
+    };
+  });
+  const release = () => page.evaluate(() => (window as unknown as { release: () => void }).release());
+  const pick = (name: string) =>
+    page.getByLabel("Final PDF to check too (optional)").setInputFiles({
+      name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n"),
+    });
+  await page.goto("/");
+  await open(page, `${cases}/complete/sealed.tegasx`);
+  const check = page.getByRole("button", { name: "Check signatures" });
+
+  // The check is asked for before the file has been read.
+  await pick("slow.pdf");
+  await check.click();
+  await release();
+  await expect(page.getByText("Final PDF checked: slow.pdf")).toBeVisible({ timeout: 120_000 });
+
+  // An earlier choice that is read late does not replace a later one.
+  await pick("slow-first.pdf");
+  await pick("second.pdf");
+  await release();
+  await check.click();
+  await expect(page.getByText("Final PDF checked: second.pdf")).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText("slow-first.pdf")).toHaveCount(0);
+});
+
 test("the document can be read as text, in its own language", async ({ page }) => {
   await page.goto("/");
   await open(page, `${cases}/complete/sealed.tegasx`);

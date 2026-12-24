@@ -448,3 +448,28 @@ fn a_long_table_repeats_its_header() {
     assert_eq!(text.matches("Number Amount").count(), pages);
     assert!(text.contains("Rp 120.000"));
 }
+
+/// A stream that inflates far beyond what this engine writes is refused before
+/// it fills the memory.
+#[test]
+fn a_pdf_with_a_huge_packed_stream_is_refused() {
+    use lopdf::{dictionary, Document, Stream};
+    let theme = theme();
+    let stamp = cases::stamp();
+    let (_, report, files) = cases::samples().next().unwrap();
+    let pdf = render_pdf(&report, &theme, &files, &stamp).unwrap();
+    let mut document = Document::load_mem(&pdf).unwrap();
+    let mut bomb = Stream::new(
+        // The writer leaves out object streams, so the type is set afterwards.
+        dictionary! { "Type" => "ObjStX", "N" => 0, "First" => 0 },
+        vec![b' '; 100 * 1024 * 1024],
+    );
+    bomb.compress().unwrap();
+    document.add_object(bomb);
+    let mut base = Vec::new();
+    document.save_to(&mut base).unwrap();
+    let at = base.windows(6).position(|w| w == b"ObjStX").unwrap();
+    base[at + 5] = b'm';
+    assert!(base.len() < 4 * 1024 * 1024);
+    assert!(append_signature_page(&base, &cases::signature_page(), &theme, &stamp).is_err());
+}

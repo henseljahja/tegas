@@ -12,6 +12,8 @@ pub enum Outcome {
     NotChecked,
     /// A command or a list was refused. `verify` never reports it.
     Refused,
+    /// A signer is told, and may go on. `verify` never reports it.
+    Warning,
 }
 
 impl Outcome {
@@ -20,6 +22,7 @@ impl Outcome {
             Outcome::Failed => "failed",
             Outcome::NotChecked => "not-checked",
             Outcome::Refused => "refused",
+            Outcome::Warning => "warning",
         }
     }
 }
@@ -93,6 +96,7 @@ codes! {
     S4012 "rejected" Failed "A signer rejected";
     S4013 "signed-and-rejected" Failed "One person both signed and rejected";
     S4014 "already-decided" Refused "This person already made a decision in this copy";
+    S4015 "attachment-not-named" Warning "The document does not name an attachment that the signature covers";
     S5001 "token-syntax" Failed "The login token cannot be read";
     S5002 "token-algorithm" Failed "The login token uses an algorithm or header that is not allowed";
     S5003 "provider-not-trusted" Failed "No entry of the trusted list has this login provider";
@@ -122,7 +126,7 @@ codes! {
     S7001 "not-ready" Refused "The sealed file has a failure, so it cannot be finalized";
     S7002 "final-changed" Failed "The final PDF was not made from this sealed file, or was changed";
     S7003 "final-marker" Failed "The PDF was not made by finalize";
-    S7004 "final-not-checked" NotChecked "The final PDF could not be made again, because the engine is not there or has another version";
+    S7004 "final-not-checked" NotChecked "The final PDF could not be made again, because the engine is not there or has another version, or document.pdf was not compared with its source";
     S7005 "changed-after-finalizing" NotChecked "Something was added after finalizing";
     S7006 "pdf-signature-not-allowed" Failed "The final PDF holds a PDF signature that is wrong or not allowed";
     S7007 "stamp-not-confirmed" NotChecked "A stamp or certified signature could not be confirmed";

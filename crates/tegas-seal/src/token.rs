@@ -313,6 +313,17 @@ impl Token {
             .iter()
             .filter(|k| k.issuer == self.issuer() && k.kid == kid && k.speaks_for(domain))
             .collect();
+        // What the provider or the project has under this ID is the key. A
+        // company cannot put another one beside it.
+        if records.iter().any(|k| k.source.company().is_none()) {
+            let own: Vec<&Key> = records
+                .iter()
+                .copied()
+                .filter(|k| k.source.company().is_none())
+                .collect();
+            let key = &own[0].key;
+            records.retain(|k| k.key == *key);
+        }
         records.sort_by_key(|k| matches!(k.source, KeySource::Company(_)));
         if records.is_empty() {
             return fail(

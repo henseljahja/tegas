@@ -110,8 +110,11 @@ impl Renderer for Engine {
 
 /// Attaches the sealed file, uncompressed, as one more incremental update.
 fn embed(pdf: Vec<u8>, sealed: &[u8]) -> Result<Vec<u8>, lopdf::Error> {
-    use lopdf::{dictionary, Dictionary, Document, IncrementalDocument, Object, Stream};
-    let previous = Document::load_mem(&pdf)?;
+    use lopdf::{
+        dictionary, Dictionary, Document, IncrementalDocument, LoadOptions, Object, Stream,
+    };
+    let limit = LoadOptions::with_max_decompressed_size(tegas_render::MAX_PDF_STREAM);
+    let previous = Document::load_mem_with_options(&pdf, limit)?;
     let root = previous.trailer.get(b"Root")?.as_reference()?;
     let mut names: Dictionary = match previous.catalog()?.get(b"Names") {
         Ok(Object::Reference(id)) => previous.get_dictionary(*id)?.clone(),

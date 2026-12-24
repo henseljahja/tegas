@@ -20,7 +20,7 @@ mod palette;
 mod pdf;
 
 pub use html::render_html;
-pub use pdf::{append_signature_page, render_pdf};
+pub use pdf::{append_signature_page, render_pdf, MAX_PDF_STREAM};
 
 /// The attached files by the name the document uses.
 pub type Attachments = BTreeMap<String, Vec<u8>>;

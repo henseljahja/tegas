@@ -46,5 +46,5 @@ It needs only Python. It checks the files, not a Tegas program. It works out the
 ## Not covered
 
 - Most limits of S1001, because the files would be large. Two small ones have a case.
-- S4014, S6004, S6009, S6010, S6011, S7001 and S8001. They belong to commands other than `verify`. The tests of the crate cover them.
+- S4014, S4015, S6004, S6009, S6010, S6011, S7001 and S8001. They belong to commands other than `verify`. The tests of the crate cover them.
 - Real tokens of Google, Microsoft, Okta or Keycloak, real time stamps, and real e-Meterai or PSrE signatures. None was available.

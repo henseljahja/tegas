@@ -118,7 +118,13 @@ impl Round {
             .map(|email| {
                 let copy = self.dir.join(format!("{email}.tegasx"));
                 let args = ["sign", s(&self.sealed), "--as", email, "-o", s(&copy)];
-                ok(&provider.login(&self.home, &args, email));
+                let out = provider.login(&self.home, &args, email);
+                ok(&out);
+                let asked = text(&out.stderr);
+                assert!(
+                    asked.contains("Attachments, all covered by the signature: gate-01.txt."),
+                    "{asked}"
+                );
                 copy
             })
             .collect()

@@ -82,6 +82,7 @@ pub fn run(command: &Command, global: &Global) -> Result<Outcome, String> {
                     }
                 }
             }
+            context::warn_disputed(&keys);
             global.save_keys(&keys)?;
             if failed {
                 return Ok(Outcome::Wrong);
@@ -102,6 +103,7 @@ pub fn run(command: &Command, global: &Global) -> Result<Outcome, String> {
                 },
             };
             keys.join(&other, origin).map_err(|p| p.to_string())?;
+            context::warn_disputed(&keys);
             global.save_keys(&keys)?;
             context::print(&format!(
                 "Your key list now has {} keys.\n",

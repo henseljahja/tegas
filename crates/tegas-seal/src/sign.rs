@@ -430,6 +430,21 @@ fn prepare(
             warnings.push(problem);
         }
     }
+    // The signature covers every attachment, also one that no reader of the PDF
+    // would know of.
+    if let Some(known) = &report.sealed {
+        for name in &known.unused_attachments {
+            warnings.push(
+                Problem::new(
+                    Code::S4015,
+                    format!(
+                        "The document does not name the attachment {name}, and your signature covers it too. Open it before you go on"
+                    ),
+                )
+                .at(format!("attachments/{name}")),
+            );
+        }
+    }
     let overview = Overview::confirmed(&container, &options);
     check_undecided(&container, &overview, request.role, person)?;
     let record = Record {
@@ -818,6 +833,21 @@ pub fn finalize_plan(sealed: &[u8], attach: bool, options: &VerifyOptions) -> Re
         return fail(
             Code::S7001,
             format!("The sealed file is not ready to finalize. {problem}"),
+        );
+    }
+    // The page is added by reading `document.pdf`, so only a PDF that this
+    // engine made from the source is read.
+    if report.pdf_matches_source != "yes" {
+        let why = report
+            .problems
+            .iter()
+            .find(|p| p.code.outcome() == Outcome::NotChecked)
+            .map_or_else(String::new, |p| format!(" {p}"));
+        return fail(
+            Code::S7001,
+            format!(
+                "The PDF was not compared with its source, so no page can be added to it.{why}"
+            ),
         );
     }
     FinalizePlan::of(&container, sealed, renderer.version(), attach)

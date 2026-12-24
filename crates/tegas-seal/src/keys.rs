@@ -167,7 +167,7 @@ impl KeySource {
     }
 
     /// The company, if the key came from one.
-    fn company(&self) -> Option<&str> {
+    pub(crate) fn company(&self) -> Option<&str> {
         match self {
             KeySource::Company(domain) => Some(domain),
             _ => None,
@@ -302,6 +302,16 @@ impl Key {
     }
 }
 
+/// The source of a record once it is joined from a list of this origin.
+fn source_after(origin: KeyListOrigin, source: &KeySource) -> KeySource {
+    match (origin, source) {
+        (KeyListOrigin::Company { domain, .. }, _) => KeySource::Company(domain.into()),
+        // What a company said stays marked, whoever passes it on.
+        (KeyListOrigin::Published, KeySource::Provider) => KeySource::Published,
+        (_, source) => source.clone(),
+    }
+}
+
 /// What a look at a provider changed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Observed {
@@ -342,7 +352,7 @@ impl KeyList {
         let mut seen = std::collections::HashMap::new();
         let mut records = std::collections::HashSet::new();
         for key in &keys {
-            let other = seen.insert((&key.issuer, &key.kid), &key.key);
+            let other = seen.insert((&key.issuer, &key.kid, key.source.company()), &key.key);
             if other.is_some_and(|other| *other != key.key) {
                 return key.conflict();
             }
@@ -407,7 +417,10 @@ impl KeyList {
         let (found, skipped) = read_key_set(issuer, key_set)?;
         // Nothing is changed before the whole answer is known to be right.
         for (kid, key) in &found {
-            if let Some(old) = self.records(issuer, kid).find(|old| old.key != *key) {
+            if let Some(old) = self
+                .records(issuer, kid)
+                .find(|old| old.source.company().is_none() && old.key != *key)
+            {
                 return old.conflict();
             }
         }
@@ -460,17 +473,16 @@ impl KeyList {
                     );
                 }
             }
-            if let Some(a) = self.records(&b.issuer, &b.kid).find(|a| a.key != b.key) {
+            let source = source_after(origin, &b.source);
+            if let Some(a) = self
+                .records(&b.issuer, &b.kid)
+                .find(|a| a.source.company() == source.company() && a.key != b.key)
+            {
                 return a.conflict();
             }
         }
         for b in &other.keys {
-            let source = match (origin, &b.source) {
-                (KeyListOrigin::Company { domain, .. }, _) => KeySource::Company(domain.into()),
-                // What a company said stays marked, whoever passes it on.
-                (KeyListOrigin::Published, KeySource::Provider) => KeySource::Published,
-                (_, source) => source.clone(),
-            };
+            let source = source_after(origin, &b.source);
             let Some(a) = self
                 .keys
                 .iter_mut()
@@ -498,6 +510,20 @@ impl KeyList {
                 .min();
         }
         Ok(())
+    }
+
+    /// The company records whose key is not the one that the provider or the
+    /// project has under the same ID: issuer, key ID and company.
+    pub fn disputed(&self) -> Vec<(&str, &str, &str)> {
+        self.keys
+            .iter()
+            .filter_map(|k| {
+                let company = k.source.company()?;
+                self.records(&k.issuer, &k.kid)
+                    .any(|other| other.source.company().is_none() && other.key != k.key)
+                    .then_some((k.issuer.as_str(), k.kid.as_str(), company))
+            })
+            .collect()
     }
 
     /// Removes everything that came from the list of a company. Says how many

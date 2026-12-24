@@ -395,10 +395,11 @@ function reportView(report: Report, finalName: string | undefined, expected: str
 }
 
 function checkCard(file: File_, opened: Opened): HTMLElement {
-  let finalPdf: File_ | undefined;
+  // The read of the chosen file, so that a check can wait for it.
+  let finalPdf: Promise<File_> | undefined;
   const check = button(t("checkSignatures"), "secondary", () => {
     void output.act(async (run) => {
-      const supplied = finalPdf;
+      const supplied = await finalPdf;
       const expected = author.value.trim() || undefined;
       const tegas = await withEngine(run.progress);
       const { trusted } = await lists();
@@ -423,9 +424,17 @@ function checkCard(file: File_, opened: Opened): HTMLElement {
   const pdfInput = fileInput(".pdf", (files) => {
     // An earlier answer was not about this file.
     output.reset();
-    chosen.textContent = files[0]!.name;
-    finalPdf = undefined;
-    void readFiles(files).then(([f]) => (finalPdf = f));
+    chosen.textContent = "";
+    const read = readFiles(files).then(([f]) => f!);
+    finalPdf = read;
+    // The name stands there only with its bytes, and only for the last choice.
+    // A file that cannot be read is reported by the check.
+    read.then(
+      (f) => {
+        if (finalPdf === read) chosen.textContent = f.name;
+      },
+      () => {},
+    );
   });
   const author = h("input", { type: "email", autocomplete: "off", spellcheck: "false" });
   author.addEventListener("input", output.reset);

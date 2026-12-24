@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
 use tegas_core::diag::Diagnostic;
+use tegas_seal::KeyList;
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Format {
@@ -107,6 +108,18 @@ pub fn print(text: &str) -> Result<(), String> {
 
 /// The longest message in text output, in characters.
 const MAX_MESSAGE: usize = 400;
+
+/// Says which company keys are not used, because the provider or the project
+/// has another key under the same ID.
+pub fn warn_disputed(keys: &KeyList) {
+    for (issuer, kid, company) in keys.disputed() {
+        eprintln!(
+            "warning: the key list of {company} has another key `{}` for {} than the provider or the project. It is not used. Remove it with `tegas keys remove-company {company}`",
+            safe(kid),
+            safe(issuer),
+        );
+    }
+}
 
 /// Text from a document, made safe for a terminal. Hidden and control
 /// characters are written as `\u{1b}`, and a very long text is cut in the

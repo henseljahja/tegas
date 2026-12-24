@@ -475,3 +475,36 @@ fn changed_bytes_never_pass() {
         assert_eq!(verify(&good[..len], &w.options()).exit_code(), 1);
     }
 }
+
+/// A signer is told of an attachment that the document never names, because the
+/// signature covers it too.
+#[test]
+fn an_attachment_the_document_does_not_name_is_warned_about() {
+    let w = World::new();
+    let draft = seal(
+        SealInput {
+            source: SOURCE.as_bytes(),
+            attachments: vec![
+                ("gate-01.txt".into(), b"gate log, 3 seconds\n".to_vec()),
+                ("other-terms.txt".into(), b"other terms\n".to_vec()),
+            ],
+            author: person(HANA),
+            signers: vec![person(BUDI)],
+            previous: None,
+            profiles: &|id| (id == "site-note@1.0").then(|| PROFILE.into()),
+            themes: &|id| tegas_theme::builtin_theme(id).map(Vec::from),
+        },
+        &w.engine,
+    )
+    .unwrap();
+    let sealed = w.sign(&draft, HANA);
+    for decision in [Decision::Sign, Decision::Reject("no".into())] {
+        let prepared = w.prepare(&sealed, BUDI, decision).unwrap();
+        let warned: Vec<(Code, Option<&str>)> = prepared
+            .warnings
+            .iter()
+            .map(|p| (p.code, p.file.as_deref()))
+            .collect();
+        assert_eq!(warned, [(Code::S4015, Some("attachments/other-terms.txt"))]);
+    }
+}

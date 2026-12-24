@@ -1,0 +1,5 @@
+{
+  "exit-code": 3,
+  "codes": ["S3007", "S7004"],
+  "fields": {"pdf-matches-source":"not-checked","final-pdf":"not-checked"}
+}

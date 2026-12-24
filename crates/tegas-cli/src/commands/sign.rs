@@ -252,6 +252,18 @@ fn sign_bytes(
     ] {
         getrandom::fill(bytes).map_err(|e| format!("no random numbers: {e}"))?;
     }
+    context::warn_disputed(&keys);
+    let container = tegas_seal::Container::open(sealed).map_err(|p| p.to_string())?;
+    let attachments: Vec<&str> = container.attachments().keys().map(String::as_str).collect();
+    let attachments = if attachments.is_empty() {
+        "none".to_string()
+    } else {
+        attachments
+            .iter()
+            .map(|name| safe(name))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let verb = match decision {
         Decision::Sign => "sign",
         Decision::Reject(_) => "REJECT",
@@ -276,7 +288,7 @@ fn sign_bytes(
         eprintln!("warning: {}", safe(&warning.to_string()));
     }
     eprintln!(
-        "You are about to {verb} \"{}\" as {} ({}).\nAuthor: {}. Signers: {}.\nRead document.pdf inside the sealed file first (it is a zip file). Signatures are previews.",
+        "You are about to {verb} \"{}\" as {} ({}).\nAuthor: {}. Signers: {}.\nAttachments, all covered by the signature: {attachments}.\nRead document.pdf inside the sealed file first (it is a zip file). Signatures are previews.",
         safe(&claims.title),
         safe(&person.email),
         role.name(),

@@ -1572,6 +1572,37 @@ fn final_cases(out: &mut Vec<Case>) {
     c.fields = r#"{"final-pdf":"not-checked","pdf-signatures":[]}"#;
     out.push(c);
 
+    let files = Files::normal(&[BUDI]).signed(&[HANA, BUDI]);
+    let mut c = case(
+        "key-company-differs",
+        "A company's list has another key under the ID of the provider's key. The provider's key counts",
+        "8",
+        &files,
+        0,
+        &[],
+    );
+    c.keys = Some(keys_with_a_company_key());
+    out.push(c);
+
+    // Nobody compared this `document.pdf`, so no page is added to it.
+    let mut later = Files::normal(&[BUDI]);
+    later.state(&Says {
+        engine: "0.4.0".into(),
+        ..Says::new(&[BUDI])
+    });
+    let later = later.signed(&[HANA, BUDI]);
+    let mut c = case(
+        "final-source-not-compared",
+        "The statement names a later engine and the marker names this one. The PDF in the sealed file is not read, and no page is made",
+        "12.2",
+        &later,
+        3,
+        &["S3007", "S7004"],
+    );
+    c.final_pdf = Some(make(&later, engine::VERSION, false));
+    c.fields = r#"{"pdf-matches-source":"not-checked","final-pdf":"not-checked"}"#;
+    out.push(c);
+
     // Newer versions.
     let mut next = Files::normal(&[BUDI]);
     next.state(&Says {
@@ -1632,6 +1663,21 @@ fn final_cases(out: &mut Vec<Case>) {
     c.others = vec![next.signed(&[HANA]).zip()];
     c.fields = r#"{"newer-version":"supplied"}"#;
     out.extend([unsigned, c]);
+}
+
+/// The key list of the cases, with another key under the ID of Budi's provider
+/// from the list of a company.
+fn keys_with_a_company_key() -> String {
+    let p = providers();
+    let made_up = SecretKey::ec("evil");
+    let record = format!(
+        "    {{\"issuer\": \"{}\", \"kid\": \"{}\", \"alg\": \"{}\", {},\n     \"first-seen\": \"2026-12-01T00:00:00Z\", \"last-seen\": \"2026-12-24T10:00:00Z\", \"not-seen-at\": null, \"gone-at\": null, \"source\": \"company:client.example\"}}",
+        p.client.issuer,
+        p.client.kid,
+        made_up.alg(),
+        made_up.members().replace("\":\"", "\": \"").replace(",\"", ", \"")
+    );
+    keys_json().replace("\n  ]\n}", &format!(",\n{record}\n  ]\n}}"))
 }
 
 /// Lists and provider documents: the text and the code it gives.
@@ -1820,6 +1866,13 @@ fn lists() -> String {
             "S6006",
         ),
         ("Two different keys with one ID", k, "", twice, "S6007"),
+        (
+            "A company has another key under an ID of the provider",
+            k,
+            "",
+            keys_with_a_company_key(),
+            "",
+        ),
         (
             "Keys from the list of a company",
             k,

@@ -232,7 +232,7 @@ A signature that is not broken, but whose login is not confirmed (S5003 to S5016
 
 The program that signs does this, in this order:
 
-1. Read the file and check it as `verify` does. Refuse if the content changed, the structure is wrong, the PDF does not match, the profile rules fail, or a signature is broken. A signer is also refused if the author has not signed (S4010). Missing and unconfirmed signatures do not block. If the author's login is not confirmed, or the PDF could not be compared, warn first.
+1. Read the file and check it as `verify` does. Refuse if the content changed, the structure is wrong, the PDF does not match, the profile rules fail, or a signature is broken. A signer is also refused if the author has not signed (S4010). Missing and unconfirmed signatures do not block. If the author's login is not confirmed, or the PDF could not be compared, warn first. Warn of each attachment that the document does not name (S4015): the signature covers it, and a person who reads only the PDF may not know of it. Show the names of all attachments before the person decides.
 2. Refuse if this person already made a decision in this role with a confirmed login (S4014). An unconfirmed signature in their name does not stop them.
 3. Let the person read `document.pdf` and choose to sign or to reject.
 4. Take 32 random bytes for each of: the throwaway key, the salt, `state`, and the PKCE code verifier. Build the record and the nonce. The throwaway key may instead be made and held by the platform, so that no program can read it, such as a non-extractable WebCrypto Ed25519 key.
@@ -391,7 +391,8 @@ The **key list** belongs to the person who verifies. It is collected over time b
 - `kid` has 1 to 200 characters from U+0021 to U+007E.
 - `source` is `provider` (this program fetched it from the provider), `published` (from a list of the project) or `company:DOMAIN` (from the list of the company with that mail domain). `verify` prints it for each login.
 - For one issuer and `kid` there is at most one record that is not from a company, and at most one from each company. The same record twice is S6006.
-- A `kid` stands for one key of an issuer. If the same `kid` has two different keys, the list or the new key set is refused (S6007).
+- A `kid` stands for one key of an issuer. Two different keys under one `kid` are refused (S6007) in the records that are not from a company, taken together with a new key set, and in the records of any one company.
+- A company record never stands against a record that is not from a company, or against the record of another company. Both are kept. To check a login, if there is a record that is not from a company, its key is the key of that `kid`, and a company record with another key is not used. A program says which company records differ, so that the person can remove them. Otherwise any company that the person added first could block the keys of another company's provider.
 - Wrong lists are S6006.
 
 **Collecting.** Fetch the key set from the `jwks_uri` of the discovery document over HTTPS, at time *t*. Use only keys with a `kid`, of type RSA, or EC with the curve P-256, that fit the rules above, and whose `use` is `sig` and whose `alg` fits, if they are there. Count the others and say so. The last look at an issuer is the latest time in its keys. A look earlier than that is refused. Records from companies are not looked at and not changed here.
@@ -412,7 +413,7 @@ The **key list** belongs to the person who verifies. It is collected over time b
 
 A company can speak only for itself. Without this rule its list could hold a made-up key for Google or for the provider of another company, and then forge every login there. For the same reason its records stay apart from those of the provider: they never change the times of a key that the program saw itself. The domain rule of section 6 still holds if a second company with the same provider is added later. A person can remove all records of one company.
 
-Records with the same issuer, `kid` and company, or both not from a company, are joined. Take the earliest `first-seen` and the latest `last-seen`. `not-seen-at` is the latest one that is before the new `first-seen`, else `null`. `gone-at` is the earliest one that is after the new `last-seen`, else `null`. `source` stays that of the first list. Two different keys are S6007, and then nothing is joined.
+Records with the same issuer, `kid` and company, or both not from a company, are joined. Take the earliest `first-seen` and the latest `last-seen`. `not-seen-at` is the latest one that is before the new `first-seen`, else `null`. `gone-at` is the earliest one that is after the new `last-seen`, else `null`. `source` stays that of the first list. Two different keys within such a group are S6007, and then nothing is joined.
 
 **What this does not solve.** A list cannot cover keys from before collecting began. And if an old key leaks, someone could make a token with a past date. Only a time stamp (section 9) stops that.
 
@@ -454,7 +455,7 @@ Any change to the content makes a new version with its own statement, and everyo
 
 ## 11. The final PDF
 
-`finalize` takes a sealed file for which `verify` finds no failure (S7001). It adds a signature page behind the sealed PDF and does not make the signed pages again.
+`finalize` takes a sealed file for which `verify` finds no failure and answers that the PDF matches its source (S7001). Adding the page means reading `document.pdf`, and a program reads only a PDF that it has just made again itself. So a file sealed by another engine version is finalized with that version. It adds a signature page behind the sealed PDF and does not make the signed pages again.
 
 ```text
 final = document.pdf  marker  added part
@@ -514,11 +515,12 @@ For each file of rule 2 there is a note with its name and the reason, also when 
 2. No right marker follows: `does-not-match` (S7003).
 3. The sealed file could not have been finalized: `does-not-match` (S7002). That is so if a signature is broken, if the author or a signer does not have the state `signed` when unconfirmed signatures are counted too, or if there is any failure from S1001 to S3008. Do not make the page then: it would say that people signed who did not.
 4. The engine in the marker is not the program's own: as in 12.1 step 4, with S7004 for "not checked" and S3008 for a made-up version.
-5. Make the final PDF again from the sealed file. If the engine fails: `not-checked` (S3009). If it is equal: `matches`, or `not-confirmed` if there is an unconfirmed signature, because the page may name its person. If the given file starts with it and goes on, something was added after finalizing (below). Else `does-not-match` (S7002). The page lists the signatures in the sealed file, so a merge after finalizing also gives S7002. Finalize again.
+5. The PDF in the sealed file does not match its source in step 4 of 12.1, for whatever reason: `not-checked` (S7004). Do not make the page: that would read a PDF that anyone can have put there. PDF signatures are still looked for, as in step 4.
+6. Make the final PDF again from the sealed file. If the engine fails: `not-checked` (S3009). If it is equal: `matches`, or `not-confirmed` if there is an unconfirmed signature, because the page may name its person. If the given file starts with it and goes on, something was added after finalizing (below). Else `does-not-match` (S7002). The page lists the signatures in the sealed file, so a merge after finalizing also gives S7002. Finalize again.
 
 If something was added, the state is `not-confirmed` and the answer is: "changed after finalizing, final PDF pages not confirmed, rely on the sealed file" (S7005, exit code 3). This stays so even when a stamp is confirmed, because an added part can also change how a page looks, and this version does not check that.
 
-In step 4 the end of the finalized part is not known. So PDF signatures are looked for in everything after the marker. With `attach=yes`, the first place that holds the exact bytes of the sealed file is skipped, because an attachment in it may itself be a signed PDF. The engine should compress the sealed file, or embed its exact bytes.
+In steps 4 and 5 the end of the finalized part is not known. So PDF signatures are looked for in everything after the marker. With `attach=yes`, the first place that holds the exact bytes of the sealed file is skipped, because an attachment in it may itself be a signed PDF. The engine should compress the sealed file, or embed its exact bytes.
 
 ### 12.3 PDF signatures in the added part
 
@@ -572,7 +574,7 @@ Separate answers, never one green tick. JSON:
 | `pdf-signatures` | for each: `kind`, `state`, `subject`, `issuer`, `time`, `covers-whole-file` |
 | `newer-version` | `none-supplied`, `supplied`, `not-confirmed` |
 | `newer-version-notes` | texts: which supplied file could not be read or linked, and why |
-| `unused-attachments` | attachments that the document does not name. A reader of the PDF may not know of them |
+| `unused-attachments` | attachments that the document does not name. A reader of the PDF may not know of them, so a signer is warned of each (S4015, section 5) |
 | `problems` | for each: `code`, `name`, `result` (`failed`, `not-checked`), `file` or `null`, `message` |
 | `note` | `Facts and legal terms were not checked.` |
 
@@ -595,7 +597,7 @@ If a problem with `failed` is there, the code is 1. Else, if one with `not-check
 
 ## 13. Codes
 
-A code never changes its meaning. A retired code is never used again. "Failed" gives exit code 1 and "not checked" gives 3. "Refused" codes come from other commands and from reading lists.
+A code never changes its meaning. A retired code is never used again. "Failed" gives exit code 1 and "not checked" gives 3. "Refused" codes come from other commands and from reading lists. A "warning" is told to a person before they sign, who may go on; `verify` never reports it.
 
 | Code | Name | Result | Meaning |
 |---|---|---|---|
@@ -640,6 +642,7 @@ A code never changes its meaning. A retired code is never used again. "Failed" g
 | S4012 | rejected | failed | A signer rejected |
 | S4013 | signed-and-rejected | failed | One person both signed and rejected |
 | S4014 | already-decided | refused | This person already made a decision in this copy |
+| S4015 | attachment-not-named | warning | The document does not name an attachment that the signature covers |
 | S5001 | token-syntax | failed | The login token cannot be read |
 | S5002 | token-algorithm | failed | The login token uses an algorithm or header that is not allowed |
 | S5003 | provider-not-trusted | failed | No entry of the trusted list has this login provider |
@@ -669,7 +672,7 @@ A code never changes its meaning. A retired code is never used again. "Failed" g
 | S7001 | not-ready | refused | The sealed file has a failure, so it cannot be finalized |
 | S7002 | final-changed | failed | The final PDF was not made from this sealed file, or was changed |
 | S7003 | final-marker | failed | The PDF was not made by finalize |
-| S7004 | final-not-checked | not checked | The final PDF could not be made again, because the engine is not there or has another version |
+| S7004 | final-not-checked | not checked | The final PDF could not be made again, because the engine is not there or has another version, or document.pdf was not compared with its source |
 | S7005 | changed-after-finalizing | not checked | Something was added after finalizing |
 | S7006 | pdf-signature-not-allowed | failed | The final PDF holds a PDF signature that is wrong or not allowed |
 | S7007 | stamp-not-confirmed | not checked | A stamp or certified signature could not be confirmed |

@@ -609,3 +609,133 @@ fn nothing_is_said_about_what_was_not_checked() {
     let report = verify(&files.zip(), &options);
     assert_eq!(report.certified(), "not-checked");
 }
+
+/// Counts how often the engine is asked to read a PDF that is in a sealed file.
+#[derive(Default)]
+struct Watched {
+    engine: FakeEngine,
+    pages_added: std::cell::Cell<usize>,
+}
+
+impl Renderer for Watched {
+    fn version(&self) -> &str {
+        self.engine.version()
+    }
+
+    fn released(&self) -> &[&str] {
+        self.engine.released()
+    }
+
+    fn render(&self, input: &RenderInput) -> std::result::Result<Vec<u8>, String> {
+        self.engine.render(input)
+    }
+
+    fn add_signature_page(
+        &self,
+        base: &[u8],
+        page: &SignaturePage,
+        attach: Option<&[u8]>,
+    ) -> std::result::Result<Vec<u8>, String> {
+        self.pages_added.set(self.pages_added.get() + 1);
+        self.engine.add_signature_page(base, page, attach)
+    }
+}
+
+#[test]
+fn a_pdf_that_was_not_compared_is_not_read_for_the_final_pdf() {
+    let w = World::new();
+    // The marker is the one of this engine. It is all that an attacker copies.
+    let real = Files::normal(&[BUDI]).signed(&[HANA, BUDI]).zip();
+    let options = VerifyOptions {
+        renderer: Some(&w.engine),
+        ..w.options()
+    };
+    let plan = finalize_plan(&real, false, &options).unwrap();
+    let sealed_pdf = Container::open(&real).unwrap().pdf().to_vec();
+    let marker = plan.base[sealed_pdf.len()..].to_vec();
+
+    let mut files = Files::normal(&[BUDI]);
+    let statement = String::from_utf8(files.get("statement.json").clone()).unwrap();
+    *files.get("statement.json") = statement.replace("0.3.0", "0.4.0").into_bytes();
+    for who in [HANA, BUDI] {
+        files.add(files.forged(who, None).bytes());
+    }
+    let final_pdf = [&sealed_pdf[..], &marker[..]].concat();
+    let watched = Watched::default();
+    let report = verify(
+        &files.zip(),
+        &VerifyOptions {
+            renderer: Some(&watched),
+            final_pdf: Some(&final_pdf),
+            ..w.options()
+        },
+    );
+    assert_eq!(watched.pages_added.get(), 0);
+    assert_eq!(report.pdf_matches_source, "not-checked");
+    assert_eq!(report.final_pdf, "not-checked");
+    assert!(codes(&report).contains(&Code::S7004));
+}
+
+#[test]
+fn a_company_key_never_stands_in_the_way_of_the_providers_key() {
+    let w = World::new();
+    // Another company names Budi's provider, and publishes a made-up key under a
+    // key ID of that provider, before the user has an entry for Budi's company.
+    let mut trusted = TrustedList::default();
+    trusted.add(entry(CLIENT_ISSUER, "evil.example")).unwrap();
+    let made_up = SecretKey::ec("evil");
+    let theirs = list(
+        CLIENT_ISSUER,
+        "client-1",
+        &made_up,
+        "2026-12-01",
+        "2026-12-24",
+        "null",
+    );
+    let origin = KeyListOrigin::Company {
+        domain: "evil.example",
+        trusted: &trusted,
+    };
+    let mut keys = KeyList::default();
+    keys.join(&theirs, origin).unwrap();
+    assert!(keys.disputed().is_empty());
+
+    keys.observe(CLIENT_ISSUER, providers().client.key_set().as_bytes(), NOW)
+        .unwrap();
+    assert_eq!(
+        keys.disputed(),
+        [(CLIENT_ISSUER, "client-1", "evil.example")]
+    );
+    assert_eq!(KeyList::parse(&keys.to_bytes()).unwrap(), keys);
+    // The same in the other order.
+    let mut seen = w.keys.clone();
+    seen.join(&theirs, origin).unwrap();
+    // The login of Budi is confirmed with the key that the provider showed.
+    let files = Files::normal(&[BUDI]).signed(&[HANA, BUDI]);
+    for keys in [&keys, &seen] {
+        let mut both = w.keys.clone();
+        both.join(keys, KeyListOrigin::Own).unwrap();
+        let report = verify(
+            &files.zip(),
+            &VerifyOptions {
+                keys: &both,
+                ..w.options()
+            },
+        );
+        assert_eq!(report.exit_code(), 0, "{}", report.to_text());
+    }
+}
+
+#[test]
+fn a_pdf_that_was_not_compared_is_not_finalized() {
+    let w = World::new();
+    // The attacker's own file, fully signed, that names a later engine.
+    let mut files = Files::normal(&[BUDI]);
+    let statement = String::from_utf8(files.get("statement.json").clone()).unwrap();
+    *files.get("statement.json") = statement.replace("0.3.0", "0.4.0").into_bytes();
+    let sealed = files.signed(&[HANA, BUDI]).zip();
+    let report = verify(&sealed, &w.options());
+    assert_eq!(codes(&report), [Code::S3007]);
+    let error = finalize_plan(&sealed, false, &w.options()).err().unwrap();
+    assert_eq!(error.code, Code::S7001);
+}

@@ -425,14 +425,21 @@ struct FinalReport {
     problems: Vec<Problem>,
 }
 
+/// What the checks of the sealed file found, as far as the final PDF needs it.
+struct Found {
+    profile_released: bool,
+    /// Whether `document.pdf` was made again from the source and is equal.
+    pdf_compared: bool,
+    could_finalize: bool,
+    all_confirmed: bool,
+}
+
 /// Section 12.2.
 fn check_final(
     container: &Container,
     sealed: &[u8],
     file: &[u8],
-    profile_released: bool,
-    could_finalize: bool,
-    all_confirmed: bool,
+    found: Found,
     options: &VerifyOptions,
 ) -> FinalReport {
     let mut out = FinalReport {
@@ -458,7 +465,7 @@ fn check_final(
         ));
         return out;
     };
-    if !could_finalize {
+    if !found.could_finalize {
         out.problems.push(Problem::new(
             Code::S7002,
             "This sealed file could not have been finalized: it has a failure, or not everybody signed. Do not believe the signature page",
@@ -470,13 +477,22 @@ fn check_final(
     // attached sealed file is searched too.
     let mut attached = attach.then_some(sealed);
     match (engine_age(&engine, options.renderer), options.renderer) {
+        // Making the page reads `document.pdf`. Only a PDF that was just made
+        // again from the source is read: anyone can put another one in a file.
+        (EngineAge::Same, Some(_)) if !found.pdf_compared => {
+            out.answer = "not-checked";
+            out.problems.push(Problem::new(
+                Code::S7004,
+                "The final PDF was not made again, because document.pdf was not compared with its source",
+            ));
+        }
         (EngineAge::Same, Some(renderer)) => {
             let made = FinalizePlan::of(container, sealed, &engine, attach)
                 .and_then(|plan| plan.make(renderer));
             match made {
                 Ok(made) if made == file => {
                     // The page names people whose logins are not confirmed.
-                    out.answer = if all_confirmed {
+                    out.answer = if found.all_confirmed {
                         "matches"
                     } else {
                         "not-confirmed"
@@ -523,8 +539,8 @@ fn check_final(
             "The final PDF holds too many PDF signatures",
         ));
     }
-    let certified_allowed =
-        profile_released && CERTIFIED_PROFILES.contains(&container.statement.profile.as_str());
+    let certified_allowed = found.profile_released
+        && CERTIFIED_PROFILES.contains(&container.statement.profile.as_str());
     for signature in &out.signatures {
         let (what, allowed) = match signature.kind {
             PdfSignatureKind::EMeterai => ("a stamp that looks like e-Meterai", true),
@@ -736,9 +752,12 @@ pub fn verify(sealed: &[u8], options: &VerifyOptions) -> Report {
             &container,
             sealed,
             file,
-            document.profile == "released",
-            could_finalize,
-            overview.unconfirmed.is_empty(),
+            Found {
+                profile_released: document.profile == "released",
+                pdf_compared: pdf_matches_source == "yes",
+                could_finalize,
+                all_confirmed: overview.unconfirmed.is_empty(),
+            },
             options,
         )
     });
