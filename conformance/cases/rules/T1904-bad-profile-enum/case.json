@@ -1,0 +1,12 @@
+{
+  "about": "A document may not replace an enum list of its profile. The list of the profile stays in use.",
+  "spec": "7.1",
+  "format": "unchanged",
+  "attachments": [
+    "login.png",
+    "pay-card.png",
+    "pay-transfer.png",
+    "refund.png",
+    "expired.log"
+  ]
+}

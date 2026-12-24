@@ -1,0 +1,55 @@
+---
+format: 1
+profile: deliverable@1.0
+title: Website handover
+lang: en
+client: Client Example
+vendor: Vendor Example
+project: Company website
+version: 1.0
+date: 2026-09-14
+contract-number: CE/2026/017
+---
+
+## Summary
+
+The website is complete and live at [client.example](https://client.example). This document lists what was handed over and what it cost.
+
+## Deliverables
+
+| ID {id} | Name                        | Status {enum:delivery-status} | Evidence {evidence list optional} |
+|---------|-----------------------------|-------------------------------|-----------------------------------|
+| D-01    | Website with 12 pages       | delivered                     | speed.png                         |
+| D-02    | Source code and access list | delivered                     | handover.pdf                      |
+| D-03    | Editor guide                | delivered                     | guide.pdf                         |
+| D-04    | Second language             | not-delivered                 |                                   |
+
+[D-04]{ref} moves to a second phase, as both sides agreed on [2026-08-28]{date}.
+
+## Acceptance
+
+The client accepts a deliverable when:
+
+1. it is on the live site,
+2. two people from the client have checked it,
+3. no error of high severity is open.
+
+The warranty is [90 days]{span} from the date of this document.
+
+## Cost
+
+| Item {text}                  | Qty {count sum} | Unit price {money} | Amount {money} |
+|------------------------------|-----------------|--------------------|----------------|
+| Design, per page             | 12              | IDR 1500000        | IDR 18000000   |
+| Build, per page              | 12              | IDR 2250000        | IDR 27000000   |
+| Editor training, per session | 2               | IDR 1750000        | IDR 3500000    |
+| [Total]{total}               | 26              |                    |                |
+
+Prices are without tax.
+
+## Signers
+
+| Name {text} | Organisation {text} | Email {email}       |
+|-------------|---------------------|---------------------|
+| Rina Contoh | Client Example      | rina@client.example |
+| Budi Contoh | Vendor Example      | budi@vendor.example |

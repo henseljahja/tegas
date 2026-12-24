@@ -1,0 +1,16 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item           | People {count} |
+|----------------|----------------|
+| Jumlah peserta | 5              |
+| Summary        | 1              |
+| Totally new    | 2              |
+| Room total     | 3              |
+
+| Item      | Note |
+|-----------|------|
+| Total due | soon |

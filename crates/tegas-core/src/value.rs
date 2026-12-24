@@ -161,6 +161,102 @@ pub fn currency_digits(code: &str) -> Option<usize> {
     lists().currencies.get(code).copied()
 }
 
+/// The currency or unit of a value, or an empty text.
+pub fn unit_of(value: &Value) -> &str {
+    match value {
+        Value::Money { currency, .. } => currency,
+        Value::Quantity { unit, .. } => unit,
+        _ => "",
+    }
+}
+
+/// A number as the right spelling of a value of the type `ty`.
+pub fn spell(ty: TypeName, unit: &str, number: &Decimal) -> String {
+    let mut text = number.to_string();
+    match ty {
+        TypeName::Money => {
+            let digits = currency_digits(unit).unwrap_or(0);
+            if let Some(point) = text.find('.') {
+                while text.len() - point - 1 < digits {
+                    text.push('0');
+                }
+            }
+            format!("{unit} {text}")
+        }
+        TypeName::Quantity => format!("{text} {unit}"),
+        TypeName::Percent => format!("{text}%"),
+        _ => text,
+    }
+}
+
+/// What a right value of a type looks like, for the message of T1502.
+pub fn hint(ty: TypeName, text: &str, list: Option<&[String]>) -> String {
+    use TypeName::*;
+    let example = match ty {
+        Enum => {
+            let values = list.unwrap_or_default();
+            let shown: Vec<&str> = values.iter().take(10).map(String::as_str).collect();
+            let more = if values.len() > 10 { ", ..." } else { "" };
+            return format!("Use one of: {}{more}", shown.join(", "));
+        }
+        Money => return money_hint(text),
+        Text | Term | Ref => "Remove the spaces at the start and end",
+        Count => "Write a whole number such as 12 or -3",
+        Number => "Write a number such as 1.5 or 7, with no zeros at the end",
+        Percent => "Write it like 11% or 2.5%",
+        Bool => "Write true or false",
+        Quantity => "Write a number, a space and a known unit: 12.5 kg",
+        Size => {
+            "Write a whole number and the largest unit that keeps it whole: 1 GiB, not 1024 MiB"
+        }
+        Date => "Write a real day as year-month-day: 2026-12-31",
+        Time => "Write it like 09:30, with seconds only when they are not zero",
+        Datetime => "Write it like 2026-12-31T09:30:00+07:00",
+        Month => "Write it like 2026-12",
+        Period => "Write two days, first not after last: 2026-01-01/2026-03-31",
+        Duration => "Write it like 1h30m or 45s, with minutes and seconds below 60",
+        Span => "Write it like 30 days or 1 month",
+        Email => "Write it like rina@client.example, with a lower-case host",
+        Phone => "Write + and the digits only: +6281200000000",
+        Country => "Write a two-letter country code such as ID",
+        Currency => "Write a currency code such as IDR",
+        Language => "Write a language code such as id or en-GB",
+        Npwp => "Write 16 digits",
+        Url => "Write it like https://client.example/a, with no user name and no usual port",
+        Version => "Write it like 1.0 or 2.1.3",
+        Hash => "Write sha256: and 64 lower-case hex digits",
+        Ip => "Write it like 10.0.0.1 or 2001:db8::1",
+        Cidr => "Write it like 10.0.0.0/8",
+        Port => "Write a number from 1 to 65535",
+        Path => "Write it like /var/log/app.log or config/app.toml",
+        Route => "Write it like /orders/{order-id}",
+        Cron => "Write five fields such as */15 * * * *",
+        Regex => "Write a pattern without look-ahead, back references or lazy repeats",
+        Uuid => "Write it like 123e4567-e89b-42d3-a456-426614174000",
+        SecretRef => "Write a reference such as env:DB_PASSWORD",
+        Id => "Start with a letter and use at most 64 letters, digits, `.`, `_` or `-`",
+        Evidence => "Write a file name such as uat-01.png",
+        Quoted => "Write a JSON string in double quotes",
+        Null => "Write null",
+        Empty => "Write map or list",
+    };
+    example.to_string()
+}
+
+fn money_hint(text: &str) -> String {
+    let code = text.split(' ').next().unwrap_or_default();
+    let Some(digits) = currency_digits(code) else {
+        return "Write a currency code, a space and the number: IDR 1500000".into();
+    };
+    if digits == 0 {
+        return format!("{code} has no decimals: {code} 1500. No commas or plus sign");
+    }
+    let zeros = "0".repeat(digits - 1);
+    format!(
+        "{code} has {digits} decimals: {code} 1.5{zeros}, or {code} 1 when they are zero. No commas or plus sign"
+    )
+}
+
 fn all(s: &str, f: impl Fn(u8) -> bool) -> bool {
     s.bytes().all(f)
 }

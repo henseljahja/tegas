@@ -1,0 +1,10 @@
+{
+  "about": "The total row only adds up the quantity. The result column of the product has no sum.",
+  "spec": "14.3",
+  "format": "unchanged",
+  "attachments": [
+    "speed.png",
+    "handover.pdf",
+    "guide.pdf"
+  ]
+}

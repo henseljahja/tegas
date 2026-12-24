@@ -1,0 +1,19 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data:A}
+
+| Key | Type | Value       |
+|-----|------|-------------|
+| a   | text | docs/readme |
+| b   | text | a.b         |
+
+## A {record}
+
+| Field | Type | Presence | Limits                                        |
+|-------|------|----------|-----------------------------------------------|
+| a     | text | required | `pattern (?:[a-z]{1,1000}/){0,3}[a-z]+`       |
+| b     | text | required | `pattern [a-z]{1,63}(?:\.[a-z]{1,63}){0,100}` |

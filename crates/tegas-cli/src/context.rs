@@ -74,6 +74,35 @@ pub fn print(text: &str) -> Result<(), String> {
     }
 }
 
+/// The longest message in text output, in characters.
+const MAX_MESSAGE: usize = 400;
+
+/// Text from a document, made safe for a terminal. Hidden and control
+/// characters are written as `\u{1b}`, and a very long text is cut in the
+/// middle.
+pub fn safe(text: &str) -> String {
+    let count = text.chars().count();
+    let (head, tail) = if count > MAX_MESSAGE {
+        (MAX_MESSAGE / 2, count - MAX_MESSAGE / 2)
+    } else {
+        (count, count)
+    };
+    let mut out = String::new();
+    for (i, c) in text.chars().enumerate() {
+        if i == head && head < tail {
+            out.push_str(" ... ");
+        }
+        if i < head || i >= tail {
+            if tegas_core::value::is_forbidden(c) {
+                out.extend(c.escape_unicode());
+            } else {
+                out.push(c);
+            }
+        }
+    }
+    out
+}
+
 /// One line for each diagnostic.
 pub fn lines(path: &Path, list: &[Diagnostic]) -> String {
     list.iter()
@@ -85,7 +114,7 @@ pub fn lines(path: &Path, list: &[Diagnostic]) -> String {
                 d.pos.column,
                 d.severity.name(),
                 d.code_name(),
-                d.message
+                safe(&d.message)
             )
         })
         .collect()

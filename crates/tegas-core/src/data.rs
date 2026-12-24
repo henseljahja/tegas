@@ -3,12 +3,14 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ast::*;
-use crate::check::{resolve, type_cell, Enums, Place};
+use crate::check::{check_value, resolve, type_cell, Enums, Place};
+use crate::decimal::Decimal;
 use crate::diag::{pos, Pos, Sink};
 use crate::inline::split_type;
 use crate::json::{self, Json};
 use crate::model::{Field, Model, Record};
 use crate::names::parse_key_path;
+use crate::pattern::Matcher;
 use crate::section::Section;
 use crate::value::{unquote, TypeName, Value};
 
@@ -569,8 +571,8 @@ impl Builder<'_, '_> {
             self.sink.add(1501, at, "`values` needs a type");
             return;
         };
-        let resolved = resolve(name, argument, at, Place::Data, self.enums, self.sink)
-            .map(|r| (r.ty, r.list.map(<[String]>::to_vec)));
+        let enums = self.enums;
+        let resolved = resolve(name, argument, at, Place::Data, enums, self.sink);
         let bullets = |k: &BlockKind| matches!(k, BlockKind::List { ordered: false, .. });
         let Some(Block {
             kind: BlockKind::List { items, .. },
@@ -584,9 +586,7 @@ impl Builder<'_, '_> {
             for (n, block) in item.blocks.iter().enumerate() {
                 match &block.kind {
                     BlockKind::ValueText { raw, .. } if n == 0 => {
-                        let value = resolved.as_ref().and_then(|(ty, list)| {
-                            crate::value::check(*ty, raw, list.as_deref()).map(|_| *ty)
-                        });
+                        let value = resolved.as_ref().and_then(|r| r.check(raw).map(|_| r.ty));
                         let kind = match value {
                             Some(ty) => Kind::Leaf(Data::Typed {
                                 ty,
@@ -812,6 +812,7 @@ fn records(model: &Model) -> Records<'_> {
 struct Fit<'a, 'e> {
     records: &'a Records<'a>,
     enums: &'a Enums<'e>,
+    patterns: &'a mut Matcher,
     tree: &'a Tree,
     sink: &'a mut Sink,
 }
@@ -948,7 +949,7 @@ impl Fit<'_, '_> {
                 text,
             } => {
                 if *found == wanted && *argument == ty.argument {
-                    crate::value::check(wanted, text, list)
+                    check_value(wanted, text, list)
                 } else if wanted == TypeName::Text && *found == TypeName::Quoted {
                     unquote(text).map(Value::Text)
                 } else if wanted == TypeName::Text && *found == TypeName::SecretRef {
@@ -962,13 +963,15 @@ impl Fit<'_, '_> {
             Data::Json(v) => {
                 let number = matches!(wanted, TypeName::Count | TypeName::Number | TypeName::Port);
                 match v {
-                    Json::Number(n) if number => crate::value::check(wanted, n, None),
+                    // The value counts, not its spelling (SPEC 12.7).
+                    Json::Number(n) if number => Decimal::parse_json(n)
+                        .and_then(|d| check_value(wanted, &d.to_string(), None)),
                     Json::Bool(b) if wanted == TypeName::Bool => Some(Value::Bool(*b)),
                     Json::String(s) if !number && wanted != TypeName::Bool => {
                         if wanted == TypeName::Text {
                             Some(Value::Text(s.clone()))
                         } else {
-                            crate::value::check(wanted, s, list)
+                            check_value(wanted, s, list)
                         }
                     }
                     _ => None,
@@ -977,18 +980,27 @@ impl Fit<'_, '_> {
             _ => None,
         };
         match value {
-            None => self.fail(
-                at,
-                format!("`{}` needs a value of type {}", field.name, ty.name),
-            ),
-            Some(value) => {
-                if !field.limits.allows(&value) {
-                    self.fail(
-                        at,
-                        format!("The value is outside the limits of `{}`", field.name),
-                    );
-                }
+            None => {
+                let text = match data {
+                    Data::Typed { text, .. } => text.as_str(),
+                    Data::Json(Json::Number(n) | Json::String(n)) => n.as_str(),
+                    _ => "",
+                };
+                let values = list.map(|l| l.values.as_slice());
+                let hint = crate::value::hint(wanted, text, values);
+                self.fail(
+                    at,
+                    format!("`{}` needs a value of type {}. {hint}", field.name, ty.name),
+                );
             }
+            Some(value) => match field.limits.check(&value, self.patterns) {
+                Some(true) => {}
+                Some(false) => self.fail(
+                    at,
+                    format!("The value is outside the limits of `{}`", field.name),
+                ),
+                None => self.patterns.over_limit(at, self.sink),
+            },
         }
     }
 }
@@ -998,6 +1010,7 @@ pub(crate) fn read(
     sections: &[Section],
     model: &Model,
     enums: &Enums,
+    patterns: &mut Matcher,
     sink: &mut Sink,
 ) -> Vec<DataSection> {
     let mut builder = Builder {
@@ -1047,6 +1060,7 @@ pub(crate) fn read(
                 Fit {
                     records: &records,
                     enums,
+                    patterns: &mut *patterns,
                     tree: &tree,
                     sink: &mut *sink,
                 }

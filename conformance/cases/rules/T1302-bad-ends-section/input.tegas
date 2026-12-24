@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| a   | count | 1     |
+
+## *x*
+
+| Key | Type {text} | Value {text} |
+|-----|-------------|--------------|
+| a   | big one     | b            |

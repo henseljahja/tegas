@@ -160,3 +160,42 @@ fn tree_rules_and_profiles() {
     assert_eq!(status(&found), 0, "{}", out(&found));
     assert!(out(&found).contains("custom profile"));
 }
+
+#[test]
+fn text_output_has_no_control_characters() {
+    let dir = folder("control");
+    let long = "x".repeat(5000);
+    let text = GOOD.replace("2026-12-24", &format!("\u{1b}]0;hi\u{7}\u{9b}{long}"));
+    fs::write(dir.join("a.tegas"), text).unwrap();
+    let o = tegas(&["check", "a.tegas"], &dir);
+    assert_eq!(status(&o), 1);
+    let text = out(&o);
+    assert!(
+        !text.chars().any(|c| c != '\n' && c.is_control()),
+        "{text:?}"
+    );
+    assert!(text.contains("\\u{1b}]0;hi\\u{7}\\u{9b}"), "{text}");
+    assert!(text.lines().all(|l| l.chars().count() < 600), "{text}");
+}
+
+#[test]
+fn baseline_may_name_files_that_are_gone() {
+    let dir = folder("baseline");
+    let with = |image: &str| format!("{GOOD}\n![A page]({image})\n");
+    fs::write(dir.join("old.tegas"), with("old.png")).unwrap();
+    fs::write(dir.join("new.tegas"), with("new.png")).unwrap();
+    fs::write(dir.join("old.png"), b"x").unwrap();
+    fs::write(dir.join("new.png"), b"x").unwrap();
+    let o = tegas(&["check", "--baseline", "old.tegas", "new.tegas"], &dir);
+    assert_eq!(status(&o), 0, "{}", out(&o));
+
+    let broken = with("old.png").replace("2026-12-24", "x");
+    fs::write(dir.join("old.tegas"), broken).unwrap();
+    let o = tegas(&["check", "--baseline", "old.tegas", "new.tegas"], &dir);
+    assert_eq!(status(&o), 1);
+    assert!(
+        out(&o).contains("The older version has errors. First, line 5: T1502"),
+        "{}",
+        out(&o)
+    );
+}

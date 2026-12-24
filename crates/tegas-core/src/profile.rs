@@ -337,6 +337,7 @@ fn product(table: &Table, at: Pos, names: (&[String; 2], &str), sink: &mut Sink)
         sink.add(2010, at, "These columns cannot be multiplied");
         return;
     }
+    let kind = TypeName::from_name(ty(other)).unwrap_or(TypeName::Number);
     for row in data_rows(table) {
         let get = |i: usize| row.cells[i].value().and_then(number_of);
         let (Some(x), Some(y), Some(z)) = (get(a), get(b), get(r)) else {
@@ -348,10 +349,32 @@ fn product(table: &Table, at: Pos, names: (&[String; 2], &str), sink: &mut Sink)
             sink.add(
                 2010,
                 row.cells[r].span.start,
-                format!("The product is {wanted} {unit}"),
+                format!("The product is {}", value::spell(kind, unit, &wanted)),
             );
         }
     }
+}
+
+/// A column that a rule needs added up must have `sum`, and a value in the
+/// total row. False if it has no `sum`. A table without the column is fine here.
+fn summed(table: &Table, key: &str, code: u16, sink: &mut Sink) -> bool {
+    let Some(n) = table.column(key) else {
+        return true;
+    };
+    let column = &table.columns[n];
+    if !column.sum {
+        let at = column.ty.as_ref().map_or(column.span.start, |t| t.pos);
+        let detail = format!("The column `{key}` must be added up. Add `sum` to its header");
+        sink.add(code, at, detail);
+        return false;
+    }
+    for row in table.rows.iter().filter(|r| r.kind == RowKind::Total) {
+        if row.cells[n].is_blank() {
+            let detail = format!("The total of `{key}` is blank");
+            sink.add(code, row.cells[n].span.start, detail);
+        }
+    }
+    true
 }
 
 /// The front matter and section rules of a profile (T20xx).
@@ -476,10 +499,19 @@ pub(crate) fn check(
                 }
             }
             Rule::TotalRequired(section) => {
+                // The results of a product in this section are what to add up.
+                let results = profile.rules.iter().filter_map(|r| match r {
+                    Rule::Product(s, _, result) if s == section => Some(result),
+                    _ => None,
+                });
                 for p in part(section) {
                     for (at, table) in &p.tables {
                         if !table.rows.iter().any(|r| r.kind == RowKind::Total) {
                             sink.add(2009, *at, "This table needs a total row");
+                            continue;
+                        }
+                        for result in results.clone() {
+                            summed(table, result, 2009, sink);
                         }
                     }
                 }
@@ -500,6 +532,9 @@ pub(crate) fn check(
                         let Some(n) = table.column(column) else {
                             continue;
                         };
+                        if !summed(table, column, 2013, sink) {
+                            continue;
+                        }
                         for row in table.rows.iter().filter(|r| r.kind == RowKind::Total) {
                             let cell = &row.cells[n];
                             if cell.value().is_some_and(|v| v != wanted) {

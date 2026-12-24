@@ -152,6 +152,11 @@ fn nfc_in_data(blocks: &[ast::Block], not_nfc: &[usize], sink: &mut Sink) {
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     let mut open: Option<(usize, usize)> = None;
     for block in blocks {
+        if block.is_broken_heading() {
+            if let Some((start, _)) = open.take() {
+                ranges.push((start, block.span.start.line));
+            }
+        }
         if let BlockKind::Heading(h) = &block.kind {
             let line = block.span.start.line;
             if let Some((start, level)) = open {
@@ -246,6 +251,11 @@ fn load_profile(id: &str, options: &Options) -> Result<Profile, (u16, String)> {
 
 /// Checks a document in the four stages of section 2.
 pub fn check(input: &[u8], options: &Options) -> Report {
+    run(input, options).0
+}
+
+/// The report, and the model also when there are errors.
+fn run(input: &[u8], options: &Options) -> (Report, Model) {
     let mut sink = Sink::default();
     let Some(Read {
         mut document,
@@ -253,10 +263,11 @@ pub fn check(input: &[u8], options: &Options) -> Report {
         close,
     }) = read(input, &mut sink)
     else {
-        return Report {
+        let report = Report {
             diagnostics: sink.finish(),
             ..Report::default()
         };
+        return (report, Model::default());
     };
     let syntax_error = sink.has_error_below(1500);
 
@@ -275,11 +286,12 @@ pub fn check(input: &[u8], options: &Options) -> Report {
         None => (None, None),
     };
 
-    let enums = check::Enums {
-        document: check::document_enums(&document.blocks),
-        profile: profile.as_ref(),
-        unknown_profile: named.is_some() && profile.is_none(),
-    };
+    let own_enums = check::document_enums(&document.blocks);
+    let enums = check::Enums::new(
+        own_enums,
+        profile.as_ref(),
+        named.is_some() && profile.is_none(),
+    );
     let mut front = front::Front {
         fields: std::mem::take(&mut document.front),
         body: 0,
@@ -292,8 +304,10 @@ pub fn check(input: &[u8], options: &Options) -> Report {
     // Stage 4. Some rules of values and tables are found on the way.
     let mut later = Sink::default();
     let sections = section::read(&document.blocks, &mut later);
-    let model = model::read(&sections, &enums, &mut later);
-    let data = data::read(&sections, &model, &enums, &mut later);
+    check::profile_enums(&sections, &enums, &mut later);
+    let mut patterns = pattern::Matcher::default();
+    let model = model::read(&sections, &enums, &mut patterns, &mut later);
+    let data = data::read(&sections, &model, &enums, &mut patterns, &mut later);
     if syntax_error {
         later
             .list
@@ -318,16 +332,30 @@ pub fn check(input: &[u8], options: &Options) -> Report {
             sink.add(code, pos(field.span.start.line, column), why);
         }
         if let Some(old) = options.baseline {
-            let older = check(
+            let (older, old_model) = run(
                 old,
                 &Options {
                     baseline: None,
                     ..*options
                 },
             );
-            match &older.model {
-                Some(old) => baseline::check(old, &model, &mut sink),
-                None => sink.add(1907, model::WHOLE, "The older version has errors"),
+            // Only the model is compared, so a file that is gone does not matter.
+            let fault = older
+                .diagnostics
+                .iter()
+                .find(|d| d.severity == Severity::Error && d.code != 1704);
+            match fault {
+                None => baseline::check(&old_model, &model, &mut sink),
+                Some(d) => sink.add(
+                    1907,
+                    model::WHOLE,
+                    format!(
+                        "The older version has errors. First, line {}: {} {}",
+                        d.pos.line,
+                        d.code_name(),
+                        d.message.trim_end_matches('.')
+                    ),
+                ),
             }
         }
     }
@@ -336,11 +364,12 @@ pub fn check(input: &[u8], options: &Options) -> Report {
 
     let diagnostics = sink.finish();
     let clean = !diagnostics.iter().any(|d| d.severity == Severity::Error);
-    Report {
+    let report = Report {
         diagnostics,
         document: Some(document),
         data: clean.then_some(data),
-        model: clean.then_some(model),
+        model: clean.then(|| model.clone()),
         profile,
-    }
+    };
+    (report, model)
 }

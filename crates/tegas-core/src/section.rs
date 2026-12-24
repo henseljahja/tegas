@@ -89,7 +89,7 @@ pub(crate) fn read<'a>(blocks: &'a [Block], sink: &mut Sink) -> Vec<Section<'a>>
         }
         let end = blocks[i + 1..]
             .iter()
-            .position(|b| matches!(b.kind, BlockKind::Heading(_)))
+            .position(|b| matches!(b.kind, BlockKind::Heading(_)) || b.is_broken_heading())
             .map_or(blocks.len(), |n| i + 1 + n);
         let ok = right && parent.is_none_or(|p| sections[p].ok);
         stack.push(sections.len());

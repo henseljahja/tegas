@@ -375,7 +375,7 @@ No type accepts an empty value.
 | `bool` | `"true" / "false"` | `true` | `yes`, `True`, `1` | true or false |
 | `enum:list` | one value of the list | `pass` | `Pass` | the value |
 
-Enum lists come from the document (section 13) or the profile. The document is looked at first. A list value is `1*(alnum / "_" / "-" / ".")`.
+Enum lists come from the document (section 13) or the profile. A list of the profile cannot be replaced: an `{enum}` section of the document with the same name is T1904, at its heading, and the list of the profile is the one in use. A list value is `1*(alnum / "_" / "-" / ".")`.
 
 ### 7.2 Money and measures
 
@@ -600,7 +600,7 @@ A total is marked by a tag in the first cell, not by a word.
 - A **subtotal** is the exact sum of the data rows since the subtotal before it, or since the start.
 - `sum` works on `money`, `count`, `number`, `percent` and `quantity`. On another type it is T1503. The first column cannot have `sum` (T1503).
 - All values in a summed column have the same currency or unit. The first one that differs from the first value in the column is T1604.
-- In a marked row, each summed column has a value, and each other cell is blank (T1605). If all the cells to add are blank, the sum is blank too.
+- In a marked row, each summed column has a value, and each other cell is blank (T1605). If all the cells to add are blank, the sum is blank too, and a value there is T1605 and not T1602.
 - A sum that does not match is T1602, at the sum. The message shows both numbers. There is never an automatic fix, because a row could be changed to make the sum work.
 - T1606, at the marker: a total that is not the last row; a marker with no data rows to add; a marker in a table without `sum`; a marker outside the first cell or outside a table. The sums of that row are then not checked.
 - If a value in a column is wrong (T1502, T1604 or T1607), the sums in that column are not checked.
@@ -609,13 +609,17 @@ A tax row is an ordinary data row. A usual invoice has data rows, a `{subtotal}`
 
 ### 8.3 Untagged totals
 
-A row that looks like a total but has no tag is T1603. Otherwise a wrong total could be hidden by deleting its tag. The rule looks at data rows in tables that have a `money`, `count`, `number`, `percent` or `quantity` column. It looks at each cell in `text` and rich text columns. Take the plain text, lower-case the ASCII letters, and drop one `:` at the end. It is T1603, at the cell, if the result is one of:
+A row that looks like a total but has no tag is T1603. Otherwise a wrong total could be hidden by deleting its tag.
+
+A cell **holds money** if its plain text is a right `money` value, whatever the type of its column. The rule looks at data rows in tables that have a `money`, `count`, `number`, `percent`, `quantity`, `size` or `duration` column, or a cell that holds money. In each such row it looks at the first cell, whatever its type, and at each other cell in `text` and rich text columns. Take the plain text, lower-case the ASCII letters, turn each run of spaces into one space, drop spaces at both ends, drop one `:` at the end, and then spaces at the end. It is T1603, at the cell, if the result is one of:
 
 ```text
 total, totals, grand total, total amount, total price, total cost, sum,
 subtotal, sub total, sub-total, jumlah, jumlah total, total jumlah,
 total harga, total biaya, total keseluruhan, subjumlah, sub jumlah, sub-jumlah
 ```
+
+In a table with a cell that holds money, the first cell of a row is also T1603 if the result starts with `grand total `, or if its first word, without `:` at the end, is `total`, `totals`, `subtotal` or `jumlah`. Elsewhere `Total users` is an ordinary label.
 
 The profile decides whether it is an error or a warning. If the profile is not known, it is an error.
 
@@ -937,7 +941,8 @@ A value fits a field in these cases:
 - For a field of type `text`, also `quoted`, `{string}` and `secret-ref`. Limits are not checked on a `secret-ref`.
 - `null` fits a `nullable` field. `empty` fits a list, a map or a record, by its kind.
 - A map fits a `record` field if it fits that record, and a `map` field if each value fits. A list of maps fits a `list` of a record in the same way.
-- A value inside `{json}` has no Tegas type. A number fits `count`, `number` and `port`, true and false fit `bool`, and a string fits any other type, if the text is a right spelling of that type.
+- A value inside `{json}` has no Tegas type. true and false fit `bool`, and a string fits any type other than `count`, `number`, `port` and `bool`, if the text is a right spelling of that type.
+- A JSON number fits `count`, `number` and `port` by its exact value, not its spelling: `1.0`, `1.50` and `1e2` are numbers. `count` needs a whole number, `port` a whole number from 1 to 65535. The value is then checked against the limits. The limit on digits (section 16) counts for the value written without an exponent. An exponent below -1000 or above 1000 fits no type, unless the number is zero.
 
 A key with a wrong value (T1502) counts as there and is not checked again. A program can check a JSON, YAML or TOML file against a record in the same way, as if the whole file were in one `{json}`.
 
@@ -991,6 +996,7 @@ The columns are in this order. A `map` has text keys and values of the type.
 | `pattern R` | `text` | a `regex` that must match the whole value. It is last, so it may hold `;` |
 
 - `N` is a `count` that is not negative. A minimum is not above its maximum.
+- A pattern is not larger than the size limit of section 16. A larger one is T1903.
 - For a `list` or `map`, all limits except `min-items` and `max-items` are for each item, or for each value of the map.
 - `min`, `max` and `currency` of one field have the same currency, and `min` and `max` the same unit. A value with another currency or unit is then outside the limits.
 - An amount above zero is `min` with the smallest amount, such as `min IDR 0.01`.
@@ -1007,7 +1013,7 @@ Numbers are always written by the author. No program gives them out.
 - `### Not used again {reserved}` under the record or enum has the columns `number` and `name`, and optionally `note`. A number is `N`, `N to M` with M above N, or `N to max`, where `max` is the highest number allowed (T1502). One of the two may be blank, not both (T1901).
 - T1902, at the number: a number twice, out of range, or reserved. For a reserved name it is at the name of the field.
 
-**Baseline check.** A program can compare a document with an older version of it. The older one must have no errors. Things are matched by kind and name. Each fault below is T1907, once at one position.
+**Baseline check.** A program can compare a document with an older version of it. The older one must have no errors, other than T1704: only the models are compared, so its attached files are not needed. Things are matched by kind and name. Each fault below is T1907, once at one position.
 
 | Compared with the old version | Where |
 |---|---|
@@ -1364,14 +1370,15 @@ This set is closed. A new kind needs a new `rule-set` number.
 | `min-count` | `section`, `min` | The tables of the section have at least `min` data rows together. T2008, at the heading |
 | `min-count` | `type`, `min` | The document has at least `min` values of this type, inline or in ordinary tables. Each item of a `list` cell counts as one. A value with an error counts as none. T2008, at the `profile` value |
 | `min-count` | `tags`, `min` | At least `min` headings have one of these tags. T2008, at the `profile` value |
-| `total-required` | `section` | Each table has a `{total}` row. T2009, at the table |
+| `total-required` | `section` | Each table has a `{total}` row. T2009, at the table. A column that is the `result` of a `product` rule of the same section is added up (see below), else T2009 |
 | `product` | `section`, `factors: [a, b]`, `result` | In each data row where all three cells have a value, a times b is the result, exactly. T2010, at the result |
-| `total-equals` | `section`, `column`, `field` | The `{total}` of the column equals the front matter field. T2013, at the total |
+| `total-equals` | `section`, `column`, `field` | The column is added up (see below), and its `{total}` equals the front matter field. T2013 |
 
 - A rule about a section that is not in the document does nothing. Add `required` to demand the section.
 - In `in`, values are compared as text with the value text in the cell or field.
 - In `product`, one factor is a `count` and the other is `count`, `number`, `money` or `quantity`. The result has the type of the other factor, and the same currency or unit. If a table has other types, T2010 is at the table. A table without one of the three columns is not checked. Because one factor is a whole number, the product is always exact, and there is no rounding.
-- `total-equals` was added because a contract whose payments do not add up to its value is a common and costly mistake. If the field or the total is missing, it does nothing.
+- **Added up** means: a table that has the column has `sum` on it, else the error is at the type in the header, or at the header cell if it has no type. In each `{total}` row of the table the cell of that column is not blank, else the error is at the cell. A table without the column is not checked. For `total-required`, a table without a `{total}` row has only that one error.
+- `total-equals` was added because a contract whose payments do not add up to its value is a common and costly mistake. If the front matter field is missing, it does nothing. A table without a `{total}` row is not compared. Use `total-required` to demand the row.
 
 ### 14.4 Released and custom
 
@@ -1440,6 +1447,12 @@ In data and model sections every value is printed as written. A theme file may b
 | Parts in a key path | 32 | T1805 |
 | Nested JSON | 64 levels | T1806 |
 | Nested regex groups | 16 | T1502 |
+| Size of a `pattern` | 20000 | T1903 at the `limits` cell |
+| Pattern work in one document | 200000000 | T1903, once |
+
+The **size** of a pattern is the sum of the sizes of its atoms, plus one for each `|`. An atom is one character, `.`, class, escape, `^` or `$` and has the size 1. A group has the size 1 plus the size of what it holds. An atom with a repeat counts several times: `?` once, `*` once, `+` twice, `{m}` m times, `{m,}` m + 1 times and `{m,n}` n times, but never less than once. So `[a-z]{1,63}` has the size 63.
+
+The **pattern work** of one value is the size of the pattern times one more than the number of characters of the value. It is added up once for each different pair of pattern and value, first for the defaults in document order, then for the data in the order of section 12.4. At the value that takes the sum over the limit, a program reports T1903 and checks no pattern on a new pair from there on. Such a value is never reported as outside its limits because of the pattern.
 
 A list nested too deep breaks its block like a T13xx error. A program must accept everything within these limits and must never crash on anything outside them.
 
@@ -1450,6 +1463,7 @@ A list nested too deep breaks its block like a T13xx error. A program must accep
 - Footnotes, comments, block quotes, page breaks, colours, fonts and alignment.
 - Right-to-left marks and joiners (section 3).
 - A check of amounts written in sentences. `The price is IDR 5` is only text. `[IDR 5]{money}` is checked for its spelling, not compared with anything.
+- Some untagged totals. Section 8.3 does not find a label with look-alike letters, such as a Cyrillic `о` in `Total`, one in another language or wording such as `Amount due` or `Total-due`, a label that is not in the first cell and has more words, or a total in a table with no amounts.
 - A check that facts, names or legal terms are right. A clean check must end with: "0 format errors. Facts, names and legal terms were not checked."
 
 "Sealed" and "signed" are never something a document says about itself. `SEAL.md` will define them.

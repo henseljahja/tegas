@@ -31,6 +31,34 @@ impl Decimal {
         Some(Decimal::new(negative, digits, frac.len()))
     }
 
+    /// Reads a JSON number, which may have an exponent. `None` for an exponent
+    /// that would give far more digits than any value may have.
+    pub fn parse_json(text: &str) -> Option<Decimal> {
+        let (mantissa, exponent) = match text.split_once(['e', 'E']) {
+            Some((m, e)) => (m, e.parse::<i64>().ok()?),
+            None => (text, 0),
+        };
+        let number = Decimal::parse(mantissa)?;
+        if number.is_zero() {
+            return Some(number);
+        }
+        let exponent = isize::try_from(exponent)
+            .ok()
+            .filter(|e| e.unsigned_abs() <= 1000)?;
+        let (mut digits, mut scale) = (number.digits, number.scale);
+        if exponent < 0 {
+            scale += exponent.unsigned_abs();
+            let missing = scale.saturating_sub(digits.len());
+            digits.splice(0..0, std::iter::repeat_n(0, missing));
+        } else {
+            let e = exponent.unsigned_abs();
+            let moved = e.min(scale);
+            scale -= moved;
+            digits.resize(digits.len() + e - moved, 0);
+        }
+        Some(Decimal::new(number.negative, digits, scale))
+    }
+
     fn new(negative: bool, mut digits: Vec<u8>, mut scale: usize) -> Decimal {
         while scale > 0 && digits.last() == Some(&0) {
             digits.pop();
@@ -174,6 +202,27 @@ mod tests {
 
     fn d(s: &str) -> Decimal {
         Decimal::parse(s).unwrap()
+    }
+
+    #[test]
+    fn json_numbers() {
+        for (text, want) in [
+            ("1.0", "1"),
+            ("1.50", "1.5"),
+            ("1e2", "100"),
+            ("80.0e-1", "8"),
+            ("1.5E+1", "15"),
+            ("5e-3", "0.005"),
+            ("-0.0", "0"),
+            ("0e999999999", "0"),
+        ] {
+            assert_eq!(
+                Decimal::parse_json(text).unwrap().to_string(),
+                want,
+                "{text}"
+            );
+        }
+        assert!(Decimal::parse_json("1e999999999").is_none());
     }
 
     #[test]

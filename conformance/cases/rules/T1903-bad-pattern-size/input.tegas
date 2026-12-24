@@ -1,0 +1,12 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type | Presence | Limits                    |
+|-------|------|----------|---------------------------|
+| a     | text | required | `pattern (a{1000}){1000}` |
+| b     | text | required | `pattern a{20001}`        |

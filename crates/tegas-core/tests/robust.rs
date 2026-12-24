@@ -287,4 +287,39 @@ fn many_of_everything() {
             "## A {{data:R}}\n\n### l {{list}}\n\n| x {{count}} |\n|---|\n{items}\n## R {{record}}\n\n| Field | Type | Presence |\n|---|---|---|\n| l | record:S list | required |\n\n## S {{record}}\n\n| Field | Type | Presence |\n|---|---|---|\n{fields}"
         ),
     );
+
+    // Each cell uses the last value of a long enum list.
+    let values: String = (0..60_000).map(|i| format!("| v{i} |\n")).collect();
+    let cells = "| v59999 |\n".repeat(60_000);
+    let report = hostile(
+        "enum",
+        &format!(
+            "## E {{enum}}\n\n| Value |\n|---|\n{values}\n## T\n\n| A {{enum:E}} |\n|---|\n{cells}"
+        ),
+    );
+    assert!(!codes(&report).contains(&1502));
+
+    // One large pattern, used by very many values.
+    let bullets = "- a\n".repeat(500_000);
+    let report = hostile("pattern", &patterned(&bullets));
+    assert!(!codes(&report).contains(&1807));
+}
+
+/// A list of values under a record with a large pattern.
+fn patterned(bullets: &str) -> String {
+    format!(
+        "## A {{data:R}}\n\n### l {{values:text}}\n\n{bullets}\n## R {{record}}\n\n| Field | Type | Presence | Limits |\n|---|---|---|---|\n| l | text list | required | `pattern (a?){{1000}}(a?){{600}}` |\n"
+    )
+}
+
+/// Different values need new work, and the work for a document has a limit.
+#[test]
+fn pattern_work_has_a_limit() {
+    let bullets: String = (1..=400)
+        .map(|i| format!("- {}\n", "a".repeat(i)))
+        .collect();
+    let report = hostile("pattern work", &patterned(&bullets));
+    let found = codes(&report);
+    assert_eq!(found.iter().filter(|&&c| c == 1903).count(), 1, "{found:?}");
+    assert!(!found.contains(&1807), "{found:?}");
 }

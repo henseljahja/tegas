@@ -674,7 +674,7 @@ Bad:
 
 ### T1603 untagged-total
 
-A row is called "Total" or similar, but has no tag. The profile chooses the severity.
+A row is called "Total" or similar (SPEC 8.3), but has no tag. The profile chooses the severity.
 
 Severity: error or warning. Repair: meaning change.
 
@@ -712,7 +712,7 @@ Bad:
 
 ### T1605 total-row-cell
 
-In a total row, a summed cell is blank, or another cell is not blank.
+In a total row, a summed cell is blank, or another cell is not blank, or a sum has a value and there is nothing to add.
 
 Severity: error. Repair: meaning change.
 
@@ -1024,7 +1024,7 @@ Bad:
 
 ### T1903 bad-limits
 
-Limits with a wrong spelling, a wrong order, or for a wrong type, or a default outside them.
+Limits with a wrong spelling, a wrong order, or for a wrong type, or a default outside them. Also a pattern that is too large, or too much pattern work in one document (SPEC 16).
 
 Severity: error. Repair: meaning change.
 
@@ -1042,7 +1042,7 @@ max 9; min 1
 
 ### T1904 model-name-repeated
 
-Two records, fields, operations or other parts have the same name, or two answers of one operation have the same status.
+Two records, fields, operations or other parts have the same name, or two answers of one operation have the same status. Also an `{enum}` section with the name of an enum list of the profile.
 
 Severity: error. Repair: meaning change.
 
@@ -1240,7 +1240,7 @@ Bad: a contract with one party
 
 ### T2009 total-required
 
-The profile needs a tagged total row in this table.
+The profile needs a tagged total row in this table, or a column that it must add up has no `sum` or a blank total.
 
 Severity: error. Repair: meaning change.
 
@@ -1308,7 +1308,7 @@ cleint: Client Example
 
 ### T2013 total-not-equal
 
-A total is not the same as the front matter value it must match.
+A total is not the same as the front matter value it must match, or the column cannot be compared: it has no `sum` or its total is blank.
 
 Severity: error. Repair: meaning change.
 

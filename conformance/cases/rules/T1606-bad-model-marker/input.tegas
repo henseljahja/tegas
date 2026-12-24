@@ -1,0 +1,18 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Status {enum}
+
+| Value            |
+|------------------|
+| [open]{total}    |
+| [shut]{subtotal} |
+
+## A {record}
+
+| Field      | Type | Presence |
+|------------|------|----------|
+| [a]{total} | text | required |

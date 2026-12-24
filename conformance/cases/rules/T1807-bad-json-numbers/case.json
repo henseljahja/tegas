@@ -1,0 +1,5 @@
+{
+  "about": "JSON numbers with a wrong value: not whole, not a port, too large.",
+  "spec": "12.7",
+  "format": "unchanged"
+}

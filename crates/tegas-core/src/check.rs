@@ -8,29 +8,71 @@ use crate::diag::{pos, Pos, Sink};
 use crate::front::Front;
 use crate::inline::split_type;
 use crate::profile::Profile;
+use crate::section::Section;
 use crate::value::{self, TypeName, Value};
 
-/// The enum lists that a type `enum:list` can name. The document comes first.
+/// One enum list: in order for messages, and as a set for lookup.
+#[derive(Clone, Default)]
+pub(crate) struct EnumList {
+    pub values: Vec<String>,
+    set: HashSet<String>,
+}
+
+impl EnumList {
+    fn new(values: Vec<String>) -> EnumList {
+        let set = values.iter().cloned().collect();
+        EnumList { values, set }
+    }
+
+    pub fn contains(&self, value: &str) -> bool {
+        self.set.contains(value)
+    }
+}
+
+/// Checks a value text. An `enum` is looked up in its list, not searched.
+pub(crate) fn check_value(ty: TypeName, raw: &str, list: Option<&EnumList>) -> Option<Value> {
+    if ty == TypeName::Enum {
+        return list?.contains(raw).then(|| Value::Text(raw.to_string()));
+    }
+    value::check(ty, raw, None)
+}
+
+/// The enum lists that a type `enum:list` can name. A list of the profile
+/// cannot be replaced by the document.
 pub(crate) struct Enums<'a> {
-    pub document: HashMap<String, Vec<String>>,
+    lists: HashMap<String, EnumList>,
     pub profile: Option<&'a Profile>,
     /// The profile was named but is not known, so a list may be in it.
     pub unknown_profile: bool,
 }
 
-impl Enums<'_> {
-    /// Every list by name.
-    pub fn all(&self) -> HashMap<String, Vec<String>> {
-        let mut out = self.profile.map_or_else(HashMap::new, |p| p.enums.clone());
-        out.extend(self.document.clone());
-        out
+impl<'a> Enums<'a> {
+    pub fn new(
+        document: HashMap<String, Vec<String>>,
+        profile: Option<&'a Profile>,
+        unknown_profile: bool,
+    ) -> Enums<'a> {
+        let mut all = document;
+        if let Some(p) = profile {
+            all.extend(p.enums.clone());
+        }
+        Enums {
+            lists: all
+                .into_iter()
+                .map(|(name, values)| (name, EnumList::new(values)))
+                .collect(),
+            profile,
+            unknown_profile,
+        }
     }
 
-    pub fn get(&self, name: &str) -> Option<&[String]> {
-        self.document
-            .get(name)
-            .or_else(|| self.profile.and_then(|p| p.enums.get(name)))
-            .map(Vec::as_slice)
+    /// Every list by name.
+    pub fn all(&self) -> HashMap<String, EnumList> {
+        self.lists.clone()
+    }
+
+    pub fn get(&self, name: &str) -> Option<&EnumList> {
+        self.lists.get(name)
     }
 }
 
@@ -48,12 +90,23 @@ pub(crate) enum Place {
 /// means that the values cannot be checked.
 pub(crate) struct Resolved<'a> {
     pub ty: TypeName,
-    pub list: Option<&'a [String]>,
+    pub list: Option<&'a EnumList>,
 }
 
 impl<'a> Resolved<'a> {
     pub fn check(&self, raw: &str) -> Option<Value> {
-        value::check(self.ty, raw, self.list)
+        check_value(self.ty, raw, self.list)
+    }
+
+    fn bad_value(&self, sink: &mut Sink, at: Pos, raw: &str) {
+        let values = self.list.map(|l| l.values.as_slice());
+        let hint = value::hint(self.ty, raw, values);
+        let name = self.ty.name();
+        sink.add(
+            1502,
+            at,
+            format!("`{raw}` is not a right spelling of `{name}`. {hint}"),
+        );
     }
 }
 
@@ -101,14 +154,6 @@ pub(crate) fn resolve<'a>(
         }
         (_, None) => Some(Resolved { ty, list: None }),
     }
-}
-
-fn bad_value(sink: &mut Sink, at: Pos, raw: &str, ty: TypeName) {
-    sink.add(
-        1502,
-        at,
-        format!("`{raw}` is not a right spelling of `{}`", ty.name()),
-    );
 }
 
 /// The type and `list` flag of a Type cell.
@@ -198,7 +243,7 @@ impl Walk<'_, '_> {
                         if v.value.is_some() {
                             self.facts.value(r.ty, &v.raw, v.content_pos);
                         } else {
-                            bad_value(self.sink, v.content_pos, &v.raw, r.ty);
+                            r.bad_value(self.sink, v.content_pos, &v.raw);
                         }
                     }
                 }
@@ -210,6 +255,12 @@ impl Walk<'_, '_> {
     fn blocks(&mut self, blocks: &mut [Block], tag: &mut Option<Heading>) {
         for block in blocks {
             let at = block.span.start;
+            if block.is_broken_heading() {
+                // What follows belongs to no tagged section.
+                *tag = None;
+                self.tagged = false;
+                continue;
+            }
             match &mut block.kind {
                 BlockKind::Heading(h) => {
                     if let Some(id) = &h.id {
@@ -252,8 +303,13 @@ impl Walk<'_, '_> {
     fn notes(&mut self, table: &mut Table) {
         for row in &mut table.rows {
             for cell in &mut row.cells {
-                if let CellContent::Rich(content) = &mut cell.content {
-                    self.inline(content);
+                let at = cell.span.start;
+                match &mut cell.content {
+                    CellContent::Rich(content) => self.inline(content),
+                    CellContent::Marker { .. } => {
+                        self.sink.add(1606, at, "A model table has no totals");
+                    }
+                    _ => {}
                 }
             }
         }
@@ -272,7 +328,7 @@ impl Walk<'_, '_> {
         let place = Place::Data;
         if let Some(r) = resolve(name, argument, at, place, self.enums, &mut quiet) {
             if !r.ty.is_data_only() && r.check(raw).is_none() {
-                bad_value(self.sink, at, raw, r.ty);
+                r.bad_value(self.sink, at, raw);
             }
         }
     }
@@ -297,7 +353,7 @@ impl Walk<'_, '_> {
                 if let Some(r) = resolved {
                     *value = r.check(raw);
                     if value.is_none() {
-                        bad_value(self.sink, at, raw, r.ty);
+                        r.bad_value(self.sink, at, raw);
                     } else if names {
                         self.facts.value(r.ty, raw, at);
                     }
@@ -314,7 +370,7 @@ impl Walk<'_, '_> {
                     } else if let Some(r) = resolved {
                         item.value = r.check(&item.raw);
                         if item.value.is_none() {
-                            bad_value(self.sink, item.pos, &item.raw, r.ty);
+                            r.bad_value(self.sink, item.pos, &item.raw);
                         } else if names {
                             self.facts.value(r.ty, &item.raw, item.pos);
                         }
@@ -553,6 +609,10 @@ impl Walk<'_, '_> {
             Value::Number(d) => Some(d.clone()),
             _ => None,
         };
+        let r_types: Vec<TypeName> = sums
+            .iter()
+            .map(|&n| types[n].as_ref().map_or(TypeName::Number, |r| r.ty))
+            .collect();
         // Running sums: all data rows, and those since the last subtotal.
         let mut all: Vec<Option<Decimal>> = vec![None; sums.len()];
         let mut since = all.clone();
@@ -604,17 +664,27 @@ impl Walk<'_, '_> {
                 let found = cell.value().and_then(amount);
                 match (&wanted[k], found) {
                     (None, None) => {}
+                    (None, Some(_)) => self.sink.add(
+                        1605,
+                        cell.span.start,
+                        "There is nothing to add, so this cell must be blank",
+                    ),
                     (Some(_), None) => {
                         self.sink
                             .add(1605, cell.span.start, "This summed cell is blank");
                     }
                     (Some(sum), Some(found)) if *sum == found => {}
-                    (sum, Some(found)) => {
-                        let sum = sum.clone().unwrap_or_default();
+                    (Some(sum), Some(found)) => {
+                        let unit = cell.value().map_or("", value::unit_of);
+                        let spell = |d| value::spell(r_types[k], unit, d);
                         self.sink.add(
                             1602,
                             cell.span.start,
-                            format!("The rows add up to {sum}, but the cell says {found}"),
+                            format!(
+                                "The rows add up to {}, but the cell says {}",
+                                spell(sum),
+                                spell(&found)
+                            ),
                         );
                     }
                 }
@@ -622,39 +692,25 @@ impl Walk<'_, '_> {
         }
     }
 
+    /// A row that looks like a total but has no tag (SPEC 8.3).
     fn untagged(&mut self, table: &Table, types: &[Option<Resolved>]) {
-        const WORDS: [&str; 18] = [
-            "total",
-            "totals",
-            "grand total",
-            "total amount",
-            "total price",
-            "total cost",
-            "sum",
-            "subtotal",
-            "sub total",
-            "sub-total",
-            "jumlah",
-            "jumlah total",
-            "total jumlah",
-            "total harga",
-            "total biaya",
-            "total keseluruhan",
-            "subjumlah",
-            "sub jumlah",
-        ];
-        if !types.iter().flatten().any(|r| r.ty.can_sum()) {
+        use TypeName::{Duration, Size};
+        let money = |cell: &Cell| value::check(TypeName::Money, &cell.plain_text(), None).is_some();
+        let has_money = table.rows.iter().any(|r| r.cells.iter().any(money));
+        let numeric = types
+            .iter()
+            .flatten()
+            .any(|r| r.ty.can_sum() || matches!(r.ty, Size | Duration));
+        if !numeric && !has_money {
             return;
         }
         for row in table.rows.iter().filter(|r| r.kind == RowKind::Data) {
             for (n, cell) in row.cells.iter().enumerate() {
                 let c = &table.columns[n];
-                if c.ty.as_ref().is_some_and(|t| t.name != "text") {
+                if n > 0 && c.ty.as_ref().is_some_and(|t| t.name != "text") {
                     continue;
                 }
-                let text = cell.plain_text().to_ascii_lowercase();
-                let text = text.strip_suffix(':').unwrap_or(&text);
-                if WORDS.contains(&text) || text == "sub-jumlah" {
+                if looks_like_total(&cell.plain_text(), n == 0, has_money) {
                     let at = cell.span.start;
                     let detail = "This row looks like a total but has no tag";
                     if self.untagged_warning {
@@ -668,11 +724,54 @@ impl Walk<'_, '_> {
     }
 }
 
+/// Whether a label reads as a total.
+fn looks_like_total(text: &str, first_cell: bool, has_money: bool) -> bool {
+    const WORDS: [&str; 19] = [
+        "total",
+        "totals",
+        "grand total",
+        "total amount",
+        "total price",
+        "total cost",
+        "sum",
+        "subtotal",
+        "sub total",
+        "sub-total",
+        "jumlah",
+        "jumlah total",
+        "total jumlah",
+        "total harga",
+        "total biaya",
+        "total keseluruhan",
+        "subjumlah",
+        "sub jumlah",
+        "sub-jumlah",
+    ];
+    let lower = text.to_ascii_lowercase();
+    let mut words = lower.split(' ').filter(|w| !w.is_empty());
+    let joined = words.clone().collect::<Vec<_>>().join(" ");
+    let label = joined.strip_suffix(':').unwrap_or(&joined).trim_end();
+    if WORDS.contains(&label) {
+        return true;
+    }
+    // In a table with money, the first word of a row is enough. Elsewhere
+    // "Total users" is an ordinary label.
+    if !first_cell || !has_money {
+        return false;
+    }
+    let first = words.next().unwrap_or_default().trim_end_matches(':');
+    matches!(first, "total" | "totals" | "subtotal" | "jumlah") || label.starts_with("grand total ")
+}
+
 /// The values of the `{enum}` sections of the document.
 pub(crate) fn document_enums(blocks: &[Block]) -> HashMap<String, Vec<String>> {
     let mut out = HashMap::new();
     let mut current: Option<String> = None;
     for block in blocks {
+        if block.is_broken_heading() {
+            current = None;
+            continue;
+        }
         match &block.kind {
             BlockKind::Heading(h) => {
                 current = (h.tag.as_deref() == Some("enum")).then(|| plain_text(&h.content));
@@ -692,6 +791,23 @@ pub(crate) fn document_enums(blocks: &[Block]) -> HashMap<String, Vec<String>> {
         }
     }
     out
+}
+
+/// An `{enum}` section may not take the name of a list of the profile.
+pub(crate) fn profile_enums(sections: &[Section], enums: &Enums, sink: &mut Sink) {
+    let Some(profile) = enums.profile else {
+        return;
+    };
+    for s in sections.iter().filter(|s| s.tag() == Some("enum")) {
+        let name = plain_text(&s.heading.content);
+        if profile.enums.contains_key(&name) {
+            sink.add(
+                1904,
+                pos(s.block.span.start.line, 1),
+                format!("The profile already has a list `{name}`. Use another name"),
+            );
+        }
+    }
 }
 
 /// Values of the front matter.
@@ -723,7 +839,7 @@ pub(crate) fn front(front: &mut Front, enums: &Enums, sink: &mut Sink) {
                 Some((name, argument)) => {
                     let list = argument.as_deref().and_then(|a| enums.get(a));
                     let value =
-                        TypeName::from_name(name).and_then(|ty| value::check(ty, &raw, list));
+                        TypeName::from_name(name).and_then(|ty| check_value(ty, &raw, list));
                     (value, Some(name.as_str()))
                 }
                 None => (None, None),
@@ -731,7 +847,15 @@ pub(crate) fn front(front: &mut Front, enums: &Enums, sink: &mut Sink) {
         };
         if let Some(kind) = known {
             if value.is_none() {
-                sink.add(1502, value_at, format!("`{raw}` is not a right `{kind}`"));
+                let hint = TypeName::from_name(kind).map(|ty| value::hint(ty, &raw, None));
+                sink.add(
+                    1502,
+                    value_at,
+                    format!(
+                        "`{raw}` is not a right `{kind}`. {}",
+                        hint.unwrap_or_default()
+                    ),
+                );
             }
         }
         field.value = value;

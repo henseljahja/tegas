@@ -1,13 +1,15 @@
 //! Models (section 13): records, enums, operations, services and the API.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use crate::ast::*;
-use crate::check::Enums;
+use crate::check::{check_value, EnumList, Enums};
 use crate::decimal::Decimal;
 use crate::diag::{pos, Pos, Sink};
 use crate::inline::split_type;
 use crate::json::Json;
+use crate::pattern::{self, Matcher};
 use crate::section::Section;
 use crate::value::{self, TypeName, Value};
 
@@ -111,30 +113,36 @@ fn limit_value(ty: TypeName, text: &str) -> Option<Value> {
 
 impl Limits {
     /// Whether one value is inside the limits. Item counts are not checked here.
-    /// A value that is too large for its `pattern` to be checked is outside.
+    /// A `pattern` that cannot be checked does not put a value outside.
     pub fn allows(&self, value: &Value) -> bool {
+        self.check(value, &mut Matcher::default()) != Some(false)
+    }
+
+    /// Like `allows`, with the patterns of one document. `None` if the value
+    /// is inside all other limits but its pattern was not checked.
+    pub(crate) fn check(&self, value: &Value, patterns: &mut Matcher) -> Option<bool> {
         let Some(ty) = self.ty else {
-            return true;
+            return Some(true);
         };
         if let Value::Text(text) = value {
             let n = text.chars().count();
             if ty == TypeName::Text {
-                return self.min_length.as_ref().is_none_or(|m| n >= size_of(m))
-                    && self.max_length.as_ref().is_none_or(|m| n <= size_of(m))
-                    && self
-                        .pattern
-                        .as_ref()
-                        .is_none_or(|p| crate::pattern::matches(p, text) == Some(true));
+                let fits = self.min_length.as_ref().is_none_or(|m| n >= size_of(m))
+                    && self.max_length.as_ref().is_none_or(|m| n <= size_of(m));
+                return match &self.pattern {
+                    Some(p) if fits => patterns.matches(p, text),
+                    _ => Some(fits),
+                };
             }
         }
         let Some((number, unit)) = amount(value) else {
-            return true;
+            return Some(true);
         };
         if ty == TypeName::Money
             && !self.currency.is_empty()
             && !self.currency.iter().any(|c| c == unit)
         {
-            return false;
+            return Some(false);
         }
         let inside = |limit: &Option<String>, low: bool| {
             let Some(limit) = limit.as_ref().and_then(|l| limit_value(ty, l)) else {
@@ -143,7 +151,7 @@ impl Limits {
             amount(&limit)
                 .is_none_or(|(n, u)| u == unit && if low { number >= n } else { number <= n })
         };
-        inside(&self.min, true) && inside(&self.max, false)
+        Some(inside(&self.min, true) && inside(&self.max, false))
     }
 
     fn is_empty(&self) -> bool {
@@ -209,7 +217,11 @@ impl Limits {
                             .split(' ')
                             .all(|c| value::currency_digits(c).is_some())
                 }
-                "pattern" => base == Some(Text) && value::is_regex(argument),
+                "pattern" => {
+                    base == Some(Text)
+                        && value::is_regex(argument)
+                        && pattern::size(argument) <= pattern::MAX_SIZE
+                }
                 _ => {
                     let applies = if word.ends_with("length") {
                         base == Some(Text)
@@ -413,14 +425,15 @@ impl Row<'_> {
 }
 
 /// The names that a type in a model can use.
-struct Names {
+struct Names<'a> {
     records: HashSet<String>,
-    enums: HashMap<String, Vec<String>>,
+    enums: HashMap<String, EnumList>,
+    patterns: RefCell<&'a mut Matcher>,
     /// The profile is not known, so a list may be in it.
     unknown_profile: bool,
 }
 
-impl Names {
+impl Names<'_> {
     /// `type [":" argument] [" list" / " map"]`
     fn type_cell(
         &self,
@@ -502,15 +515,27 @@ impl Names {
                 sink.add(1901, table, "Only an optional single value has a default");
             } else {
                 let list = ty.argument.as_ref().and_then(|a| self.enums.get(a));
-                let value = TypeName::from_name(&ty.name)
-                    .and_then(|t| value::check(t, text, list.map(Vec::as_slice)));
-                match value {
-                    None => sink.add(1502, row.at("default"), "The default does not fit the type"),
-                    Some(value) => {
-                        if !limits.allows(&value) {
+                let wanted = TypeName::from_name(&ty.name);
+                match wanted.and_then(|t| check_value(t, text, list)) {
+                    None => {
+                        let values = list.map(|l| l.values.as_slice());
+                        let hint = wanted.map(|t| value::hint(t, text, values));
+                        let detail = format!(
+                            "The default does not fit the type. {}",
+                            hint.unwrap_or_default()
+                        );
+                        sink.add(1502, row.at("default"), detail);
+                    }
+                    Some(value) => match limits.check(&value, &mut self.patterns.borrow_mut()) {
+                        Some(true) => {}
+                        Some(false) => {
                             sink.add(1903, row.at("default"), "The default is outside the limits");
                         }
-                    }
+                        None => self
+                            .patterns
+                            .borrow_mut()
+                            .over_limit(row.at("default"), sink),
+                    },
                 }
             }
         }
@@ -1201,7 +1226,12 @@ fn service(s: &Section, names: &Names, sink: &mut Sink) -> Service {
 }
 
 /// Reads all model sections.
-pub(crate) fn read(sections: &[Section], enums: &Enums, sink: &mut Sink) -> Model {
+pub(crate) fn read(
+    sections: &[Section],
+    enums: &Enums,
+    patterns: &mut Matcher,
+    sink: &mut Sink,
+) -> Model {
     let mut children = vec![Vec::new(); sections.len()];
     for (i, s) in sections.iter().enumerate() {
         if let Some(p) = s.parent {
@@ -1215,6 +1245,7 @@ pub(crate) fn read(sections: &[Section], enums: &Enums, sink: &mut Sink) -> Mode
             .map(|s| plain_text(&s.heading.content))
             .collect(),
         enums: enums.all(),
+        patterns: RefCell::new(patterns),
         unknown_profile: enums.unknown_profile,
     };
     let mut model = Model::default();

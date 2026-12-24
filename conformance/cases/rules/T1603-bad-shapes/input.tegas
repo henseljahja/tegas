@@ -1,0 +1,33 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| ID {id} | Amount {money} |
+|---------|----------------|
+| C-1     | IDR 1          |
+| Total   | IDR 999        |
+
+| Item  | Amount  |
+|-------|---------|
+| a     | IDR 1   |
+| Total | IDR 999 |
+
+| Item  | Price            |
+|-------|------------------|
+| a     | [IDR 1]{money}   |
+| Total | [IDR 999]{money} |
+
+| Item  | Size {size} |
+|-------|-------------|
+| a     | 1 GB        |
+| Total | 9 GB        |
+
+| Item             | Amount {money} |
+|------------------|----------------|
+| Total due        | IDR 1          |
+| Total :          | IDR 1          |
+| `Grand  Total`   | IDR 1          |
+| Subtotal for May | IDR 1          |
+| Jumlah dibayar   | IDR 1          |

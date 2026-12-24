@@ -314,7 +314,12 @@ fn unsupported_format(lines: &[Vec<char>]) -> Option<Pos> {
     }
     let end = lines.iter().skip(1).position(|l| is_marker(l))? + 1;
     for (n, line) in lines.iter().enumerate().take(end).skip(1) {
-        if let Some((key, value, column)) = crate::front::split_line(line) {
+        // A tab counts as a space (SPEC 2).
+        let line: Vec<char> = line
+            .iter()
+            .map(|&c| if c == '\t' { ' ' } else { c })
+            .collect();
+        if let Some((key, value, column)) = crate::front::split_line(&line) {
             if key == "format" {
                 return (value != "1").then(|| pos(n + 1, column));
             }

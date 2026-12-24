@@ -1,0 +1,72 @@
+---
+format: 1
+profile: uat@1.0
+title: Payment page UAT
+lang: en
+client: Client Example
+vendor: Vendor Example
+project: Web shop
+version: 1.2
+date: 2026-11-20
+period: 2026-11-16/2026-11-19
+---
+
+## Summary
+
+Five tests ran on the payment page. Four passed and one failed. The failed test has a fix planned before go-live, see [Defects](#defects).
+
+The client may go live after [BUG-01]{ref} is closed.
+
+## Scope
+
+In scope:
+
+- Card payment
+- Bank transfer
+- Refund by an admin
+
+Not in scope:
+
+- Payment in instalments
+- The mobile app
+
+## Environment
+
+| Part      | Value                                   |
+|-----------|-----------------------------------------|
+| Address   | https://uat.shop.client.example         |
+| Browser   | Current versions of two common browsers |
+| Test card | A test number from the payment provider |
+
+## Results
+
+| ID {id} | Scenario                        | Expected           | Actual             | Result {enum:result} | Evidence {evidence list optional} |
+|---------|---------------------------------|--------------------|--------------------|----------------------|-----------------------------------|
+| UAT-01  | Log in with a valid account     | Home page opens    | Home page opens    | ok                   |                                   |
+| UAT-02  | Pay [IDR 150000]{money} by card | Order is *Paid*    | Order is *Paid*    | pass                 | pay-card.png                      |
+| UAT-03  | Pay by bank transfer            | Order is *Waiting* | Order is *Waiting* | pass                 | pay-transfer.png                  |
+| UAT-04  | Refund a paid order             | Money goes back    | Money goes back    | pass                 | refund.png                        |
+| UAT-05  | Pay with an expired card        | A clear message    | `Error 500`        | fail                 | expired.log                       |
+
+![The order page after a card payment](pay-card.png)
+
+## Defects
+
+| ID {id} | Test {ref} | Description                                       | Severity {enum:severity} | Status {enum:defect-status} |
+|---------|------------|---------------------------------------------------|--------------------------|-----------------------------|
+| BUG-01  | UAT-05     | The page shows a server error for an expired card | high                     | open                        |
+
+## Signers
+
+| Name {text} | Organisation {text} | Role          | Email {email}       |
+|-------------|---------------------|---------------|---------------------|
+| Rina Contoh | Client Example      | Product owner | rina@client.example |
+| Budi Contoh | Vendor Example      | Project lead  | budi@vendor.example |
+
+## result {enum}
+
+| Value |
+|-------|
+| ok    |
+| fail  |
+| pass  |

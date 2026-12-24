@@ -59,6 +59,17 @@ pub enum BlockKind {
     Broken(String),
 }
 
+impl Block {
+    /// A heading with a syntax error. It ends the section before it, and what
+    /// follows belongs to no tagged section (SPEC 2). Only a heading gives a
+    /// broken block that starts with `#` and less than four spaces.
+    pub fn is_broken_heading(&self) -> bool {
+        matches!(&self.kind, BlockKind::Broken(text)
+            if text.trim_start_matches(' ').starts_with('#')
+                && text.len() - text.trim_start_matches(' ').len() < 4)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Heading {
     /// 2 to 6. A wrong level (T1303) can be 1.

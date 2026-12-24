@@ -1,0 +1,11 @@
+[
+  {"code": "T1603", "severity": "error", "line": 10, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 15, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 20, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 25, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 29, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 30, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 31, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 32, "column": 3, "fix": "meaning"},
+  {"code": "T1603", "severity": "error", "line": 33, "column": 3, "fix": "meaning"}
+]

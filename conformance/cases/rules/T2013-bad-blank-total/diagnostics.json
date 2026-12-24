@@ -1,0 +1,4 @@
+[
+  {"code": "T1605", "severity": "error", "line": 47, "column": 43, "fix": "meaning"},
+  {"code": "T2013", "severity": "error", "line": 47, "column": 43, "fix": "meaning"}
+]

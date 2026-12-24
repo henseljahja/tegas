@@ -1,0 +1,48 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data:A}
+
+### x {json}
+
+```json
+{ "c": 1.5 }
+```
+
+### y {json}
+
+```json
+{ "p": 0 }
+```
+
+### z {json}
+
+```json
+{ "c": 1e-1 }
+```
+
+### w {json}
+
+```json
+{ "n": 1e400 }
+```
+
+## A {record}
+
+| Field | Type     | Presence |
+|-------|----------|----------|
+| x     | record:S | optional |
+| y     | record:S | optional |
+| z     | record:S | optional |
+| w     | record:S | optional |
+
+## S {record}
+
+| Field | Type   | Presence | Limits           |
+|-------|--------|----------|------------------|
+| n     | number | optional | min 0.5; max 100 |
+| c     | count  | optional |                  |
+| p     | port   | optional |                  |
