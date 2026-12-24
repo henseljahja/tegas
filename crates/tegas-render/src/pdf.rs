@@ -2,14 +2,17 @@
 //! `template.typ`. The document reaches it as values in `sys.inputs`, so its
 //! text is never read as markup or code.
 
+use std::collections::BTreeSet;
+
 use sha2::{Digest, Sha256};
 use tegas_core::ast::RowKind;
 use tegas_core::Report;
 use tegas_theme::{PageSize, Theme, FONTS};
 use typst::diag::{FileError, FileResult, SourceDiagnostic};
 use typst::foundations::{Array, Bytes, Datetime, Dict, Duration, Smart, Str, Value};
+use typst::layout::{Frame, FrameItem, Point};
 use typst::syntax::{FileId, Source};
-use typst::text::{Font, FontBook};
+use typst::text::{Font, FontBook, TextItem};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
@@ -20,6 +23,19 @@ use crate::palette::Palette;
 use crate::{Attachments, RenderError, SignaturePage, Stamp};
 
 pub(crate) const TEMPLATE: &str = include_str!("template.typ");
+
+/// The font for characters the theme fonts do not have. Its licence is beside
+/// the file.
+pub(crate) const SYMBOLS: &[u8] = include_bytes!("../fonts/DejaVuSansMono.ttf");
+
+/// A line may break here. The source of a document cannot hold this character.
+const MARK: char = '\u{fdd0}';
+
+/// The most blocks, list items, table cells and line feeds in one
+/// PDF, and the most characters. Memory use grows with both.
+const MOST_PIECES: usize = 10_000;
+const MOST_CHARS: usize = 500_000;
+const MOST_PIXELS: u64 = 80_000_000;
 
 /// PDF/A-3b. An added signature page is not tagged, so no "a" level is claimed.
 const STANDARD: PdfStandard = PdfStandard::A_3b;
@@ -76,19 +92,22 @@ fn dict<const N: usize>(members: [(&str, Value); N]) -> Value {
     )
 }
 
-/// Lets a very long word break, so that it cannot run off the page.
+/// Lets a very long word break, so that it cannot run off the page. A break is
+/// wanted after a separator, else after 8 characters.
 fn breakable(words: &str, most: usize) -> String {
     let mut out = String::new();
     for piece in words.split_inclusive([' ', '\n']) {
-        if piece.trim_end().chars().count() <= most {
-            out.push_str(piece);
-            continue;
-        }
-        for (i, c) in piece.chars().enumerate() {
-            if i > 0 && i % 8 == 0 {
-                out.push('\u{200b}');
+        let long = piece.trim_end().chars().count() > most;
+        let mut run = 0;
+        let mut last = ' ';
+        for c in piece.chars().filter(|c| *c != MARK) {
+            if long && run > 0 && (run == 8 || ".@/_-=".contains(last)) {
+                out.push(MARK);
+                run = 0;
             }
             out.push(c);
+            run += 1;
+            last = c;
         }
     }
     out
@@ -102,7 +121,8 @@ fn inline(nodes: &[Node], most: usize) -> Value {
         Node::Code(t) => dict([("k", text("code")), ("t", text(breakable(t, most)))]),
         Node::Emph(c) => one("emph", c),
         Node::Strong(c) => one("strong", c),
-        Node::Keep(c) => one("keep", c),
+        // A short value, kept on one line.
+        Node::Keep(c) => dict([("k", text("keep")), ("c", inline(c, usize::MAX))]),
         Node::Mono(c) => one("mono", c),
         Node::Url(url, c) => dict([
             ("k", text("url")),
@@ -118,20 +138,126 @@ fn inline(nodes: &[Node], most: usize) -> Value {
     }))
 }
 
-fn visible_length(nodes: &[Node]) -> usize {
-    nodes
-        .iter()
-        .map(|node| match node {
-            Node::Text(t) | Node::Code(t) => t.chars().count(),
+/// How much there is to lay out.
+#[derive(Default)]
+struct Size {
+    pieces: usize,
+    chars: usize,
+}
+
+impl Size {
+    fn text(&mut self, text: &str) {
+        self.pieces = self.pieces.saturating_add(text.matches('\n').count());
+        self.chars = self.chars.saturating_add(text.chars().count());
+    }
+
+    fn inline(&mut self, nodes: &[Node]) {
+        for node in nodes {
+            match node {
+                Node::Text(t) | Node::Code(t) => self.text(t),
+                Node::Emph(c)
+                | Node::Strong(c)
+                | Node::Keep(c)
+                | Node::Mono(c)
+                | Node::Url(_, c)
+                | Node::Jump(_, c) => self.inline(c),
+                Node::Anchor(_) => {}
+            }
+        }
+    }
+
+    fn blocks(&mut self, blocks: &[Block]) {
+        for block in blocks {
+            self.pieces = self.pieces.saturating_add(1);
+            match block {
+                Block::Heading { content, .. } | Block::Paragraph(content) => self.inline(content),
+                Block::List { items, .. } => {
+                    for item in items {
+                        self.pieces = self.pieces.saturating_add(1);
+                        self.blocks(item);
+                    }
+                }
+                Block::Code { text, .. } => self.text(text),
+                Block::Image { alt, .. } => self.text(alt),
+                Block::Table { columns, rows } => {
+                    for column in columns {
+                        self.text(&column.name);
+                    }
+                    for cell in rows.iter().flat_map(|r| &r.cells) {
+                        self.pieces = self.pieces.saturating_add(1);
+                        self.inline(cell);
+                    }
+                }
+            }
+        }
+    }
+
+    fn check(&self) -> Result<(), RenderError> {
+        if self.pieces > MOST_PIECES {
+            return Err(RenderError::TooLarge(
+                "It has more than 10000 blocks, list items, table cells and lines. Split the document",
+            ));
+        }
+        if self.chars > MOST_CHARS {
+            return Err(RenderError::TooLarge(
+                "It has more than 500000 characters. Split the document",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Every picture is held decoded while the PDF is made.
+fn pictures<'a>(blocks: &'a [Block], out: &mut BTreeSet<&'a str>) {
+    for block in blocks {
+        match block {
+            Block::Image { path, .. } => {
+                out.insert(path);
+            }
+            Block::List { items, .. } => items.iter().for_each(|item| pictures(item, out)),
+            _ => {}
+        }
+    }
+}
+
+/// A row with this much text may be too tall to stay on one page.
+fn long<'a>(cells: impl Iterator<Item = &'a str>) -> bool {
+    let mut total = 0;
+    for cell in cells {
+        total += cell.chars().count();
+        if cell.contains('\n') || total >= 80 {
+            return true;
+        }
+    }
+    false
+}
+
+fn plain(nodes: &[Node], out: &mut String) {
+    for node in nodes {
+        match node {
+            Node::Text(t) | Node::Code(t) => out.push_str(t),
             Node::Emph(c)
             | Node::Strong(c)
             | Node::Keep(c)
             | Node::Mono(c)
             | Node::Url(_, c)
-            | Node::Jump(_, c) => visible_length(c),
-            Node::Anchor(_) => 0,
-        })
-        .sum()
+            | Node::Jump(_, c) => plain(c, out),
+            Node::Anchor(_) => {}
+        }
+    }
+}
+
+/// The title for the metadata, the first page and the footer.
+fn titles(title: &str) -> [(&'static str, Value); 3] {
+    let mut short: String = title.chars().take(300).collect();
+    if short.len() < title.len() {
+        short.push('…');
+    }
+    [
+        ("title", text(title)),
+        ("shown", text(breakable(title, 16))),
+        ("short", text(short)),
+    ]
 }
 
 fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderError> {
@@ -141,9 +267,9 @@ fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderEr
             Block::Heading { level, content } => dict([
                 ("k", text("heading")),
                 ("level", Value::Int(*level as i64 - 1)),
-                ("c", inline(content, 40)),
+                ("c", inline(content, 24)),
             ]),
-            Block::Paragraph(c) => dict([("k", text("par")), ("c", inline(c, 60))]),
+            Block::Paragraph(c) => dict([("k", text("par")), ("c", inline(c, 40))]),
             Block::List {
                 ordered,
                 tight,
@@ -173,6 +299,7 @@ fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderEr
                     ("u", text(format!("t{anchor}"))),
                     ("anchor", Value::Bool(*anchor > 0)),
                     ("alt", text(alt.clone())),
+                    ("caption", text(breakable(alt, 40))),
                     ("data", Value::Bytes(Bytes::new(bytes.to_vec()))),
                 ])
             }
@@ -181,11 +308,18 @@ fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderEr
                     .iter()
                     .map(|c| dict([("name", text(breakable(&c.name, 24)))]));
                 let lines = rows.iter().map(|row| {
-                    let total: usize = row.cells.iter().map(|c| visible_length(c)).sum();
+                    let cells: Vec<String> = row
+                        .cells
+                        .iter()
+                        .map(|c| {
+                            let mut all = String::new();
+                            plain(c, &mut all);
+                            all
+                        })
+                        .collect();
                     dict([
                         ("total", Value::Bool(row.kind != RowKind::Data)),
-                        // A short row stays on one page.
-                        ("whole", Value::Bool(total < 600)),
+                        ("long", Value::Bool(long(cells.iter().map(String::as_str)))),
                         ("cells", list(row.cells.iter().map(|c| inline(c, 32)))),
                     ])
                 });
@@ -264,6 +398,59 @@ fn messages(errors: &[SourceDiagnostic]) -> String {
         .map_or_else(|| "unknown error".into(), |e| e.message.to_string())
 }
 
+fn world(theme: &Theme, data: Value) -> Memory {
+    let fonts: Vec<Font> = FONTS
+        .iter()
+        .flat_map(|family| family.files)
+        .map(|file| file.bytes)
+        .chain([SYMBOLS])
+        .flat_map(|bytes| Font::iter(Bytes::new(bytes)))
+        .collect();
+    let mut inputs = Dict::new();
+    inputs.insert(Str::from("doc"), data);
+    Memory {
+        library: LazyHash::new(Library::builder().with_inputs(inputs).build()),
+        book: LazyHash::new(FontBook::from_fonts(&fonts)),
+        fonts,
+        main: Source::detached(preamble(theme) + TEMPLATE),
+    }
+}
+
+/// Every run of text with its place on the page.
+fn runs<'a>(frame: &'a Frame, at: Point, out: &mut Vec<(Point, &'a TextItem)>) {
+    for (position, item) in frame.items() {
+        let position = *position + at;
+        match item {
+            FrameItem::Group(group) => {
+                let shift = Point::new(group.transform.tx, group.transform.ty);
+                runs(&group.frame, position + shift, out);
+            }
+            FrameItem::Text(text) => out.push((position, text)),
+            _ => {}
+        }
+    }
+}
+
+/// The engine draws what does not fit outside the page, where no reader sees
+/// it. That is never a PDF.
+fn inside_the_pages(document: &PagedDocument) -> Result<(), RenderError> {
+    for page in document.pages() {
+        let (width, height) = (page.frame.width().to_pt(), page.frame.height().to_pt());
+        let mut all = Vec::new();
+        runs(&page.frame, Point::zero(), &mut all);
+        let outside = all.iter().any(|(at, run)| {
+            let (x, y) = (at.x.to_pt(), at.y.to_pt());
+            x < -0.5 || x + run.width().to_pt() > width + 0.5 || y < 0.0 || y > height
+        });
+        if outside {
+            return Err(RenderError::DoesNotFit(
+                "Some text would be outside the page. Shorten a very long title, cell or name",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn compile(
     theme: &Theme,
     data: Value,
@@ -281,23 +468,17 @@ fn compile(
     .filter(|_| (1..=9999).contains(&stamp.year))
     .ok_or(RenderError::BadInput("The date is not a real date"))?;
 
-    let fonts: Vec<Font> = FONTS
-        .iter()
-        .flat_map(|family| family.files)
-        .flat_map(|file| Font::iter(Bytes::new(file.bytes)))
-        .collect();
-    let mut inputs = Dict::new();
-    inputs.insert(Str::from("doc"), data);
-    let world = Memory {
-        library: LazyHash::new(Library::builder().with_inputs(inputs).build()),
-        book: LazyHash::new(FontBook::from_fonts(&fonts)),
-        fonts,
-        main: Source::detached(preamble(theme) + TEMPLATE),
-    };
+    let world = world(theme, data);
     let result = typst::compile::<PagedDocument>(&world)
         .output
-        .map_err(|e| RenderError::Engine(messages(&e)))
+        .map_err(|e| match messages(&e) {
+            why if why.contains("tegas-too-wide") => RenderError::DoesNotFit(
+                "A table has too many columns for a page. Split it into smaller tables",
+            ),
+            why => RenderError::Engine(why),
+        })
         .and_then(|document| {
+            inside_the_pages(&document)?;
             let options = PdfOptions {
                 ident: Smart::Custom(stamp.id.clone()),
                 creator: Smart::Custom(Some("Tegas".to_string())),
@@ -319,10 +500,32 @@ fn document_data(
     attachments: &Attachments,
 ) -> Result<Value, RenderError> {
     let model = model::build(report, theme)?;
-    let (lang, region) = language(model.lang.as_deref());
+    let mut size = Size::default();
+    size.text(&model.title);
+    for (key, value) in &model.meta {
+        size.text(key);
+        size.text(value);
+    }
+    size.blocks(&model.blocks);
+    size.check()?;
+    let mut shown = BTreeSet::new();
+    pictures(&model.blocks, &mut shown);
+    let mut pixels = 0u64;
+    for path in shown {
+        pixels = pixels.saturating_add(model::image(path, attachments)?.1.pixels);
+    }
+    if pixels > MOST_PIXELS {
+        return Err(RenderError::TooLarge(
+            "Its pictures have more than 80 million pixels together. Make them smaller",
+        ));
+    }
+    let (lang, region) = language(Some(&model.lang));
+    let [title, shown, short] = titles(&model.title);
     Ok(dict([
         ("kind", text("document")),
-        ("title", text(model.title.clone())),
+        title,
+        shown,
+        short,
         ("lang", text(lang)),
         ("region", region),
         ("font", text(theme.text_font.clone())),
@@ -370,11 +573,26 @@ pub fn append_signature_page(
             "Each row of the signature page needs one cell for each column",
         ));
     }
-    let (lang, region) = language(page.lang.as_deref());
-    let strings = |all: &[String]| list(all.iter().map(|s| text(breakable(s, 60))));
+    let mut size = Size::default();
+    let facts = page.facts.iter().flat_map(|(k, v)| [k, v]);
+    for part in std::iter::once(&page.title)
+        .chain(&page.intro)
+        .chain(&page.columns)
+        .chain(page.rows.iter().flatten())
+        .chain(facts)
+        .chain(&page.notes)
+    {
+        size.text(part);
+    }
+    size.check()?;
+    let (lang, region) = language(Some(page.lang.as_deref().unwrap_or(theme.default_locale())));
+    let strings = |all: &[String]| list(all.iter().map(|s| text(breakable(s, 40))));
+    let [title, shown, short] = titles(&page.title);
     let data = dict([
         ("kind", text("signature")),
-        ("title", text(page.title.clone())),
+        title,
+        shown,
+        short,
         ("lang", text(lang)),
         ("region", region),
         ("font", text(theme.text_font.clone())),
@@ -397,7 +615,7 @@ pub fn append_signature_page(
             list(page.rows.iter().map(|row| {
                 dict([
                     ("total", Value::Bool(false)),
-                    ("whole", Value::Bool(true)),
+                    ("long", Value::Bool(long(row.iter().map(String::as_str)))),
                     (
                         "cells",
                         list(row.iter().map(|c| list([text(breakable(c, 32))]))),
@@ -410,7 +628,7 @@ pub fn append_signature_page(
             list(
                 page.facts
                     .iter()
-                    .map(|(k, v)| list([text(k.clone()), text(breakable(v, 72))])),
+                    .map(|(k, v)| list([text(k.clone()), text(breakable(v, 40))])),
             ),
         ),
         ("notes", strings(&page.notes)),
@@ -505,24 +723,5 @@ fn append(base: &[u8], extra: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Typst's own accessibility checks: title, heading order, alt texts and
-    /// table headers.
-    #[test]
-    fn samples_pass_the_accessibility_checks() {
-        let theme = Theme::parse(
-            tegas_theme::DEFAULT_THEME,
-            tegas_theme::builtin_theme(tegas_theme::DEFAULT_THEME).unwrap(),
-        )
-        .unwrap();
-        for (name, report, attachments) in crate::cases::samples() {
-            let data = document_data(&report, &theme, &attachments).unwrap();
-            for standard in [PdfStandard::Ua_1, PdfStandard::A_3a] {
-                compile(&theme, data.clone(), &crate::cases::stamp(), standard)
-                    .unwrap_or_else(|e| panic!("{name}: {e}"));
-            }
-        }
-    }
-}
+#[path = "pdf_tests.rs"]
+mod tests;

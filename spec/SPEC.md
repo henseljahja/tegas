@@ -324,6 +324,7 @@ uchar   = any ASCII character from "!" to "~" except ( ) < > [ ] { } \ " | and t
 
 - The text holds plain text and inline code, on one line, and is not empty.
 - `#key` points at a section key (section 9).
+  It never points at an `id` or `term` value, also when one has the same text.
 - There is no link title. Write `(` and `)` in an address as `%28` and `%29`.
 - A bad address is T1404, at the `[`.
 - A bare address in text is only text.
@@ -1432,6 +1433,10 @@ A theme is a JSON file with the same strict rules as a profile, named `name@vers
 
 **Locale.** Take the `lang` of the document. Use the locale with the same tag, else the one with only its language part, else `default-locale`.
 
+An HTML or PDF export of a document without `lang` is tagged with `default-locale`, the language its values are written in.
+
+**Characters.** A character the two fonts of a theme do not have is taken from the built-in symbols font, DejaVu Sans Mono, in a PDF. It has common marks such as `✓` and `✗`, and the currency signs of the table below. A character no built-in font has, such as Chinese or Japanese writing, passes the check, but the PDF export stops with an error.
+
 **Numbers.** `group` is put between groups of three digits before the decimal mark. It is empty, or one of `.`, `,`, `'`, a space, U+00A0, U+2009 or U+202F. `decimal` is `.` or `,` and differs from `group`. This is used for `count`, `number`, `percent`, `money`, `quantity` and `size`. Never for `port`, `id`, `version`, code or data sections.
 
 **Money.** `{symbol}` is the entry in `symbols`, or else the currency code. `{amount}` is the number without its sign. `negative` puts the sign on the whole text. `money` holds `{symbol}` and `{amount}` once each, and nothing else but spaces, U+00A0 and U+202F. `negative` is `-{money}`, `({money})`, or `{money}` after a U+2212 minus sign. `money-decimals` is `when-needed` (only when not zero) or `always`. Decimals that are not zero are always shown. There is no rounding and no setting that hides them. A symbol is the currency code itself or one from this list, so no two currencies share a symbol and no amount can look like another currency:
@@ -1478,6 +1483,16 @@ The **size** of a pattern is the sum of the sizes of its atoms, plus one for eac
 The **pattern work** of one value is the size of the pattern times one more than the number of characters of the value. It is added up once for each different pair of pattern and value, first for the defaults in document order, then for the data in the order of section 12.4. At the value that takes the sum over the limit, a program reports T1903 and checks no pattern on a new pair from there on. Such a value is never reported as outside its limits because of the pattern.
 
 A list nested too deep breaks its block like a T13xx error. A program must accept everything within these limits and must never crash on anything outside them.
+
+**PDF export.** A PDF takes much more memory than a check, so it has lower limits. A program stops with an error, and makes no PDF, when:
+
+- the document has more than 10000 blocks, list items, table cells and line breaks in code, counted together,
+- it has more than 500000 characters of text,
+- its different pictures have more than 80 million pixels together,
+- a table is too wide, or
+- any text would be outside its page.
+
+A wide table gets smaller text, never below 6 pt, and then a landscape page of its own. A table is never cut: if it still does not fit, it is an error. The signature page has the same limits.
 
 ## 17. What format 1 cannot express
 

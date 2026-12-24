@@ -69,7 +69,8 @@ pub(crate) struct Line {
 
 pub(crate) struct Model {
     pub title: String,
-    pub lang: Option<String>,
+    /// The `lang` of the document, else the tag of the theme's default locale.
+    pub lang: String,
     /// The other front matter fields: key and printed value.
     pub meta: Vec<(String, String)>,
     pub blocks: Vec<Block>,
@@ -79,6 +80,8 @@ struct Build<'a> {
     locale: &'a Locale,
     /// Explicit heading ids, `id` and `term` values.
     names: HashMap<String, usize>,
+    /// The explicit heading ids. These are section keys, as `keys` are.
+    ids: HashMap<String, usize>,
     /// Section keys of headings without an id, when only one heading has it.
     keys: HashMap<String, usize>,
     /// The anchor of the first picture of each file.
@@ -132,6 +135,7 @@ impl<'a> Build<'a> {
                     if let Some(id) = &h.id {
                         let n = self.number();
                         self.names.insert(id.clone(), n);
+                        self.ids.insert(id.clone(), n);
                     } else if !h.key.is_empty() {
                         if seen_keys.insert(h.key.clone()) {
                             let n = self.number();
@@ -253,7 +257,8 @@ impl<'a> Build<'a> {
                     let body = self.inline(content, data)?;
                     let target = address
                         .strip_prefix('#')
-                        .and_then(|k| self.names.get(k).or_else(|| self.keys.get(k)));
+                        // A section only, never an `id` or `term` value.
+                        .and_then(|k| self.ids.get(k).or_else(|| self.keys.get(k)));
                     match target {
                         Some(&n) => out.push(Node::Jump(n, body)),
                         None if safe_url(address) => out.push(Node::Url(address.clone(), body)),
@@ -317,7 +322,7 @@ impl<'a> Build<'a> {
             BlockKind::Heading(h) => {
                 let mut content = self.inline(&h.content, data)?;
                 let anchor = match &h.id {
-                    Some(id) => self.names.get(id),
+                    Some(id) => self.ids.get(id),
                     None => self.keys.get(&h.key),
                 };
                 if let Some(&n) = anchor {
@@ -422,6 +427,7 @@ pub(crate) fn build(report: &Report, theme: &Theme) -> Result<Model, RenderError
     let mut build = Build {
         locale,
         names: HashMap::new(),
+        ids: HashMap::new(),
         keys: HashMap::new(),
         images: BTreeMap::new(),
         placed: HashSet::new(),
@@ -438,17 +444,23 @@ pub(crate) fn build(report: &Report, theme: &Theme) -> Result<Model, RenderError
             .front_value("title")
             .unwrap_or_default()
             .to_string(),
-        lang,
+        lang: lang.unwrap_or_else(|| theme.default_locale().to_string()),
         meta,
         blocks,
     })
+}
+
+/// What is known of an attached image.
+pub(crate) struct Picture {
+    pub mime: &'static str,
+    pub pixels: u64,
 }
 
 /// An attached image that both outputs can show.
 pub(crate) fn image<'a>(
     path: &str,
     attachments: &'a crate::Attachments,
-) -> Result<(&'a [u8], &'static str), RenderError> {
+) -> Result<(&'a [u8], Picture), RenderError> {
     const MAX_PIXELS: u64 = 40_000_000;
     let bytes = attachments
         .get(path)
@@ -479,7 +491,13 @@ pub(crate) fn image<'a>(
         return Err(bad("Use a PNG, JPEG or GIF file"));
     };
     match size {
-        Some((w, h)) if w > 0 && h > 0 && w.saturating_mul(h) <= MAX_PIXELS => Ok((bytes, mime)),
+        Some((w, h)) if w > 0 && h > 0 && w.saturating_mul(h) <= MAX_PIXELS => Ok((
+            bytes,
+            Picture {
+                mime,
+                pixels: w * h,
+            },
+        )),
         Some(_) => Err(bad("Use a picture of at most 40 million pixels")),
         None => Err(bad("The file is damaged")),
     }

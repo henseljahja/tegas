@@ -2,6 +2,11 @@
 // document is in `d` and is only ever placed as a value: there is no `eval` here.
 #let d = sys.inputs.doc
 
+// A line may break at this mark. It becomes an empty box, so that no character
+// is added to the text of the PDF.
+#let mark = "\u{fdd0}"
+#show mark: box()
+
 #set document(title: d.title)
 #set text(
   font: (d.font, d.mono),
@@ -11,6 +16,8 @@
   region: d.region,
   hyphenate: false,
   ligatures: false,
+  // No contextual forms: a font may show `2x4` with a multiplication sign.
+  features: (calt: 0),
   top-edge: 0.8em,
   bottom-edge: -0.2em,
 )
@@ -23,7 +30,19 @@
     grid(
       columns: (1fr, auto),
       column-gutter: 1em,
-      d.title,
+      // One line. A long title is cut here; page 1 shows all of it.
+      layout(room => {
+        let fits(t) = measure(t).width <= room.width
+        if fits(d.short) { d.short } else {
+          let all = d.short.clusters()
+          let (low, high) = (0, all.len())
+          while low < high {
+            let middle = calc.quo(low + high + 1, 2)
+            if fits(all.slice(0, middle).join() + "…") { low = middle } else { high = middle - 1 }
+          }
+          all.slice(0, low).join() + "…"
+        }
+      }),
       // The signature page is added to another file, so it has no number.
       if d.kind == "document" { counter(page).display("1 / 1", both: true) },
     )
@@ -67,29 +86,95 @@
   ..rows.map(((k, v)) => (text(fill: th.muted, k), v)).flatten(),
 )
 
-#let data-table(n) = {
-  let count = n.head.len()
-  // Many columns get smaller text, never below 6 pt.
-  let size = if count > 7 { calc.max(6pt, th.table * 7 / count) } else { th.table }
+// The pieces of a cell that no line can break.
+#let units(n) = {
+  let split(t) = t.split(regex("[ \n\u{fdd0}]"))
+  if type(n) == str { split(n).map(w => [#w]) }
+  else if type(n) == array { n.map(units).sum(default: ()) }
+  else if n.k == "code" { split(n.t).map(w => raw(w)) }
+  else if n.k == "keep" { (inline(n),) }
+  else if n.k == "emph" { units(n.c).map(w => emph(w)) }
+  else if n.k == "strong" { units(n.c).map(w => strong(w)) }
+  else if n.k == "mono" { units(n.c).map(w => text(font: d.mono, size: 0.92em, w)) }
+  else if n.k == "anchor" { () }
+  else { units(n.c) }
+}
+
+#let in-table(size, body) = {
   set text(size: size)
   set par(leading: 0.35em)
   show raw: set text(size: size)
-  table(
-    columns: count,
-    inset: (x: 5pt, y: 4.5pt),
+  body
+}
+
+// Columns get at least the width of their longest piece. A table that is too
+// wide gets smaller text, never below 6 pt, then a landscape page. If it still
+// does not fit, there is no PDF.
+#let data-table(n) = context {
+  let base = th.table
+  let width(body) = measure(in-table(base, body)).width
+  let cells = n.rows.map(row => row.cells.map(cell => {
+    let body = inline(cell)
+    if row.total { strong(body) } else { body }
+  }))
+  let narrow = n.head.map(h => calc.max(0pt, ..units(h.name).map(u => width(strong(u)))))
+  let wide = n.head.map(h => width(strong(h.name)))
+  for (row, shown) in n.rows.zip(cells) {
+    for (i, cell) in row.cells.enumerate() {
+      let pieces = units(cell).map(u => width(if row.total { strong(u) } else { u }))
+      narrow.at(i) = calc.max(narrow.at(i), ..pieces)
+      wide.at(i) = calc.max(wide.at(i), width(shown.at(i)))
+    }
+  }
+
+  let sides = th.margin.left + th.margin.right
+  let tries = ()
+  for flipped in (false, true) {
+    let room = if flipped { calc.max(page.width, page.height) - sides } else { page.width - sides }
+    for (size, inset) in ((base, 5pt), (calc.min(base, 7.5pt), 3pt), (6pt, 2.5pt)) {
+      tries.push((flipped: flipped, room: room, size: size, inset: inset))
+    }
+  }
+  let count = n.head.len()
+  let scaled(all, t) = all.map(w => w * (t.size / base) + 2 * t.inset + 0.2pt)
+  let choice = tries.find(t => scaled(narrow, t).sum() <= t.room)
+  if choice == none { panic("tegas-too-wide") }
+  let low = scaled(narrow, choice)
+  let high = scaled(wide, choice).zip(low).map(((h, l)) => calc.max(h, l))
+  // Narrow columns get all they want. The wide ones share the rest evenly.
+  let capped(level) = low.zip(high).map(((l, h)) => calc.max(l, calc.min(h, level)))
+  let widths = if high.sum() <= choice.room { high } else {
+    let (least, most) = (0pt, choice.room)
+    for _ in range(24) {
+      let middle = (least + most) / 2
+      if capped(middle).sum() <= choice.room { least = middle } else { most = middle }
+    }
+    capped(least)
+  }
+
+  // A row stays on one page only if it is surely shorter than a page.
+  let sheet = if choice.flipped { calc.min(page.width, page.height) } else { page.height }
+  let tallest = (sheet - th.margin.top - th.margin.bottom) * 0.4
+  let whole = n.rows.zip(cells).map(((row, shown)) => not row.long or shown.enumerate().all(((i, body)) => {
+    measure(block(width: widths.at(i) - 2 * choice.inset, in-table(choice.size, body))).height < tallest
+  }))
+
+  let result = in-table(choice.size, table(
+    columns: widths,
+    inset: (x: choice.inset, y: 4.5pt),
     align: (x, y) => top + if n.right.at(x) { right } else { left },
     stroke: (x, y) => (bottom: 0.5pt + th.line),
     fill: (x, y) => if y == 0 or n.rows.at(y - 1).total { th.fill },
     table.header(repeat: true, ..n.head.map(h => strong(h.name))),
-    ..n.rows.map(row => row.cells.map(cell => {
-      let body = inline(cell)
+    ..n.rows.enumerate().map(((r, row)) => cells.at(r).map(body => {
       if row.total {
-        table.cell(breakable: not row.whole, stroke: (top: 1pt + th.accent, bottom: 1pt + th.accent), strong(body))
+        table.cell(breakable: not whole.at(r), stroke: (top: 1pt + th.accent, bottom: 1pt + th.accent), body)
       } else {
-        table.cell(breakable: not row.whole, body)
+        table.cell(breakable: not whole.at(r), body)
       }
     })).flatten(),
-  )
+  ))
+  if choice.flipped { page(flipped: true, result) } else { result }
 }
 
 #let picture(n) = {
@@ -102,7 +187,7 @@
   block(breakable: false, {
     if n.anchor [#metadata(none)#label(n.u)]
     block(below: 0.4em, shown)
-    text(size: th.table, fill: th.muted, n.alt)
+    text(size: th.table, fill: th.muted, n.caption)
   })
 }
 
@@ -126,7 +211,7 @@
   else if n.k == "table" { data-table(n) }
 }
 
-#title(d.title)
+#title(d.shown)
 #if d.kind == "document" {
   if d.meta.len() > 0 {
     set text(size: th.table)

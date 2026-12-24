@@ -718,6 +718,11 @@ impl Theme {
         })
     }
 
+    /// The tag of the locale used for a document without a `lang`.
+    pub fn default_locale(&self) -> &str {
+        &self.default_locale
+    }
+
     /// The locale for a document's `lang`: the same tag, else its language
     /// part, else the default locale.
     pub fn locale(&self, lang: Option<&str>) -> &Locale {

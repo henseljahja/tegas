@@ -121,7 +121,8 @@ fn blocks(
                 out.push_str("</code></pre>\n");
             }
             Block::Image { anchor, alt, path } => {
-                let (bytes, mime) = model::image(path, attachments)?;
+                let (bytes, picture) = model::image(path, attachments)?;
+                let mime = picture.mime;
                 out.push_str("<figure");
                 if *anchor > 0 {
                     let _ = write!(out, " id=\"t{anchor}\"");
@@ -201,7 +202,7 @@ fn style(theme: &Theme, out: &mut String) {
     let _ = write!(
         out,
         "@page{{size:{page};margin:{} {} {} {}}}
-body{{margin:0;background:{bg};color:{fg};font-family:\"{text_font}\",sans-serif;font-size:{size};line-height:{lh}}}
+body{{margin:0;background:{bg};color:{fg};font-family:\"{text_font}\",sans-serif;font-size:{size};line-height:{lh};font-variant-ligatures:none}}
 main{{max-width:52rem;margin:0 auto;padding:2rem 1.25rem}}
 h1{{font-size:{title};line-height:1.2;margin:0 0 .6em}}
 h2{{font-size:{h2}}}h3{{font-size:{h3}}}h4{{font-size:{h4}}}h5{{font-size:{h5}}}h6{{font-size:{h6};color:{muted}}}
@@ -262,14 +263,13 @@ pub fn render_html(
 ) -> Result<String, RenderError> {
     let model = model::build(report, theme)?;
     let mut out = String::new();
-    let lang = model.lang.as_deref().unwrap_or("en");
     let _ = write!(
         out,
         "<!doctype html>\n<html lang=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
          <title>{}</title>\n<style>\n",
-        escaped(lang),
+        escaped(&model.lang),
         escaped(&model.title)
     );
     style(theme, &mut out);

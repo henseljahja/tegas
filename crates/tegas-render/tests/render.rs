@@ -137,9 +137,31 @@ fn every_sample_shows_all_its_text() {
             words: Vec::new(),
         };
         expected.text(document.front_value("title").unwrap());
+        for field in &document.front {
+            if !matches!(field.key.as_str(), "format" | "title" | "lang" | "theme") {
+                let ty = report
+                    .profile
+                    .as_ref()
+                    .and_then(|p| p.fields.get(&field.key))
+                    .and_then(|(ty, _)| TypeName::from_name(ty));
+                expected.text(&field.key);
+                match ty {
+                    Some(ty) => expected.text(&expected.locale.display(ty, &field.raw).unwrap()),
+                    None => expected.text(&field.raw),
+                }
+            }
+        }
         expected.blocks(&document.blocks, false);
-        for word in &expected.words {
-            assert!(text.contains(&packed(word)), "{name}: `{word}` is missing");
+        // Each word is there at least as often as the document has it, also
+        // counting the places inside longer words.
+        let words: Vec<String> = expected.words.iter().map(|w| packed(w)).collect();
+        for word in words.iter().collect::<std::collections::BTreeSet<_>>() {
+            let wanted: usize = words.iter().map(|w| w.matches(word.as_str()).count()).sum();
+            let found = text.matches(word.as_str()).count();
+            assert!(
+                found >= wanted,
+                "{name}: `{word}` is there {found} times, not {wanted}"
+            );
         }
         let html = render_html(&report, &theme, &files).unwrap();
         assert!(!html.contains("<script"), "{name}");

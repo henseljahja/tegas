@@ -73,6 +73,10 @@ pub enum RenderError {
     Value(tegas_theme::DisplayError),
     /// The date or the signature page is wrong.
     BadInput(&'static str),
+    /// The document is too big to export as PDF.
+    TooLarge(&'static str),
+    /// Something does not fit on the page, so it would be cut off.
+    DoesNotFit(&'static str),
     /// The PDF engine refused.
     Engine(String),
     /// The PDF to add a page to cannot be read.
@@ -94,6 +98,8 @@ impl fmt::Display for RenderError {
             BadImage { name, why } => write!(f, "The image `{name}` cannot be used. {why}"),
             Value(error) => error.fmt(f),
             BadInput(why) => f.write_str(why),
+            TooLarge(why) => write!(f, "The document is too big for PDF export. {why}"),
+            DoesNotFit(why) => write!(f, "The PDF cannot be made without losing content. {why}"),
             Engine(why) => write!(f, "The PDF cannot be made: {why}"),
             Pdf(why) => write!(f, "The PDF cannot be read: {why}"),
         }
@@ -102,16 +108,28 @@ impl fmt::Display for RenderError {
 
 impl std::error::Error for RenderError {}
 
+/// Raise this with every change that can give other PDF bytes for the same
+/// input: the template, the code that feeds it, value display, the fonts or the
+/// engine. The test `golden_pdf_layout` fails until it is raised.
+const LAYOUT: u32 = 2;
+
 /// Names what made a PDF. Another value may give other bytes for the same
-/// input. The last part changes when the page layout changes.
+/// input. It holds the layout number and a hash of the template and the fonts.
 pub fn engine_version() -> String {
-    let layout: String = Sha256::digest(pdf::TEMPLATE)
+    let mut hash = Sha256::new();
+    hash.update(pdf::TEMPLATE);
+    for file in tegas_theme::FONTS.iter().flat_map(|family| family.files) {
+        hash.update(file.bytes);
+    }
+    hash.update(pdf::SYMBOLS);
+    let hash: String = hash
+        .finalize()
         .iter()
         .take(4)
         .map(|b| format!("{b:02x}"))
         .collect();
     format!(
-        "tegas-render {}; typst 0.15.1; lopdf 0.48.0; layout {layout}",
+        "tegas-render {}; typst 0.15.1; lopdf 0.48.0; layout {LAYOUT} {hash}",
         env!("CARGO_PKG_VERSION")
     )
 }
