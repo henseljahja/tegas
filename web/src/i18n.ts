@@ -63,6 +63,7 @@ export const en = {
 
   document: "Document",
   page: "Page {page} of {pages}",
+  pagesLoading: "Loading the pages…",
   pdfFailed: "The pages could not be shown: {why}",
   attachments: "Attachments",
   noAttachments: "This file has no attachments.",
@@ -277,6 +278,7 @@ export const id: Record<Key, string> = {
 
   document: "Dokumen",
   page: "Halaman {page} dari {pages}",
+  pagesLoading: "Memuat halaman…",
   pdfFailed: "Halaman tidak bisa ditampilkan: {why}",
   attachments: "Lampiran",
   noAttachments: "Berkas ini tidak punya lampiran.",

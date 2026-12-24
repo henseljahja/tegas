@@ -662,26 +662,12 @@ function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] 
   const pages = h("div", { class: "pages" });
   const signedCount = opened.signers.filter((p) => p.state === "signed").length;
   const missing = opened.signers.filter((p) => p.state === "missing").map((p) => p.name);
-  queueMicrotask(() => void showPdf(pages, tegas.sealed_file(file.bytes, "document.pdf"), opened.lang ?? ""));
-  return [
-    h(
-      "div",
-      { class: "row spread" },
-      h("h1", opened.lang ? { lang: opened.lang } : {}, opened.title),
-      button(t("close"), "quiet", () => go({ kind: "home" })),
-    ),
-    h("p", { class: "hint" }, `${file.name} · ${t("versionLine", { version: opened.version })}`),
-    h(
-      "div",
-      { class: "card" },
-      h("h2", {}, t("people")),
-      h("p", {}, h("strong", {}, t("countSigned", { signed: signedCount, required: opened.signers.length }))),
-      missing.length ? h("p", {}, t("waitingFor", { names: missing.join(", ") })) : null,
-      peopleTable(opened.author, opened.signers),
-      h("p", { class: "hint" }, t("claims")),
-      opened.broken ? alertBox("bad", h("p", {}, t("broken", { count: opened.broken }))) : null,
-    ),
-    h("div", { class: "card" }, h("h2", {}, t("document")), ...textView(file), pages),
+  // What stands below the pages is shown when the pages have their place, so
+  // that no button moves away from a tap.
+  const below = h("div", { class: "stack", hidden: true });
+  const show = () => showPdf(pages, tegas.sealed_file(file.bytes, "document.pdf"), opened.lang ?? "", () => (below.hidden = false));
+  queueMicrotask(() => void show());
+  below.append(
     h(
       "div",
       { class: "card" },
@@ -705,6 +691,27 @@ function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] 
     ),
     signCard(file, opened),
     checkCard(file, opened),
+  );
+  return [
+    h(
+      "div",
+      { class: "row spread" },
+      h("h1", opened.lang ? { lang: opened.lang } : {}, opened.title),
+      button(t("close"), "quiet", () => go({ kind: "home" })),
+    ),
+    h("p", { class: "hint" }, `${file.name} · ${t("versionLine", { version: opened.version })}`),
+    h(
+      "div",
+      { class: "card" },
+      h("h2", {}, t("people")),
+      h("p", {}, h("strong", {}, t("countSigned", { signed: signedCount, required: opened.signers.length }))),
+      missing.length ? h("p", {}, t("waitingFor", { names: missing.join(", ") })) : null,
+      peopleTable(opened.author, opened.signers),
+      h("p", { class: "hint" }, t("claims")),
+      opened.broken ? alertBox("bad", h("p", {}, t("broken", { count: opened.broken }))) : null,
+    ),
+    h("div", { class: "card" }, h("h2", {}, t("document")), ...textView(file), pages),
+    below,
   ];
 }
 

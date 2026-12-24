@@ -89,6 +89,32 @@ test("a choice changed during the check is never signed as the old one", async (
   await context.close();
 });
 
+test("pages that load late never move a button under a tap", async ({ browser }, info) => {
+  const sealed = await sealedByCommand();
+  const { page, context } = await visitor(browser, info, provider, failures);
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await context.route("**/pdf.worker*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await open(page, sealed);
+  await expect(page.getByRole("heading", { name: "Document", exact: true })).toBeVisible();
+  const start = page.getByRole("button", { name: "Check the file and continue" });
+  // Nothing below the pages can be touched before their place is known.
+  await expect(page.getByText("Loading the pages")).toBeVisible();
+  await expect(start).toBeHidden();
+  release();
+  const place = () => start.evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  await expect(start).toBeVisible();
+  const first = await place();
+  await expect(page.locator(".pages[aria-busy=false] canvas")).toHaveCount(2);
+  expect(await place()).toBe(first);
+  await context.close();
+  expect(failures).toEqual([]);
+});
+
 test("a forged signature does not stop the person it names", async ({ browser }, info) => {
   const { source, files } = writeDocument(folder);
   // The forger's provider claims the same address with another key.
