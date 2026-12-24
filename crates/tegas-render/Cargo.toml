@@ -8,3 +8,18 @@ license.workspace = true
 
 [dependencies]
 tegas-core = { path = "../tegas-core" }
+tegas-theme = { path = "../tegas-theme" }
+sha2.workspace = true
+# Exact versions: another version may give other PDF bytes (docs/decisions/0001).
+typst = "=0.15.1"
+typst-layout = "=0.15.1"
+typst-pdf = "=0.15.1"
+comemo = "=0.5.1"
+lopdf = { version = "=0.48.0", default-features = false }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+lopdf = { version = "=0.48.0", default-features = false, features = ["wasm_js"] }
+
+[[example]]
+name = "wasm_bytes"
+crate-type = ["cdylib"]

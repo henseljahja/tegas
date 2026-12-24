@@ -1,0 +1,30 @@
+---
+format: 1
+profile: blank@1.0
+title: Golden <page> & "friends"
+lang: id
+---
+
+## Biaya {#biaya}
+
+Bayar [IDR 1500000]{money} pada [2026-12-24]{date}, *bukan* **besok**. Lihat
+[biaya](#biaya), [situs](https://site.example/?a=1&b=2) dan `a < b`.
+
+Butir [REQ-1]{id} dipakai oleh [REQ-1]{ref}.
+
+1. Satu
+2. Dua
+
+   Masih dua.
+
+![Layar "utama"](shot.png)
+
+```html
+<script>alert(1)</script>
+```
+
+| Barang {text}   | Jumlah {money sum} | Bukti {evidence optional} |
+|-----------------|--------------------|---------------------------|
+| Pasang          | IDR 1000000        | shot.png                  |
+| Uji             | IDR 500000.50      |                           |
+| [Jumlah]{total} | IDR 1500000.50     |                           |

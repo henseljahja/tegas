@@ -1,7 +1,7 @@
 # 0001: PDF engine
 
 Date: 2026-12-24
-Status: recommended, based on the test in `spikes/pdf`
+Status: in use in `crates/tegas-render`, based on a throwaway test (`spikes/pdf`, commit bb0b73b)
 
 ## Decision
 
@@ -167,7 +167,9 @@ Other engines were not measured. If 6 MB is too much for phones, the design's fa
 
 ## Run it again
 
+The test program is gone from the tree. Its lesson is kept by the tests of `crates/tegas-render`, which compare native and `wasm32-unknown-unknown` bytes:
+
 ```sh
-cd spikes/pdf
-./run.sh /some/empty/folder
+cargo build -p tegas-render --release --example wasm_bytes --target wasm32-unknown-unknown
+cargo test -p tegas-render --release --test wasm -- --ignored
 ```
