@@ -187,6 +187,8 @@ def commit(root, path):
         try:
             git(root, "-c", f"user.name={BOT}", "-c", f"user.email={BOT_MAIL}",
                 "pull", "--rebase", "origin", "main")
+            if at(root, "HEAD^") != old or at(root, "HEAD") != new:
+                raise Wrong(f"{LIST} changed on main during this run, so nothing was pushed")
             git(root, "push", "origin", "HEAD:main")
             return
         except subprocess.CalledProcessError as why:

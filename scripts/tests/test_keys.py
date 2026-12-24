@@ -134,6 +134,29 @@ class Repository(unittest.TestCase):
         self.assertEqual(self.git("--git-dir", remote.name, "show", f"main:{keys.LIST}").encode() + b"\n",
                          collected.read_bytes())
 
+    def test_a_key_planted_on_main_during_the_run(self):
+        many = [key(kid) for kid in ("a", "b", "c", "d")]
+        checked_out = self.commit("A Person", *many)
+        remote = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(remote.cleanup)
+        self.git("init", "-q", "--bare", "-b", "main", remote.name)
+        self.git("config", "core.autocrlf", "false")
+        self.git("remote", "add", "origin", remote.name)
+        planted = self.commit("A Person", *many, key("x"))
+        self.git("push", "-q", "origin", "main")
+        self.git("reset", "-q", "--hard", checked_out)
+        now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        collected = self.root.parent / f"{self.root.name}.collected"
+        self.addCleanup(collected.unlink, missing_ok=True)
+        collected.write_bytes(text(key("a", last_seen=now), *many[1:]))
+
+        def served(*_, **__):
+            return io.BytesIO(json.dumps(Google.served).encode())
+
+        with mock.patch("urllib.request.urlopen", served), self.assertRaisesRegex(keys.Wrong, "during this run"):
+            keys.commit(self.root, collected)
+        self.assertEqual(self.git("--git-dir", remote.name, "rev-parse", "main"), planted)
+
     def test_a_gone_key_that_the_job_never_saw(self):
         self.commit(keys.BOT, key("a"))
         self.commit("A Person", key("a"), key("x"))
