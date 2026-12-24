@@ -107,6 +107,11 @@ test("five people sign separate copies, merge, finalize and verify", async ({ br
   const final = join(folder, "final.pdf");
   await expect(page.getByRole("button", { name: "Save the final PDF" })).toBeVisible({ timeout: 120_000 });
   await download(page, "Save the final PDF", final);
+  // A changed attach box drops the PDF that no longer fits it.
+  const attach = page.getByLabel(/^Attach the sealed file to the PDF/);
+  await attach.check();
+  await expect(page.getByRole("button", { name: "Save the final PDF" })).toHaveCount(0);
+  await attach.uncheck();
   await page.getByLabel("Final PDF to check too (optional)").setInputFiles(final);
   await page.getByRole("button", { name: "Check signatures" }).click();
   await expect(page.locator("dt:text-is('Final PDF') + dd")).toHaveText("Matches", { timeout: 120_000 });

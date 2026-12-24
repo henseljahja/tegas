@@ -11,7 +11,7 @@ export default defineConfig({
   workers: 2,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:4173", ignoreHTTPSErrors: true, locale: "en-US" },
-  webServer: { command: "npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
+  webServer: { command: "npm run build && npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "chromium-phone", use: { ...devices["Pixel 7"], ...phone } },

@@ -5,6 +5,7 @@ import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "./tokens.css";
 import "./app.css";
+import { codeId, codeOf } from "./codes.ts";
 import { translate, type Key, type Lang } from "./i18n.ts";
 
 function stored(name: string): string | null {
@@ -85,9 +86,11 @@ export function fileInput(
 /** A message that is already in the language of the page. `field` is the control
  * that it is about. */
 export class Say extends Error {
+  content: Node | string;
   field: HTMLElement | undefined;
-  constructor(message: string, field?: HTMLElement) {
-    super(message);
+  constructor(content: Node | string, field?: HTMLElement) {
+    super();
+    this.content = content;
     this.field = field;
   }
 }
@@ -97,10 +100,18 @@ export function english(text: string): HTMLSpanElement {
   return h("span", { lang: "en" }, text);
 }
 
+/** An engine message. In Indonesian a message with a known code is translated,
+ * and the English one, which names the details, follows. */
+export function engineText(message: string, code = codeOf(message)): HTMLSpanElement {
+  const known = lang === "id" && code !== undefined ? codeId[code] : undefined;
+  if (known === undefined) return english(message);
+  return h("span", {}, `${code} ${known}`, h("small", { class: "detail" }, `${t("detail")}: `, english(message)));
+}
+
 /** A text of the page with an engine message in its `{why}` place. */
 export function tWhy(key: Key, message: string, values: Record<string, string> = {}): HTMLSpanElement {
   const [before, after] = t(key, { ...values, why: "\u0000" }).split("\u0000");
-  return h("span", {}, before, english(message), after);
+  return h("span", {}, before, engineText(message), after);
 }
 
 /** Ties an error to its field, until the field changes. */
@@ -151,7 +162,7 @@ export function outputArea(source?: HTMLButtonElement) {
     body.replaceChildren();
   };
   const fail = (error: unknown) => {
-    const message = error instanceof Say ? error.message : english(why(error));
+    const message = error instanceof Say ? error.content : engineText(why(error));
     const box = alertBox("bad", h("p", {}, `${t("failed")}: `, message));
     show(box);
     if (error instanceof Say && error.field) invalid(error.field, box);

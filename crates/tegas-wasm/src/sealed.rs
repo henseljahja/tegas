@@ -272,12 +272,14 @@ pub fn verify(
     keys: &str,
     now: f64,
     final_pdf: Option<Vec<u8>>,
+    expect_author: Option<String>,
 ) -> Result<String, String> {
     let lists = Lists::read(trusted, keys)?;
     let report = tegas_seal::verify(
         sealed,
         &VerifyOptions {
             final_pdf: final_pdf.as_deref(),
+            expect_author: expect_author.as_deref(),
             ..lists.options(now)
         },
     );
@@ -593,12 +595,7 @@ mod tests {
 
         const ISSUER: &str = "https://login.client.example/realms/staff";
         let provider = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
-        let point = provider.verifying_key().to_sec1_point(false);
-        let jwks = format!(
-            r#"{{"keys":[{{"kty":"EC","crv":"P-256","kid":"held","x":"{}","y":"{}"}}]}}"#,
-            b64(&point.as_bytes()[1..33]),
-            b64(&point.as_bytes()[33..]),
-        );
+        let jwks = jwks(&provider);
         let trusted =
             trust_register("", "oidc", ISSUER, None, "app", "client.example", "sub").unwrap();
         let keys = keys_observe("", ISSUER, jwks.as_bytes(), NOW).unwrap();
@@ -625,19 +622,7 @@ mod tests {
         assert_eq!(get("decision"), Some("reject"));
         assert_eq!(get("reason"), Some("The total is wrong"));
 
-        let nonce = login.address.split("nonce=").nth(1).unwrap();
-        let nonce = nonce.split('&').next().unwrap();
-        let claims = format!(
-            r#"{{"iss":"{ISSUER}","aud":"app","nonce":"{nonce}","sub":"b1","email":"budi@client.example","email_verified":true,"iat":{NOW},"exp":{}}}"#,
-            NOW + 600.0
-        );
-        let body = format!(
-            "{}.{}",
-            b64(br#"{"alg":"ES256","kid":"held"}"#),
-            b64(claims.as_bytes())
-        );
-        let proof: p256::ecdsa::Signature = provider.sign(body.as_bytes());
-        let token = format!("{body}.{}", b64(&proof.to_bytes()));
+        let token = token(&provider, ISSUER, &login.address);
         let signature = held
             .sign(&signing_bytes(&login.pending).unwrap())
             .to_bytes();
@@ -652,7 +637,7 @@ mod tests {
         )
         .unwrap();
 
-        let report = verify(&signed, &trusted, &keys, NOW, None).unwrap();
+        let report = verify(&signed, &trusted, &keys, NOW, None, None).unwrap();
         assert!(
             report.contains(r#""rejected":["budi@client.example"]"#),
             "{report}"
@@ -661,6 +646,94 @@ mod tests {
             report.contains(r#""reason":"The total is wrong""#),
             "{report}"
         );
+    }
+
+    #[test]
+    fn verify_fails_for_another_author_than_the_expected_one() {
+        let sealed: &[u8] = file!("cases/complete/sealed.tegasx");
+        let run = |expected: Option<&str>| {
+            verify(sealed, TRUSTED, KEYS, NOW, None, expected.map(String::from)).unwrap()
+        };
+        assert!(!run(None).contains("S3011"));
+        let other = run(Some("eve@other.example"));
+        assert!(other.contains(r#""code":"S3011""#), "{other}");
+        assert!(other.contains(r#""exit-code":1"#), "{other}");
+    }
+
+    /// A signature that the held key did not make adds nothing.
+    #[test]
+    fn a_signature_of_another_key_is_refused() {
+        use ed25519_dalek::Signer as _;
+
+        const ISSUER: &str = "https://login.client.example/realms/staff";
+        let trusted =
+            trust_register("", "oidc", ISSUER, None, "app", "client.example", "sub").unwrap();
+        let held = ed25519_dalek::SigningKey::from_bytes(&[9; 32]);
+        let other = ed25519_dalek::SigningKey::from_bytes(&[8; 32]);
+        let provider = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
+        let keys = keys_observe("", ISSUER, jwks(&provider).as_bytes(), NOW).unwrap();
+        let sealed: &[u8] = file!("cases/incomplete/sealed.tegasx");
+        let login = prepare(
+            sealed,
+            &trusted,
+            &keys,
+            NOW,
+            false,
+            "budi@client.example",
+            None,
+            held.verifying_key().as_bytes(),
+            &[3; 96],
+            "https://login.client.example/auth",
+            "https://sign.client.example/",
+        )
+        .unwrap();
+        assert!(!login.pending.contains(&b64(&held.to_bytes())));
+        let token = token(&provider, ISSUER, &login.address);
+        let bytes = signing_bytes(&login.pending).unwrap();
+        let finish = |key: &ed25519_dalek::SigningKey| {
+            complete(
+                sealed,
+                &login.pending,
+                &token,
+                &key.sign(&bytes).to_bytes(),
+                &trusted,
+                &keys,
+                NOW,
+            )
+        };
+        let refused = finish(&other).unwrap_err();
+        assert!(refused.contains("S4005"), "{refused}");
+        let signed = finish(&held).unwrap();
+        let report = verify(&signed, &trusted, &keys, NOW, None, None).unwrap();
+        assert!(report.contains(r#""signed":1"#), "{report}");
+    }
+
+    fn jwks(provider: &p256::ecdsa::SigningKey) -> String {
+        let point = provider.verifying_key().to_sec1_point(false);
+        format!(
+            r#"{{"keys":[{{"kty":"EC","crv":"P-256","kid":"held","x":"{}","y":"{}"}}]}}"#,
+            b64(&point.as_bytes()[1..33]),
+            b64(&point.as_bytes()[33..]),
+        )
+    }
+
+    /// The token that the provider gives Budi for this login request.
+    fn token(provider: &p256::ecdsa::SigningKey, issuer: &str, address: &str) -> String {
+        use p256::ecdsa::signature::Signer as _;
+
+        let nonce = address.split("nonce=").nth(1).unwrap();
+        let nonce = nonce.split('&').next().unwrap();
+        let claims = format!(
+            r#"{{"iss":"{issuer}","aud":"app","nonce":"{nonce}","sub":"b1","email":"budi@client.example","email_verified":true,"iat":{NOW},"exp":{}}}"#,
+            NOW + 600.0
+        );
+        let body = format!(
+            "{}.{}",
+            b64(br#"{"alg":"ES256","kid":"held"}"#),
+            b64(claims.as_bytes())
+        );
+        let proof: p256::ecdsa::Signature = provider.sign(body.as_bytes());
+        format!("{body}.{}", b64(&proof.to_bytes()))
     }
 
     fn b64(bytes: &[u8]) -> String {

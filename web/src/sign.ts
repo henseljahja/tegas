@@ -8,9 +8,10 @@ import { showPdf } from "./pdfview.ts";
 import { parsePerson } from "./people.ts";
 import { previewHost } from "./preview.ts";
 import * as store from "./store.ts";
+import { sourceId, vouchedId } from "./codes.ts";
 import type { Key } from "./i18n.ts";
 import {
-  alertBox, button, english, field, fileInput, frame, h, invalid, outputArea, Say, save, setTitle, t, why, type Run,
+  alertBox, button, engineText, field, fileInput, frame, h, invalid, lang, outputArea, Say, save, setTitle, t, why, type Run,
 } from "./ui.ts";
 import { core, engine } from "./wasm.ts";
 
@@ -28,6 +29,9 @@ interface PersonRow {
 interface Checked extends PersonRow {
   reason: string | null;
   login: "confirmed" | "not-confirmed" | null;
+  time: string | null;
+  registration: string | null;
+  "vouched-by": string | null;
   source: string | null;
   "key-source": string | null;
   timestamp: { state: string; time: string } | null;
@@ -60,7 +64,12 @@ interface Report extends Form {
   signed: number;
   required: number;
   missing: string[];
-  problems: { code: string; result: string; message: string }[];
+  "logins-confirmed": number;
+  logins: number;
+  certified: string;
+  "newer-version": string;
+  "unused-attachments": string[];
+  problems: { code: string; result: string; file: string | null; message: string }[];
 }
 
 interface File_ {
@@ -110,12 +119,19 @@ const stateText: Record<PersonRow["state"], Key> = {
 function peopleTable(author: PersonRow | Checked, signers: (PersonRow | Checked)[], lang = ""): HTMLElement {
   const details = (p: PersonRow | Checked): (Node | null)[] => {
     if (!("login" in p)) return [];
-    if (p.login === "not-confirmed") return [h("small", {}, t("unconfirmed"))];
+    const small = (text: string) => h("small", {}, text);
+    if (p.login === "not-confirmed") return [small(t("unconfirmed"))];
+    if (p.login === null) return [];
     return [
-      p.source ? h("small", {}, t("loginDetail", { source: p.source, key: p["key-source"] ?? "" })) : null,
-      p.timestamp
-        ? h("small", {}, t(p.timestamp.state === "confirmed" ? "stampConfirmed" : "stampOpen", { time: p.timestamp.time }))
-        : null,
+      small(t("loginDetail", { source: sourceText(p.source!), vouched: vouchedText(p["vouched-by"]!) })),
+      small(t("registration", { id: p.registration! })),
+      small(t("keyFrom", { source: keyText(p["key-source"]!) })),
+      p.time === null ? null : small(t("tokenTime", { time: p.time })),
+      small(
+        p.timestamp === null
+          ? t("stampNone")
+          : t(p.timestamp.state === "confirmed" ? "stampConfirmed" : "stampOpen", { time: p.timestamp.time }),
+      ),
     ];
   };
   const row = (p: PersonRow | Checked, role: Key) =>
@@ -142,6 +158,24 @@ function peopleTable(author: PersonRow | Checked, signers: (PersonRow | Checked)
     ),
     h("p", { class: "hint" }, `${t("nameByAuthor")}.`),
   );
+}
+
+/** Where the entry of a login came from, in the words of the trusted list. */
+function sourceText(source: string): string {
+  // The engine says so for an entry that the settings of this page registered.
+  if (source === "added by hand") return t("fromSettings");
+  return lang === "id" ? sourceId(source) : source;
+}
+
+/** Where the verifier got the key of a login. */
+function keyText(source: string): string {
+  if (source === "provider") return t("keyProvider");
+  if (source === "published") return t("keyPublished");
+  return source.startsWith("company:") ? t("keyCompany", { domain: source.slice("company:".length) }) : source;
+}
+
+function vouchedText(by: string): string {
+  return lang === "id" ? vouchedId(by) : by;
 }
 
 /** The profile and the theme that the author sealed with, and their states. */
@@ -223,7 +257,7 @@ function home(): Node[] {
       try {
         await addCompany(value);
       } catch (error) {
-        throw new Say(why(error), domain);
+        throw new Say(engineText(why(error)), domain);
       }
       go({ kind: "home" }, { kind: "good", content: t("companyAdded", { domain: value }) });
     });
@@ -289,7 +323,16 @@ function home(): Node[] {
   ];
 }
 
-function reportView(report: Report, finalName: string | undefined, lang: string): Node[] {
+/** The answer about the author that was asked for. A name in a file is only a
+ * claim, so it matches only with a confirmed login. */
+function expectedAuthor(report: Report, expected: string | undefined): string {
+  if (expected === undefined) return t("noneExpected");
+  if (!report.author) return t("notChecked");
+  if (report.problems.some((p) => p.code === "S3011")) return t("doesNotMatch");
+  return t(report.author.login === "confirmed" ? "matches" : "notConfirmed");
+}
+
+function reportView(report: Report, finalName: string | undefined, expected: string | undefined, language: string): Node[] {
   const answers: Record<string, Key> = {
     yes: "yes",
     no: "no",
@@ -299,8 +342,15 @@ function reportView(report: Report, finalName: string | undefined, lang: string)
     "not-confirmed": "notConfirmed",
     "none-supplied": "noneSupplied",
   };
+  const certified: Record<string, Key> = {
+    no: "noneFound",
+    confirmed: "confirmed",
+    "not-confirmed": "notConfirmed",
+    "none-supplied": "noFinalPdf",
+  };
   const code = report["exit-code"];
-  const fact = (label: Key, value: string) => [h("dt", {}, t(label)), h("dd", {}, t(answers[value] ?? "notChecked"))];
+  const row = (label: Key, value: string) => [h("dt", {}, t(label)), h("dd", {}, value)];
+  const fact = (label: Key, value: string) => row(label, t(answers[value] ?? "notChecked"));
   return [
     alertBox(
       code === 0 ? "good" : code === 3 ? "warn" : "bad",
@@ -314,16 +364,31 @@ function reportView(report: Report, finalName: string | undefined, lang: string)
       ...fact("content", report["content-unchanged"]),
       ...fact("pdfMatches", report["pdf-matches-source"]),
       ...fact("finalPdf", report["final-pdf"]),
+      ...row("loginsConfirmed", t("ofCount", { count: report["logins-confirmed"], total: report.logins })),
+      ...row("expectedAuthor", expectedAuthor(report, expected)),
+      // The page takes no other copy, so it never compared one.
+      ...row(
+        "newerVersion",
+        t(report["newer-version"] === "none-supplied" ? "newerNotChecked" : "notConfirmed"),
+      ),
+      ...row("certified", t(certified[report.certified] ?? "notChecked")),
     ),
     ...(finalName === undefined ? [] : [h("p", {}, t("checkedPdf", { name: finalName }))]),
+    ...(report["unused-attachments"].length
+      ? [h("p", {}, t("unused", { names: report["unused-attachments"].join(", ") }))]
+      : []),
     // A file that cannot be read has no profile.
-    ...(report.author ? [...formFacts(report), peopleTable(report.author, report.signers, lang)] : []),
+    ...(report.author ? [...formFacts(report), peopleTable(report.author, report.signers, language)] : []),
     h("p", { class: "hint" }, `${t("checked")} ${t("factsNote")}`),
     ...(report.problems.length
       ? [
           h("h3", {}, t("problems")),
-          list(report.problems.map((p) => english(p.message.startsWith(p.code) ? p.message : `${p.code} ${p.message}`))),
-          h("p", { class: "hint" }, t("englishNote")),
+          list(
+            report.problems.map((p) => {
+              const file = p.file === null ? "" : `${p.file}: `;
+              return engineText(`${p.code} ${file}${p.message}`, p.code);
+            }),
+          ),
         ]
       : []),
   ];
@@ -334,14 +399,15 @@ function checkCard(file: File_, opened: Opened): HTMLElement {
   const check = button(t("checkSignatures"), "secondary", () => {
     void output.act(async (run) => {
       const supplied = finalPdf;
+      const expected = author.value.trim() || undefined;
       const tegas = await withEngine(run.progress);
       const { trusted } = await lists();
       const { keys, failures } = await refreshKeys([opened.author, ...opened.signers].map((p) => p.provider));
       const now = Date.now() / 1000;
-      const report = JSON.parse(tegas.verify(file.bytes, trusted, keys, now, supplied?.bytes.slice())) as Report;
+      const report = JSON.parse(tegas.verify(file.bytes, trusted, keys, now, supplied?.bytes.slice(), expected)) as Report;
       if (!run.current()) return;
       const complete = report.signed === report.required && report.author?.state === "signed";
-      const shown = reportView(report, supplied?.name, opened.lang ?? "") as HTMLElement[];
+      const shown = reportView(report, supplied?.name, expected, opened.lang ?? "") as HTMLElement[];
       run.show(
         ...failures.map((f) => alertBox("warn", h("p", {}, f))),
         ...shown,
@@ -361,10 +427,13 @@ function checkCard(file: File_, opened: Opened): HTMLElement {
     finalPdf = undefined;
     void readFiles(files).then(([f]) => (finalPdf = f));
   });
+  const author = h("input", { type: "email", autocomplete: "off", spellcheck: "false" });
+  author.addEventListener("input", output.reset);
   return h(
     "div",
     { class: "card" },
     h("h2", {}, t("checkSignatures")),
+    field(t("expectAuthor"), author, t("expectAuthorHint")),
     field(t("finalPdfOptional"), pdfInput),
     chosen,
     check,
@@ -472,7 +541,7 @@ function signCard(file: File_, opened: Opened): HTMLElement {
       );
       // What the key will sign, not what the controls say.
       const record = JSON.parse(login.record) as { role: Key; decision: string; reason: string | null };
-      const warnings = [...failures, ...(JSON.parse(login.warnings) as string[]).map(english)];
+      const warnings = [...failures, ...(JSON.parse(login.warnings) as string[]).map((w) => engineText(w))];
       const agree = h("input", { type: "checkbox", required: true });
       const host = new URL(person.provider).host;
       const goButton = button(t("logIn", { host }), "primary", () => {
@@ -735,7 +804,7 @@ function content(tegas: Awaited<ReturnType<typeof core>>): Node[] {
           peopleTable(opened.author, opened.signers),
           h("p", { class: "hint" }, t(current.checked ? "checked" : "claims")),
           current.leftOut.length
-            ? alertBox("warn", h("p", {}, t("leftOut")), list(current.leftOut.map(english)))
+            ? alertBox("warn", h("p", {}, t("leftOut")), list(current.leftOut.map((p) => engineText(p))))
             : null,
           saveRow(current.file),
           button(t("openMerged"), "quiet", () => go({ kind: "file", file: current.file })),
@@ -770,7 +839,7 @@ function draw(): void {
         target.focus();
       }
     },
-    (error) => main.replaceChildren(alertBox("bad", h("p", {}, english(why(error))))),
+    (error) => main.replaceChildren(alertBox("bad", h("p", {}, engineText(why(error))))),
   );
 }
 
@@ -813,7 +882,7 @@ async function finish(answer: LoginAnswer): Promise<void> {
     const name = `${waiting.name.replace(/\.tegasx$/i, "")}.${person.replace(/[^A-Za-z0-9_-]/g, "")}.tegasx`;
     go({ kind: "done", file: { name, bytes: sealed }, reject: waiting.reject });
   } catch (error) {
-    go({ kind: "file", file }, { kind: "bad", content: h("span", {}, `${t("failed")}: `, english(why(error))) });
+    go({ kind: "file", file }, { kind: "bad", content: h("span", {}, `${t("failed")}: `, engineText(why(error))) });
   }
 }
 

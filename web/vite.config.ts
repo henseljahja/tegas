@@ -17,6 +17,14 @@ export default defineConfig({
       },
     },
   },
+  // The browser tests run on the built pages with the headers of web/README.md.
+  preview: {
+    headers: {
+      "Content-Security-Policy": "frame-ancestors 'none'",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    },
+  },
   // The templates of the editor are the sample documents of the repository.
   server: { fs: { allow: [".."] } },
 });

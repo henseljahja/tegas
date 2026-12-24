@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
 import { loginAnswer } from "../../src/answer.ts";
+import { codeId, codeOf, sourceId, vouchedId } from "../../src/codes.ts";
 import { en, id, translate } from "../../src/i18n.ts";
 import { inAppBrowser } from "../../src/inapp.ts";
 import { parsePerson } from "../../src/people.ts";
@@ -60,5 +61,41 @@ test("the release hashes cover every file but the host's settings", () => {
     assert.equal(out, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  assets/a.js\n");
   } finally {
     rmSync(folder, { recursive: true });
+  }
+});
+
+test("every code of the sealed file rules has an Indonesian text", () => {
+  const rules = readFileSync(join(import.meta.dirname, "../../../crates/tegas-seal/src/error.rs"), "utf8");
+  const codes = [...rules.matchAll(/^ {4}(S\d{4}) "/gm)].map((m) => m[1]!);
+  assert.ok(codes.length > 70, String(codes.length));
+  assert.deepEqual(Object.keys(codeId).sort(), codes.sort());
+});
+
+test("the code is read from the start of an engine message only", () => {
+  assert.equal(codeOf("S4005 signature-wrong: wrong"), "S4005");
+  assert.equal(codeOf("2: S5007 key-unknown: x"), "S5007");
+  assert.equal(codeOf("The file named S4005.png is missing"), undefined);
+  assert.equal(codeOf("The sealed file has no such file."), undefined);
+});
+
+test("who vouches is translated, and unknown words stay as they are", () => {
+  assert.equal(vouchedId("Google, managed by client.example"), "Google, dikelola oleh client.example");
+  assert.equal(vouchedId("something new"), "something new");
+  assert.equal(sourceId("company file from https://a.example/x"), "berkas perusahaan dari https://a.example/x");
+  assert.equal(
+    sourceId("imported company file of a.example, fingerprint ab12"),
+    "berkas perusahaan a.example yang diimpor, sidik jari ab12",
+  );
+  assert.equal(sourceId("built-in"), "bawaan");
+});
+
+test("each example file that a template needs is there", () => {
+  const root = join(import.meta.dirname, "../../..");
+  const samples = JSON.parse(readFileSync(join(root, "conformance/samples/samples.json"), "utf8")) as {
+    file: string;
+    attachments?: string[];
+  }[];
+  for (const name of samples.flatMap((s) => s.attachments ?? [])) {
+    assert.ok(readFileSync(join(root, "web/src/examples", name)).length > 0, name);
   }
 });

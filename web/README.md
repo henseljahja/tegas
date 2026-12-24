@@ -66,16 +66,21 @@ The browser keeps the language, theme, added company domains, the entries from c
 ```sh
 npm test                                   # unit tests
 npx playwright install chromium webkit     # once
-npm run build && npm run e2e               # browser tests, phone and desktop
+npm run e2e                                # builds, then browser tests, phone and desktop
 ```
 
-The browser tests use a fake provider on this computer and build the `tegas` command (needs `openssl`).
+The templates of the editor that name files come with made-up ones from `src/examples/`.
+
+The browser tests run on the production build, served with the headers above. They save pictures in the light and the dark scheme to `screenshots/`. They use a fake provider on this computer and build the `tegas` command (needs `openssl`).
 
 ## Not proven
 
 - No real Google, Microsoft or other registration has been tried.
 - No real phone, no screen reader and no Firefox have been tried. The phone tests are Chromium and WebKit at 360 px on a Mac.
 - No outside security or accessibility review.
-- Messages of the checker and of verify are in English only.
+- Messages of the checker and of export are in English only. Results of status, verify and signing are also in Indonesian, chosen by their code. The English message follows, because it names the details. An error without a code stays in English.
+- The page compares no other copy for a newer version. Use `tegas verify --newer`.
+- The page takes no root certificates, so it never confirms a time stamp or a certified signature.
+- The Indonesian texts have not been reviewed by a second person.
 - A key that a provider has dropped before this browser first saw it cannot be used here. Verify with the command and a key list instead.
 - Own profiles and themes work only in the command.

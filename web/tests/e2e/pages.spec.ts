@@ -24,14 +24,15 @@ test("without a registration the page says so, in both languages", async ({ page
   await expect(page.getByText("Signatures are previews.")).toBeVisible();
   await page.emulateMedia({ colorScheme: "dark" });
   await fits(page);
-  await shot(page, info, "home-dark-no-registration");
+  await shot(page, info, "home-no-registration");
   await page.getByLabel("Language").selectOption("id");
   await expect(page.getByText("Halaman ini belum punya pendaftaran login.")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
   await page.getByLabel("Tema").selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await fits(page);
-  await shot(page, info, "home-light-id");
+  await page.getByLabel("Tema").selectOption("");
+  await shot(page, info, "home-id");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
 });
@@ -131,10 +132,53 @@ test("every template opens without errors", async ({ page }) => {
   expect(names.length).toBeGreaterThan(8);
   for (const name of names) {
     await loadTemplate(page, name);
+    // The editor is drawn again, with an empty choice, when the template is in.
+    await expect(template).toHaveValue("");
     await expect(source(page)).not.toHaveValue("");
-    // Some examples name evidence files, which the user attaches. Nothing else is wrong.
     await page.getByRole("tab", { name: "Problems" }).click();
-    await expect(page.locator(".problems li.error").filter({ hasNotText: "T1704" }), name).toHaveCount(0);
+    await expect(page.locator(".problems li.error"), name).toHaveCount(0);
+  }
+});
+
+test("example files do not stay for a document that the user opens", async ({ page }) => {
+  await page.goto("/editor.html");
+  await loadTemplate(page, "user-guide-invoice-en");
+  await expect(page.getByText("Attached: new-invoice.png")).toBeVisible();
+  await expect(page.getByText("The attached files are made-up examples.")).toBeVisible();
+  const text = await source(page).inputValue();
+  await page.getByLabel("Open a file").setInputFiles({ name: "mine.tegas", mimeType: "text/plain", buffer: Buffer.from(text) });
+  // The own document names a file that the user did not attach.
+  await expect(page.locator(".problems li.error").filter({ hasText: "T1704" })).toHaveCount(1);
+});
+
+test("the focus outline of a problem is not cut off by its list", async ({ page }) => {
+  await page.goto("/editor.html");
+  await source(page).fill("---\nformat: 1\n---\n\n## A\n\n[x]{count}\n");
+  const jump = page.locator(".problems .jump").first();
+  await jump.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await jump.focus();
+  const outline = await jump.evaluate((e) => {
+    const style = getComputedStyle(e);
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), offset: parseFloat(style.outlineOffset) };
+  });
+  expect(outline.style).toBe("solid");
+  // The list scrolls, so anything outside the button is cut off.
+  expect(outline.offset + outline.width).toBeLessThanOrEqual(0);
+});
+
+test("the built page is served with the headers that are documented for hosting", async ({ page }) => {
+  const readme = readFileSync("README.md", "utf8");
+  const block = /Send these headers[\s\S]*?```text\n([\s\S]*?)```/.exec(readme)![1]!;
+  for (const path of ["/", "/editor.html"]) {
+    const response = await page.goto(path);
+    for (const line of block.trim().split("\n")) {
+      const [name, value] = line.split(": ");
+      expect(response!.headers()[name!.toLowerCase()], line).toBe(value);
+    }
+    // A build, not the development server.
+    expect(await response!.text()).toMatch(/assets\/[^"]+\.js/);
   }
 });
 

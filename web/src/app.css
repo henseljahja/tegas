@@ -44,6 +44,7 @@ main:focus { outline: none; }
 .btn.quiet { border-color: transparent; color: var(--link); padding: 0 12px; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: default; }
 .status:empty { margin: 0; }
+.output:has(.status:not(:empty), .stack > *) { margin-top: 12px; }
 [aria-invalid="true"] { outline: 2px solid var(--danger); }
 td .hint, .reason { white-space: pre-wrap; }
 .trusted { padding-left: 20px; }
@@ -74,6 +75,7 @@ table { border-collapse: collapse; width: 100%; }
 th { font: 500 12px var(--mono); text-transform: uppercase; color: var(--ink-3); text-align: left; }
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--hair-2); vertical-align: top; }
 .people td small { display: block; color: var(--ink-3); }
+.detail { display: block; font-size: 13px; }
 @media (max-width: 559px) {
   .people thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .people tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--hair-2); }
@@ -84,7 +86,7 @@ th, td { padding: 10px 8px; border-bottom: 1px solid var(--hair-2); vertical-ali
 .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
 .state.signed::before { background: var(--success); }
 .state.rejected::before, .state.both::before { background: var(--danger); }
-dl.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin: 0 0 12px; }
+dl.facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; margin: 0 0 12px; }
 dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 
 .pages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--hair); margin-bottom: 4px; background: white; }

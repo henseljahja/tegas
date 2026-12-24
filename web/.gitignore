@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 screenshots/
 release-hashes.txt
+!src/examples/**/*.log

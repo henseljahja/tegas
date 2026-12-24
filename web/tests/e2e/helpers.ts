@@ -91,11 +91,17 @@ export async function visitor(
   return { context, page: await context.newPage() };
 }
 
+/** A picture in the light and one in the dark scheme of the system. */
 export async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   const folder = join(root, "web/screenshots", info.project.name);
   mkdirSync(folder, { recursive: true });
+  const before = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
   page.screenshotting = true;
-  await page.screenshot({ path: join(folder, `${name}.png`), fullPage: true, caret: "initial" });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({ path: join(folder, `${name}-${colorScheme}.png`), fullPage: true, caret: "initial" });
+  }
+  await page.emulateMedia({ colorScheme: before ? "dark" : "light" });
   page.screenshotting = false;
 }
 
@@ -109,9 +115,13 @@ export async function fits(page: Page): Promise<void> {
     const unnamed = [...document.querySelectorAll<HTMLInputElement>("input, select, textarea")]
       .filter((e) => !e.labels?.length && !e.getAttribute("aria-label"))
       .map((e) => e.outerHTML.slice(0, 80));
-    return { wide, small, unnamed };
+    // A value in a list of facts keeps room for its words.
+    const narrow = [...document.querySelectorAll<HTMLElement>("dl.facts dd")]
+      .filter((e) => e.offsetParent && e.getBoundingClientRect().width < 0.4 * e.parentElement!.clientWidth)
+      .map((e) => e.textContent);
+    return { wide, small, unnamed, narrow };
   });
-  expect(found).toEqual({ wide: 0, small: [], unnamed: [] });
+  expect(found).toEqual({ wide: 0, small: [], unnamed: [], narrow: [] });
 }
 
 /** Opens a sealed file, signs or rejects as `email`, and saves the result. */

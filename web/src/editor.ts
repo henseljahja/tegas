@@ -1,7 +1,8 @@
 /** The editor: `.tegas` text with live checks, safe fixes, preview and export. */
+import list from "../../conformance/samples/samples.json";
 import type { Key } from "./i18n.ts";
 import { previewHost } from "./preview.ts";
-import { alertBox, button, english, field, fileInput, frame, h, save, setTitle, t, why } from "./ui.ts";
+import { alertBox, button, engineText, english, field, fileInput, frame, h, save, setTitle, t, why } from "./ui.ts";
 import { core, type Tegas } from "./wasm.ts";
 
 interface Diagnostic {
@@ -31,6 +32,23 @@ const samples = import.meta.glob("../../conformance/samples/*.tegas", {
   query: "?raw",
   import: "default",
 }) as Record<string, () => Promise<string>>;
+
+/** Made-up files for the samples that name some, so that they start clean. */
+const exampleFiles = import.meta.glob("./examples/**/*", {
+  query: "?url",
+  import: "default",
+}) as Record<string, () => Promise<string>>;
+
+async function examplesOf(sample: string): Promise<[string, Uint8Array][]> {
+  const names = list.find((s) => s.file === sample)?.attachments ?? [];
+  return Promise.all(
+    names.map(async (name): Promise<[string, Uint8Array]> => {
+      const answer = await fetch(await exampleFiles[`./examples/${name}`]!());
+      if (!answer.ok) throw new Error(`${name}: HTTP ${answer.status}`);
+      return [name, new Uint8Array(await answer.arrayBuffer())];
+    }),
+  );
+}
 
 const extensions: Record<string, string> = {
   csv: "csv",
@@ -77,6 +95,8 @@ const state = {
   name: "document.tegas",
   readOnly: false,
   files: new Map<string, Uint8Array>(),
+  /** The names in `files` that came with a template, not from the user. */
+  examples: new Set<string>(),
   tab: "problems" as "problems" | "preview" | "export",
   /** Kept when the panel is drawn again after a check. */
   block: "",
@@ -100,9 +120,13 @@ async function openFile(file: File): Promise<void> {
         tegas.sealed_file(bytes, `attachments/${a.name}`),
       ]),
     );
+    state.examples.clear();
     state.readOnly = true;
     state.name = file.name.replace(/x$/i, "");
   } else {
+    // An own document must not pass with a file that the user never chose.
+    for (const name of state.examples) state.files.delete(name);
+    state.examples.clear();
     state.text = new TextDecoder().decode(bytes);
     state.readOnly = false;
     state.name = file.name;
@@ -254,7 +278,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
         const text = why(error);
         const loss = /allow `([a-z-]+)`/.exec(text)?.[1];
         output.replaceChildren(
-          alertBox("bad", h("p", {}, english(text)), loss ? button(t("exportAnyway"), "secondary", () => run(`${allow}\n${loss}`)) : null),
+          alertBox("bad", h("p", {}, english(text)), h("p", { class: "hint" }, t("englishNote")), loss ? button(t("exportAnyway"), "secondary", () => run(`${allow}\n${loss}`)) : null),
         );
       }
     };
@@ -325,25 +349,33 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
   const load = button(t("loadTemplate"), "secondary", () => {
     const path = template.value;
     if (!path || !mayReplace()) return void (template.value = "");
-    void samples[path]!().then((text) => {
-      Object.assign(state, { text, saved: text, readOnly: false, name: path.split("/").pop()! });
-      state.files.clear();
-      draw(tegas, "text");
-    });
+    const name = path.split("/").pop()!;
+    Promise.all([samples[path]!(), examplesOf(name)]).then(
+      ([text, files]) => {
+        Object.assign(state, { text, saved: text, readOnly: false, name });
+        state.files = new Map(files);
+        state.examples = new Set(state.files.keys());
+        draw(tegas, "text");
+      },
+      (error) => messages.replaceChildren(engineText(why(error))),
+    );
   });
   const open = fileInput(".tegas,.tegasx", ([file]) => {
     if (!mayReplace()) return;
     openFile(file!).then(
       () => draw(tegas, "open"),
-      (error) => messages.replaceChildren(english(why(error))),
+      (error) => messages.replaceChildren(engineText(why(error))),
     );
   });
   const attach = fileInput(
     "",
     (files) => {
-      void Promise.all(files.map(async (f) => state.files.set(f.name, new Uint8Array(await f.arrayBuffer())))).then(() =>
-        draw(tegas, "attach"),
-      );
+      void Promise.all(
+        files.map(async (f) => {
+          state.files.set(f.name, new Uint8Array(await f.arrayBuffer()));
+          state.examples.delete(f.name);
+        }),
+      ).then(() => draw(tegas, "attach"));
     },
     true,
   );
@@ -373,6 +405,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
         }),
         summary,
       ),
+      state.examples.size ? h("p", { class: "hint" }, t("exampleFiles")) : null,
       messages,
       h(
         "div",

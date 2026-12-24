@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { APP, startProvider, type Provider } from "./provider.ts";
-import { AUTHOR, cli, download, signAs, SIGNERS, visitor, writeDocument } from "./helpers.ts";
+import { AUTHOR, cli, download, fits, shot, signAs, SIGNERS, visitor, writeDocument } from "./helpers.ts";
 
 let folder: string;
 let provider: Provider;
@@ -44,6 +44,11 @@ async function sealedByCommand(): Promise<string> {
 }
 
 const open = (page: Page, file: string) => page.getByLabel("Open a sealed file (.tegasx)").setInputFiles(file);
+/** The same file, when the page speaks Indonesian. */
+async function open2(page: Page, file: string): Promise<void> {
+  await page.getByRole("button", { name: "Tutup berkas" }).click();
+  await page.getByLabel("Buka berkas tersegel (.tegasx)").setInputFiles(file);
+}
 const focusedTag = (page: Page) => page.evaluate(() => document.activeElement?.tagName ?? "");
 
 /** Holds the PDF engine back until the returned function is called. */
@@ -283,4 +288,46 @@ test("checked controls can be seen in the dark theme", async ({ page }) => {
   await open(page, `${cases}/incomplete/sealed.tegasx`);
   const radio = page.getByRole("radio", { name: "Sign" });
   expect(await radio.evaluate((e) => getComputedStyle(e).accentColor)).toBe("rgb(143, 164, 245)");
+});
+
+test("the report shows what was not checked, and compares an expected author", async ({ browser }, info) => {
+  const sealed = await sealedByCommand();
+  const signer = await visitor(browser, info, provider, failures);
+  const signed = join(folder, "signed.tegasx");
+  await signAs(signer.page, sealed, BUDI, signed);
+  const page = signer.page;
+  await page.goto("/");
+  await open(page, signed);
+  const check = page.getByRole("button", { name: "Check signatures" });
+  const fact = (label: string) => page.locator(`dt:text-is('${label}') + dd`);
+  await check.click();
+  await expect(fact("Expected author")).toHaveText("Not checked: none given", { timeout: 120_000 });
+  await expect(fact("Newer version")).toHaveText("Not checked: this page was given no other copy");
+  await expect(fact("Certified signature (PSrE)")).toHaveText("Not checked: no final PDF given");
+  const people = page.locator("table.people").last();
+  await expect(people).toContainText("No time stamp");
+  await expect(people).toContainText(`App registration: ${APP}`);
+  await expect(people).toContainText("Key from: the provider");
+  await expect(people).toContainText("Login: set by this page;");
+  await fits(page);
+
+  const author = page.getByLabel("Expected author (optional)");
+  await author.fill("eve@other.example");
+  // The old answer was not about this input.
+  await expect(fact("Expected author")).toHaveCount(0);
+  await check.click();
+  await expect(fact("Expected author")).toHaveText("Does not match", { timeout: 120_000 });
+  await expect(page.getByText("Something failed. See the list.")).toBeVisible();
+  await author.fill(AUTHOR);
+  await check.click();
+  await expect(fact("Expected author")).toHaveText("Matches", { timeout: 120_000 });
+
+  await page.getByLabel("Language").selectOption("id");
+  await open2(page, signed);
+  await page.getByLabel("Penyusun yang diharapkan (opsional)").fill("eve@other.example");
+  await page.getByRole("button", { name: "Periksa tanda tangan" }).click();
+  await expect(page.getByText("S3011 Penyusunnya bukan yang diharapkan.")).toBeVisible({ timeout: 120_000 });
+  await fits(page);
+  await shot(page, info, "7-report-id");
+  await signer.context.close();
 });
