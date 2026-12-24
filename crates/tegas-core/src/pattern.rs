@@ -286,7 +286,11 @@ impl Machine {
                     continue;
                 }
                 match &self.0[s] {
-                    State::Split(a, b) => current.extend([*a, *b]),
+                    // Plain pushes: a debug build is slow with iterators here.
+                    State::Split(a, b) => {
+                        current.push(*a);
+                        current.push(*b);
+                    }
                     State::Start(n) if i == 0 => current.push(*n),
                     State::End(n) if i == chars.len() => current.push(*n),
                     State::Start(_) | State::End(_) => {}
@@ -301,7 +305,11 @@ impl Machine {
             let Some(&c) = chars.get(i) else {
                 break;
             };
-            current.extend(waiting.iter().filter(|(set, _)| set.has(c)).map(|w| w.1));
+            for &(set, n) in &waiting {
+                if set.has(c) {
+                    current.push(n);
+                }
+            }
             if current.is_empty() {
                 break;
             }
