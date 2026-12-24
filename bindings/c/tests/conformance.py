@@ -44,10 +44,11 @@ def encode(data):
 
 
 profiles = {p.stem: encode(p.read_bytes()) for p in (CONFORMANCE / "profiles").glob("*.json")}
-# This case attaches a file that the document does not name, `A.png` beside
-# `a.png`. The command looks only for named files, so it cannot be given that
-# list. It is compared with the expected result alone.
-NOT_AS_COMMAND = "T1704-bad-case"
+# This case hands the checker a list with a file that the document does not
+# name, `A.png` beside `a.png`. Neither the command nor this library passes such a
+# file on, so here it is compared with the command alone. The tests of
+# tegas-core hold the checker to its expected result.
+CHECKER_LIST = "T1704-bad-case"
 cases = sorted(p.parent for p in CONFORMANCE.glob("cases/*/*/case.json"))
 assert len(cases) > 100
 for case in cases:
@@ -69,14 +70,14 @@ for case in cases:
     ours = call(**request)
     report = json.loads(out)["files"][0]
     del report["file"]
-    if case.name != NOT_AS_COMMAND:
-        assert ours["exit-code"] == code, case
-        assert {k: ours[k] for k in report} == report, case
-    expected = json.loads((case / "diagnostics.json").read_text("utf-8"))
-    keys = ("code", "severity", "line", "column", "fix")
-    assert [[d[k] for k in keys] for d in ours["diagnostics"]] == [
-        [d[k] for k in keys] for d in expected
-    ], case
+    assert ours["exit-code"] == code, case
+    assert {k: ours[k] for k in report} == report, case
+    if case.name != CHECKER_LIST:
+        expected = json.loads((case / "diagnostics.json").read_text("utf-8"))
+        keys = ("code", "severity", "line", "column", "fix")
+        assert [[d[k] for k in keys] for d in ours["diagnostics"]] == [
+            [d[k] for k in keys] for d in expected
+        ], case
 
     ours = call(op="fmt", document=encode(source))
     code, out = command("fmt", "-", stdin=source)

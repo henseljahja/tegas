@@ -53,6 +53,10 @@ tegas import report.docx -o draft.tegas   # also .xlsx, .yaml, .json, .toml
 
 The result is a draft with a list of what was guessed or dropped. Check it yourself.
 
+## Use from other languages
+
+[Python](bindings/python/README.md), [Node](bindings/node/README.md) and [C](bindings/c/README.md) (also Java) bindings check, format, export, import and verify. They do not sign. None is published to a package index.
+
 ## Sign
 
 Signing uses the login of each person at Google, Microsoft or another OpenID Connect provider. No server of ours is involved.

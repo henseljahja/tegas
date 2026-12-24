@@ -14,7 +14,7 @@
  * - `request` is NULL, or points to `length` readable bytes that do not change
  *   during the call. A length that is longer than your buffer cannot be noticed
  *   and is undefined behaviour. No zero byte at the end is needed or looked for.
- * - A NULL request, bytes that are not UTF-8, or a length over 300 MiB give an
+ * - A NULL request, bytes that are not UTF-8, or a length over 700 MiB give an
  *   answer with "exit-code":2 and an "error".
  * - Every number from tegas_call is yours until you give it to tegas_free. Free
  *   each one, or its memory stays.

@@ -16,8 +16,10 @@ mod engine;
 
 use tegas_core::json::Json;
 
-/// The longest request, in bytes.
-pub const MAX_REQUEST: usize = 314_572_800;
+/// The longest request, in bytes: 700 MiB. As base64 it holds the largest files
+/// that `tegas verify` reads (the final PDF, the sealed file and the files of
+/// `--newer`), and the lists of keys and trust.
+pub const MAX_REQUEST: usize = 734_003_200;
 
 /// The stack of one call, the usual size of the main thread of the command.
 const STACK: usize = 8 << 20;

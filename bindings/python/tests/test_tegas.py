@@ -23,10 +23,11 @@ PLAIN = (
     "| Key | Type | Value |\n|---|---|---|\n| on | text | no |\n"
 )
 
-# This case attaches a file that the document does not name, `A.png` beside
-# `a.png`. The command looks only for named files, so it cannot be given that
-# list. It is compared with the expected result alone.
-NOT_AS_COMMAND = "T1704-bad-case"
+# This case hands the checker a list with a file that the document does not
+# name, `A.png` beside `a.png`. Neither the command nor this library passes such a
+# file on, so here it is compared with the command alone. The tests of
+# tegas-core hold the checker to its expected result.
+CHECKER_LIST = "T1704-bad-case"
 
 
 def command(*args, stdin=None):
@@ -64,14 +65,14 @@ class Conformance(unittest.TestCase):
                     baseline=baseline,
                     profiles=PROFILES,
                 )
-                if case.name != NOT_AS_COMMAND:
-                    self.assertEqual(ours["exit-code"], code)
-                    file = theirs["files"][0]
-                    del file["file"]
-                    self.assertEqual({k: ours[k] for k in file}, file)
-                    self.assertEqual(ours["note"], theirs.get("note"))
-                expected = json.loads((case / "diagnostics.json").read_text("utf-8"))
-                self.assertEqual(plain(ours["diagnostics"]), plain(expected))
+                self.assertEqual(ours["exit-code"], code)
+                file = theirs["files"][0]
+                del file["file"]
+                self.assertEqual({k: ours[k] for k in file}, file)
+                self.assertEqual(ours["note"], theirs.get("note"))
+                if case.name != CHECKER_LIST:
+                    expected = json.loads((case / "diagnostics.json").read_text("utf-8"))
+                    self.assertEqual(plain(ours["diagnostics"]), plain(expected))
 
     def test_fmt(self):
         for case in CASES:
@@ -156,20 +157,55 @@ class Other(unittest.TestCase):
                 self.assertEqual(ours["draft"], draft.read_bytes())
 
     def test_verify(self):
+        """Every sealed case, with its final PDF, newer files and roots."""
         seal = CONFORMANCE / "seal"
-        for name in ("complete", "changed-document"):
-            with self.subTest(case=name), tempfile.TemporaryDirectory() as home:
-                about = json.loads((seal / "cases" / name / "case.json").read_text("utf-8"))
+        cases = sorted((seal / "cases").iterdir())
+        self.assertGreater(len(cases), 80)
+        with_final = 0
+        for case in cases:
+            with self.subTest(case=case.name), tempfile.TemporaryDirectory() as home:
+                about = json.loads((case / "case.json").read_text("utf-8"))
                 sealed, trusted, keys = (seal / about[k] for k in ("sealed", "trusted", "keys"))
-                code, out = command(
-                    "verify", str(sealed), "--format", "json", "--home", home,
-                    "--trusted", str(trusted), "--keys", str(keys),
-                )
+                args = ["verify", "--format", "json", "--home", home]
+                args += ["--trusted", str(trusted), "--keys", str(keys)]
+                final = None
+                if about["final"]:
+                    with_final += 1
+                    final = (seal / about["final"]).read_bytes()
+                    args.append(str(seal / about["final"]))
+                args.append(str(sealed))
+                newer = {}
+                for path in about["others"]:
+                    args += ["--newer", str(seal / path)]
+                    newer[str(seal / path)] = (seal / path).read_bytes()
+                roots = {}
+                for kind, paths in about["roots"].items():
+                    flag = "--root-emeterai" if kind == "e-meterai" else f"--root-{kind}"
+                    for path in paths:
+                        args += [flag, str(seal / path)]
+                        roots.setdefault(kind, []).append((seal / path).read_bytes())
+                for name in ("expect-author", "require-profile"):
+                    if about[name]:
+                        args += [f"--{name}", about[name]]
+                code, out = command(*args)
                 ours = tegas.verify(
-                    sealed.read_bytes(), trusted=trusted.read_bytes(), keys=keys.read_bytes()
+                    sealed.read_bytes(),
+                    final_pdf=final,
+                    trusted=trusted.read_bytes(),
+                    keys=keys.read_bytes(),
+                    newer=newer,
+                    expect_author=about["expect-author"],
+                    require_profile=about["require-profile"],
+                    roots=roots,
                 )
                 self.assertEqual(ours["exit-code"], code)
                 self.assertEqual(ours, json.loads(out))
+        self.assertGreater(with_final, 10)
+
+    def test_check_against_a_wrong_schema(self):
+        ours = tegas.check_against("nope", "x", "a.json", "{}")
+        self.assertEqual(ours["diagnostics"], [])
+        self.assertTrue(ours["schema-diagnostics"])
 
     def test_cannot_run(self):
         with self.assertRaises(tegas.TegasError):

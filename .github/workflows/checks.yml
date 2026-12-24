@@ -44,6 +44,47 @@ jobs:
       - run: python -m pip install --quiet -r scripts/requirements.txt
       - run: scripts/check.sh
 
+  # Each binding is its own workspace, so the tests above do not reach it.
+  bindings:
+    name: bindings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The tests compare each binding with the command.
+      - run: cargo build --locked -p tegas-cli
+      - name: format, lint and Rust tests
+        run: |
+          for name in c node python; do
+            manifest="bindings/$name/Cargo.toml"
+            cargo fmt --manifest-path "$manifest" --check
+            cargo clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings
+            cargo test --locked --manifest-path "$manifest"
+          done
+      - name: C tests against the command
+        if: "!cancelled()"
+        run: |
+          cargo build --locked --release --manifest-path bindings/c/Cargo.toml
+          python3 bindings/c/tests/conformance.py bindings/c/target/release/libtegas_c.so target/debug/tegas
+          cc bindings/c/tests/link.c -Ibindings/c/include -Lbindings/c/target/release -ltegas_c \
+            -Wl,-rpath,"$PWD/bindings/c/target/release" -o "$RUNNER_TEMP/link"
+          "$RUNNER_TEMP/link"
+      - name: Python tests
+        if: "!cancelled()"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet maturin==1.17.0
+          (cd bindings/python && VIRTUAL_ENV="$RUNNER_TEMP/venv" "$RUNNER_TEMP/venv/bin/maturin" develop --release --locked)
+          "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s bindings/python/tests
+      - name: Node tests
+        if: "!cancelled()"
+        run: |
+          cd bindings/node
+          npm run build
+          npm test
+
   # The release workflow runs only for a tag, so try its build script here.
   release-build:
     name: release build (${{ matrix.name }})
@@ -179,6 +220,12 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: cargo deny --locked check
+      - name: the lock files of the bindings
+        if: "!cancelled()"
+        run: |
+          for name in c node python; do
+            cargo deny --manifest-path "bindings/$name/Cargo.toml" --locked --config "$PWD/deny.toml" check
+          done
       - name: secret scan of the whole history
         if: "!cancelled()"
         run: gitleaks git --redact --no-banner --verbose .

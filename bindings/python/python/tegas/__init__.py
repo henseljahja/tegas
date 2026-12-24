@@ -62,7 +62,11 @@ def check(document, attachments=None, baseline=None, profiles=None):
 
 
 def check_against(schema, record, name, data, profiles=None):
-    """Checks a JSON, YAML or TOML file against a record of `schema`."""
+    """Checks a JSON, YAML or TOML file against a record of `schema`.
+
+    `diagnostics` lists what is wrong in the file, `schema-diagnostics` what is
+    wrong in the schema. Both are always there. If the schema has errors, the
+    file is not checked and `diagnostics` is empty."""
     return _call(
         "check",
         document=_encode(schema),

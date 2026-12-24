@@ -20,6 +20,11 @@ const answer = tegas.check(fs.readFileSync("report.tegas"));
 const pdf = tegas.export(fs.readFileSync("report.tegas"), "pdf").output;
 ```
 
+A request is one JavaScript string, and V8 holds at most about 512 MiB in one.
+So `verify` cannot take the very largest files together (for example a 100 MiB
+sealed file, a 200 MiB final PDF and 100 MiB of newer files). Use the command
+for those.
+
 `index.d.ts` lists the arguments. The calls block the thread until they end; use
 a worker thread in a server. The library reads no files of its own: give
 attachments, profiles, trusted lists and keys as arguments.

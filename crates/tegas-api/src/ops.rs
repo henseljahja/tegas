@@ -17,7 +17,7 @@ use crate::request::{decode_list, encode, member, Request};
 /// The last words of a clean check (SPEC 17), as the command says them.
 const NOTE: &str = "0 format errors. Facts, names and legal terms were not checked.";
 
-/// All attached files together, as in the command.
+/// All attached files that the document names, together, as in the command.
 const MAX_ATTACHMENTS: usize = 104_857_600;
 
 type Files = BTreeMap<String, Vec<u8>>;
@@ -53,43 +53,48 @@ fn theme(own: &Files, id: &str) -> Option<Vec<u8>> {
         .or_else(|| tegas_office::builtin_themes(id))
 }
 
-/// Checks a document with every attached name, and keeps of `files` only those
-/// that it names.
+/// Checks a document as the command does: only the files that it names are
+/// attached. Of `files` only those are kept.
 fn load(source: &[u8], mut files: Files, own: &Files, baseline: Option<&[u8]>) -> (Report, Files) {
     let profiles = |id: &str| profile(own, id);
-    let names: Vec<String> = files.keys().cloned().collect();
-    let report = tegas_core::check(
-        source,
-        &Options {
-            profiles: &profiles,
-            attachments: &names,
-            baseline,
-        },
-    );
-    let named = report
+    let mut options = Options {
+        profiles: &profiles,
+        attachments: &[],
+        baseline,
+    };
+    let first = tegas_core::check(source, &options);
+    let named = first
         .document
         .as_ref()
         .map(|d| d.referenced_files())
         .unwrap_or_default();
     files.retain(|name, _| named.contains(name));
-    (report, files)
-}
-
-fn attachments(request: &Request) -> Result<Files, String> {
-    let files = request.files("attachments")?;
-    if files.values().map(Vec::len).sum::<usize>() > MAX_ATTACHMENTS {
-        return Err("the attached files are too large".into());
+    if named.is_empty() {
+        return (first, files);
     }
-    Ok(files)
+    let found: Vec<String> = files.keys().cloned().collect();
+    options.attachments = &found;
+    (tegas_core::check(source, &options), files)
 }
 
 fn count(list: &[Diagnostic], severity: Severity) -> usize {
     list.iter().filter(|d| d.severity == severity).count()
 }
 
+/// The answer of `check` with `against`. Both lists are always there.
+fn against_answer(code: usize, schema: &[Diagnostic], data: &[Diagnostic]) -> Json {
+    answer(
+        code,
+        [
+            ("diagnostics", diag::to_json(data)),
+            ("schema-diagnostics", diag::to_json(schema)),
+        ],
+    )
+}
+
 fn check(request: &Request) -> Result<Json, String> {
     let source = request.need_bytes("document")?;
-    let files = attachments(request)?;
+    let files = request.files("attachments")?;
     let own = request.files("profiles")?;
     let baseline = request.bytes("baseline")?;
     if let Some(record) = request.text("against")? {
@@ -98,15 +103,14 @@ fn check(request: &Request) -> Result<Json, String> {
         request.done()?;
         let (report, _) = load(&source, files, &own, baseline.as_deref());
         if report.has_errors() {
-            let list = diag::to_json(&report.diagnostics);
-            return Ok(answer(1, [("schema-diagnostics", list)]));
+            return Ok(against_answer(1, &report.diagnostics, &[]));
         }
         let format = tegas_data::Format::from_name(name)
             .ok_or("`name` must end in .json, .yaml, .yml or .toml")?;
         let list =
             tegas_data::check_file(&report, record, &data, format).map_err(|e| e.to_string())?;
         let code = usize::from(!list.is_empty());
-        return Ok(answer(code, [("diagnostics", diag::to_json(&list))]));
+        return Ok(against_answer(code, &[], &list));
     }
     request.done()?;
     let (report, _) = load(&source, files, &own, baseline.as_deref());
@@ -188,7 +192,7 @@ fn tree(request: &Request) -> Result<Json, String> {
 fn export(request: &Request) -> Result<Json, String> {
     let source = request.need_bytes("document")?;
     let to = request.need_text("to")?;
-    let files = attachments(request)?;
+    let files = request.files("attachments")?;
     let own_profiles = request.files("profiles")?;
     let own_themes = request.files("themes")?;
     let baseline = request.bytes("baseline")?;
@@ -218,6 +222,9 @@ fn export(request: &Request) -> Result<Json, String> {
         ),
     };
     let (report, files) = load(&source, files, &own_profiles, baseline.as_deref());
+    if files.values().map(Vec::len).sum::<usize>() > MAX_ATTACHMENTS {
+        return Err("the attached files are too large".into());
+    }
     if report.has_errors() {
         return Ok(answer(
             1,
@@ -427,6 +434,11 @@ fn verify(request: &Request) -> Result<Json, String> {
     let time = request.integer("now")?.unwrap_or_else(now);
     let mut others = Vec::new();
     for item in request.list("newer")? {
+        if let Json::Object(members) = item {
+            if let Some(other) = members.iter().find(|m| m.0 != "name" && m.0 != "data") {
+                return Err(format!("`{}` is not a member of `newer`", other.0));
+            }
+        }
         let name = item
             .get("name")
             .and_then(Json::as_str)

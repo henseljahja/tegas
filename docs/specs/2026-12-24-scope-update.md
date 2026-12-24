@@ -32,6 +32,8 @@ The owner approved the design and asked for all of it to be built, in public, wi
 | `crates/tegas-seal` | Sealed file, statement, signatures, logins, merge, finalize, verify, stamp checks |
 | `crates/tegas-cli` | The `tegas` command, and all file and network access |
 | `crates/tegas-wasm`, `web/` | Signing page and editor |
+| `crates/tegas-api` | The engine with JSON in and out, for other languages. No rules of its own, no file or network access, no signing |
+| `bindings/` | Python, Node and C bindings of `tegas-api`, each its own workspace. `bindings/c` is the one exception to the ban on `unsafe` |
 | `spec/`, `conformance/` | The authority: spec, rule list, shared test files |
 
 ### Rules for every part
@@ -42,7 +44,7 @@ The owner approved the design and asked for all of it to be built, in public, wi
 - Proto field numbers are always written by the author. Removing or changing one against a baseline is an error.
 - Configuration may hold a reference to a secret, never the secret.
 - Imports are extraction. Guesses are listed in a report and confirmed by the user. An edited Office file never silently restores its embedded source, and never keeps a seal.
-- `unsafe` code is forbidden in our crates. Malformed input must never panic.
+- `unsafe` code is forbidden in our crates, except in `bindings/c`. Malformed input must never panic.
 - Plain English in every message: what is wrong, where, and what to do.
 
 ### e-Meterai

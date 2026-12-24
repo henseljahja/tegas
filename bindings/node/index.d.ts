@@ -34,7 +34,11 @@ export function checkAgainst(
   name: string,
   data: Content,
   options?: { profiles?: Files },
-): Answer<{ diagnostics?: Diagnostic[]; "schema-diagnostics"?: Diagnostic[] }>;
+): Answer<{
+  /** Empty when the schema has errors: then the file was not checked. */
+  diagnostics: Diagnostic[];
+  "schema-diagnostics": Diagnostic[];
+}>;
 
 export function fmt(document: Content): Answer<{
   changed: boolean;

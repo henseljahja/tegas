@@ -26,10 +26,11 @@ const folders = (dir) =>
     .map((e) => path.join(dir, e.name));
 const cases = folders(path.join(conformance, "cases")).flatMap(folders).sort();
 
-// This case attaches a file that the document does not name, `A.png` beside
-// `a.png`. The command looks only for named files, so it cannot be given that
-// list. It is compared with the expected result alone.
-const notAsCommand = "T1704-bad-case";
+// This case hands the checker a list with a file that the document does not
+// name, `A.png` beside `a.png`. Neither the command nor this library passes such
+// a file on, so here it is compared with the command alone. The tests of
+// tegas-core hold the checker to its expected result.
+const checkerList = "T1704-bad-case";
 
 function command(args, input) {
   const done = spawnSync(bin, args, { input, maxBuffer: 1 << 28 });
@@ -65,13 +66,13 @@ test("check: conformance cases, as the command", () => {
         baseline,
         profiles,
       });
-      if (path.basename(dir) !== notAsCommand) {
-        assert.equal(ours["exit-code"], theirs.code, dir);
-        const { file, ...rest } = report.files[0];
-        for (const key of Object.keys(rest)) assert.deepEqual(ours[key], rest[key], `${dir} ${key}`);
-        assert.equal(ours.note, report.note ?? null, dir);
+      assert.equal(ours["exit-code"], theirs.code, dir);
+      const { file, ...rest } = report.files[0];
+      for (const key of Object.keys(rest)) assert.deepEqual(ours[key], rest[key], `${dir} ${key}`);
+      assert.equal(ours.note, report.note ?? null, dir);
+      if (path.basename(dir) !== checkerList) {
+        assert.deepEqual(plain(ours.diagnostics), plain(json(dir, "diagnostics.json")), dir);
       }
-      assert.deepEqual(plain(ours.diagnostics), plain(json(dir, "diagnostics.json")), dir);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
@@ -124,22 +125,62 @@ test("tree, export, import and verify, as the command", () => {
     const draft = path.join(folder, "draft.tegas");
     assert.equal(command(["import", given, "-o", draft]).code, 0);
     assert.deepEqual(tegas.importFile("out.docx", read(given)).draft, read(draft));
-
-    const seal = path.join(conformance, "seal");
-    const about = json(seal, "cases/complete/case.json");
-    const [sealed, trusted, keys] = ["sealed", "trusted", "keys"].map((k) =>
-      path.join(seal, about[k]),
-    );
-    const theirs = command([
-      "verify", sealed, "--format", "json", "--home", folder,
-      "--trusted", trusted, "--keys", keys,
-    ]);
-    const ours = tegas.verify(read(sealed), { trusted: read(trusted), keys: read(keys) });
-    assert.equal(ours["exit-code"], theirs.code);
-    assert.deepEqual(ours, JSON.parse(theirs.out));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test("verify: every sealed case, as the command", () => {
+  const seal = path.join(conformance, "seal");
+  const all = folders(path.join(seal, "cases")).sort();
+  assert.ok(all.length > 80);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "tegas-"));
+  let withFinal = 0;
+  try {
+    for (const dir of all) {
+      const about = json(dir, "case.json");
+      const at = (file) => path.join(seal, file);
+      const args = ["verify", "--format", "json", "--home", home];
+      args.push("--trusted", at(about.trusted), "--keys", at(about.keys));
+      const options = { trusted: read(at(about.trusted)), keys: read(at(about.keys)) };
+      if (about.final) {
+        withFinal += 1;
+        options.finalPdf = read(at(about.final));
+        args.push(at(about.final));
+      }
+      args.push(at(about.sealed));
+      options.newer = {};
+      for (const file of about.others) {
+        args.push("--newer", at(file));
+        options.newer[at(file)] = read(at(file));
+      }
+      options.roots = {};
+      for (const [kind, files] of Object.entries(about.roots)) {
+        const flag = kind === "e-meterai" ? "--root-emeterai" : `--root-${kind}`;
+        for (const file of files) args.push(flag, at(file));
+        options.roots[kind] = files.map((file) => read(at(file)));
+      }
+      if (about["expect-author"]) {
+        args.push("--expect-author", (options.expectAuthor = about["expect-author"]));
+      }
+      if (about["require-profile"]) {
+        args.push("--require-profile", (options.requireProfile = about["require-profile"]));
+      }
+      const theirs = command(args);
+      const ours = tegas.verify(read(at(about.sealed)), options);
+      assert.equal(ours["exit-code"], theirs.code, dir);
+      assert.deepEqual(ours, JSON.parse(theirs.out), dir);
+    }
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+  assert.ok(withFinal > 10);
+});
+
+test("checkAgainst a wrong schema gives both lists", () => {
+  const ours = tegas.checkAgainst("nope", "x", "a.json", "{}");
+  assert.deepEqual(ours.diagnostics, []);
+  assert.ok(ours["schema-diagnostics"].length > 0);
 });
 
 test("a call that cannot run throws", () => {

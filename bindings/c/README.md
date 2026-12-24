@@ -13,6 +13,35 @@ cargo build --release --manifest-path bindings/c/Cargo.toml
 This makes a shared and a static library (`libtegas_c`) in
 `bindings/c/target/release`.
 
+## Link
+
+From the repository root, with [`tests/link.c`](tests/link.c) as the program.
+Shared library:
+
+```sh
+cc bindings/c/tests/link.c -Ibindings/c/include \
+  -Lbindings/c/target/release -ltegas_c \
+  -Wl,-rpath,"$PWD/bindings/c/target/release" -o app
+```
+
+Static library (macOS):
+
+```sh
+cc bindings/c/tests/link.c -Ibindings/c/include \
+  bindings/c/target/release/libtegas_c.a -liconv -lm -o app
+```
+
+On macOS the shared library is named `@rpath/libtegas_c.dylib`, so give your
+program an rpath to the folder where you install it. For another system, ask the
+compiler for the libraries of the static library:
+
+```sh
+cargo rustc --release --lib --crate-type staticlib \
+  --manifest-path bindings/c/Cargo.toml -- --print native-static-libs
+```
+
+Both lines were tried on macOS arm64 only.
+
 This is the only part of Tegas with `unsafe` code, in `src/lib.rs`.
 
 ## Java
