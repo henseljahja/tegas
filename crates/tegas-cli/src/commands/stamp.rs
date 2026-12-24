@@ -57,6 +57,8 @@ pub struct Args {
 
 /// A folder that only this user can read.
 fn private_folder(path: &Path) -> std::io::Result<()> {
+    // Changed only on Unix.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut folder = fs::DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut folder, 0o700);
