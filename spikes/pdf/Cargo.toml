@@ -1,0 +1,29 @@
+[package]
+name = "pdf-spike"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+typst = "=0.15.1"
+typst-pdf = "=0.15.1"
+typst-layout = "=0.15.1"
+lopdf = { version = "=0.48.0", default-features = false }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+lopdf = { version = "=0.48.0", default-features = false, features = ["wasm_js"] }
+
+[profile.small]
+inherits = "release"
+opt-level = "z"
