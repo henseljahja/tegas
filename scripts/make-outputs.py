@@ -7,6 +7,7 @@ every target that accepts them. Each kind of output must appear at least once.
 """
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -31,11 +32,9 @@ def export(source, target, folder, extra=()):
     return result
 
 
-def schema_names(folder):
-    path = folder / NAMES["openapi"]
-    if not path.exists():
-        return []
-    return list(json.loads(path.read_bytes()).get("components", {}).get("schemas", {}))
+def records(source):
+    """The names of the record sections, such as `## Order {record}`."""
+    return re.findall(r"^## (.+?) \{record\}", source.read_text(encoding="utf-8"), re.M)
 
 
 for case in sorted(pathlib.Path("conformance/cases/targets").iterdir()):
@@ -45,12 +44,7 @@ for case in sorted(pathlib.Path("conformance/cases/targets").iterdir()):
             continue
         extra = []
         if target == "json-schema":
-            probe = out / "probe" / case.name
-            record = meta.get("record")
-            if not record:
-                export(case / "input.tegas", "openapi", probe)
-                record = (schema_names(probe) or ["Order"])[0]
-            extra = ["--record", record]
+            extra = ["--record", meta.get("record") or records(case / "input.tegas")[0]]
         result = export(case / "input.tegas", target, out / "cases" / case.name, extra)
         if result.returncode != 0:
             sys.exit(f"{case.name} {target} should export:\n{result.stderr}")
@@ -62,7 +56,7 @@ for sample in sorted(pathlib.Path("conformance/samples").glob("*.tegas")):
     for target in NAMES:
         if target != "json-schema":
             export(sample, target, folder)
-    for record in schema_names(folder):
+    for record in records(sample):
         export(sample, "json-schema", folder / record, ["--record", record])
 
 print(made)
