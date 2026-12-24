@@ -12,6 +12,15 @@ fn source() -> Vec<u8> {
 fn embedded() -> ExportOptions<'static> {
     ExportOptions {
         embed_source: true,
+        tables_only: true,
+        ..ExportOptions::default()
+    }
+}
+
+/// The options to write only the tables of `SOURCE`.
+fn tables_only() -> ExportOptions<'static> {
+    ExportOptions {
+        tables_only: true,
         ..ExportOptions::default()
     }
 }
@@ -89,7 +98,7 @@ fn an_edited_excel_file_does_not_give_the_source_back() {
 
 #[test]
 fn excel_text_is_never_a_formula_and_totals_are() {
-    let excel = export_xlsx(&source(), &ExportOptions::default()).unwrap();
+    let excel = export_xlsx(&source(), &tables_only()).unwrap();
     let parts = zip::open(&excel).unwrap().parts;
     let sheet = String::from_utf8(parts["xl/worksheets/sheet1.xml"].clone()).unwrap();
     assert_eq!(sheet.matches("<f>").count(), 1, "{sheet}");
@@ -111,11 +120,11 @@ fn long_numbers_are_an_error_unless_allowed() {
             "| IDR 1234567890623456 |\n\n## Cons",
         );
     let text = tegas_core::format(text.as_bytes()).unwrap();
-    let error = export_xlsx(text.as_bytes(), &ExportOptions::default()).unwrap_err();
+    let error = export_xlsx(text.as_bytes(), &tables_only()).unwrap_err();
     assert!(error.message.contains("15 digits"), "{error:?}");
     let allowed = ExportOptions {
         allow_long_numbers: true,
-        ..ExportOptions::default()
+        ..tables_only()
     };
     let excel = export_xlsx(text.as_bytes(), &allowed).unwrap();
     let parts = zip::open(&excel).unwrap().parts;
@@ -177,6 +186,15 @@ fn hostile_files_are_refused() {
     let mut huge = word_parts();
     huge.push(("big.xml".into(), vec![0; zip::MAX_PART + 1]));
     assert!(refused(&huge).contains("too large"));
+
+    let mut wide = word_parts();
+    let many: String = (0..200_000).map(|i| format!(" a{i}=\"\"")).collect();
+    for p in &mut wide {
+        if p.0 == "word/document.xml" {
+            p.1 = format!("<a{many}/>").into_bytes();
+        }
+    }
+    assert!(refused(&wide).contains("attributes"));
 }
 
 proptest! {
@@ -224,4 +242,481 @@ fn an_escape_in_document_text_stays_text_in_excel() {
     let import = import_xlsx(&excel, &ImportOptions::default()).unwrap();
     assert!(matches!(import.source, EmbeddedSource::Match { .. }));
     assert!(import.tegas.contains("x0041"), "{}", import.tegas);
+}
+
+// Cases from the review of 2026-12-24.
+
+const NONE_RUN: &str = "<w:t xml:space=\"preserve\">None.</w:t></w:r>";
+
+fn word_import(part: &str, from: &str, to: &str) -> Import {
+    let word = export_docx(&source(), &embedded()).unwrap();
+    let changed = change(&word, part, from, to);
+    import_docx(&changed, &ImportOptions::default()).unwrap()
+}
+
+/// Runs added after the text `None.`
+fn after_none(added: &str) -> Import {
+    word_import("word/document.xml", NONE_RUN, &format!("{NONE_RUN}{added}"))
+}
+
+fn differs(import: &Import) -> bool {
+    matches!(import.source, EmbeddedSource::Differs { .. })
+}
+
+const FEE: &str = "<w:r><w:t>The fee is IDR 9.</w:t></w:r>";
+
+fn field(instruction: &str) -> String {
+    format!("<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>{instruction}</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>{FEE}<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>")
+}
+
+#[test]
+fn text_added_in_a_field_or_an_unknown_element_is_found() {
+    let ruby = "<w:r><w:ruby><w:rt><w:r><w:t>x</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>Fee IDR 9</w:t></w:r></w:rubyBase></w:ruby></w:r>";
+    for added in [
+        format!("<w:fldSimple w:instr=\" PAGE \">{FEE}</w:fldSimple>"),
+        field(" PAGE "),
+        ruby.to_string(),
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>QUOTE \"IDR 9\"</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>".to_string(),
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>QUOTE \"IDR 9\"</w:instrText></w:r>".to_string(),
+        "<w:r><w:pgNum/></w:r>".to_string(),
+        "<w:subDoc/>".to_string(),
+    ] {
+        let import = after_none(&added);
+        assert!(differs(&import), "{added}");
+        assert!(!import.report.dropped.is_empty(), "{added}");
+    }
+    assert!(after_none(&field(" PAGE ")).tegas.contains("IDR 9"));
+    // A page field in a footer can carry a format that writes other words.
+    let import = word_import(
+        "word/footer1.xml",
+        "w:instr=\" PAGE \"",
+        "w:instr=\" PAGE \\# &quot;'IDR 9'&quot; \"",
+    );
+    assert!(differs(&import));
+}
+
+#[test]
+fn text_made_invisible_in_word_is_found() {
+    let main = "word/document.xml";
+    let styles = "word/styles.xml";
+    let rpr = format!("<w:rPr></w:rPr>{}", &NONE_RUN[..NONE_RUN.len() - 6]);
+    let look = |added: &str| rpr.replace("<w:rPr></w:rPr>", &format!("<w:rPr>{added}</w:rPr>"));
+    let cases = [
+        (
+            styles,
+            "<w:rPrDefault><w:rPr>".to_string(),
+            "<w:rPrDefault><w:rPr><w:vanish/>".to_string(),
+        ),
+        (
+            styles,
+            "<w:name w:val=\"Normal\"/><w:qFormat/>".to_string(),
+            "<w:name w:val=\"Normal\"/><w:qFormat/><w:rPr><w:vanish/></w:rPr>".to_string(),
+        ),
+        (
+            main,
+            rpr.clone(),
+            look("<w:color w:val=\"FFFFFF\"/><w:shd w:val=\"clear\" w:fill=\"FFFFFF\"/>"),
+        ),
+        (main, rpr.clone(), look("<w:color w:val=\"FEFEFE\"/>")),
+        (
+            main,
+            rpr.clone(),
+            look("<w:color w:val=\"000000\" w:themeColor=\"background1\"/>"),
+        ),
+        (
+            main,
+            rpr.clone(),
+            look("<w:color w:val=\"000000\"/><w:highlight w:val=\"black\"/>"),
+        ),
+        (
+            "word/theme/theme1.xml",
+            "<a:dk1><a:srgbClr val=\"".to_string(),
+            "<a:dk1><a:srgbClr val=\"FFFFFF\"/></a:dk1><a:x><a:srgbClr val=\"".to_string(),
+        ),
+    ];
+    for (part, from, to) in cases {
+        let word = export_docx(&source(), &embedded()).unwrap();
+        let mut changed = change(&word, part, &from, &to);
+        if part.contains("theme") {
+            changed = change(&changed, part, "</a:dk1><a:lt1>", "</a:x><a:lt1>");
+        }
+        let import = import_docx(&changed, &ImportOptions::default()).unwrap();
+        assert!(differs(&import), "{to}");
+        assert!(
+            import.report.dropped.iter().any(|d| d.contains("Hidden")),
+            "{to}: {:?}",
+            import.report.dropped
+        );
+    }
+    // White text on a dark fill can be read.
+    let visible = word_import(
+        main,
+        &rpr,
+        &look("<w:color w:val=\"FFFFFF\"/><w:shd w:val=\"clear\" w:fill=\"000000\"/>"),
+    );
+    assert!(!visible.report.dropped.iter().any(|d| d.contains("Hidden")));
+}
+
+#[test]
+fn a_change_of_text_direction_or_list_marker_is_found() {
+    for tag in ["bdo", "dir"] {
+        let word = export_docx(&source(), &embedded()).unwrap();
+        let run = format!("<w:r><w:rPr></w:rPr>{NONE_RUN}");
+        let changed = change(
+            &word,
+            "word/document.xml",
+            &run,
+            &format!("<w:{tag} w:val=\"rtl\">{run}</w:{tag}>"),
+        );
+        let import = import_docx(&changed, &ImportOptions::default()).unwrap();
+        assert!(differs(&import), "{tag}");
+    }
+    let listed = SOURCE.replace("\nNone.\n", "\n- None.\n");
+    let listed = tegas_core::format(listed.as_bytes()).unwrap();
+    let word = export_docx(listed.as_bytes(), &embedded()).unwrap();
+    let changed = change(
+        &word,
+        "word/numbering.xml",
+        "w:val=\"\u{2022}\"",
+        "w:val=\"IDR 9\"",
+    );
+    assert!(differs(
+        &import_docx(&changed, &ImportOptions::default()).unwrap()
+    ));
+}
+
+/// A workbook made by hand.
+fn workbook(shared: &str, styles: &str, sheet: &str) -> Vec<u8> {
+    let ns = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"";
+    let export = export_xlsx(&source(), &tables_only()).unwrap();
+    let mut parts = zip::open(&export).unwrap().parts;
+    let sst = format!("<sst {ns}>{shared}</sst>");
+    parts.insert("xl/sharedStrings.xml".into(), sst.into_bytes());
+    let sheet = format!("<worksheet {ns}>{sheet}</worksheet>");
+    parts.insert("xl/worksheets/sheet1.xml".into(), sheet.into_bytes());
+    if !styles.is_empty() {
+        parts.insert(
+            "xl/styles.xml".into(),
+            format!("<styleSheet {ns}>{styles}</styleSheet>").into_bytes(),
+        );
+    }
+    let rels = String::from_utf8(parts["xl/_rels/workbook.xml.rels"].clone()).unwrap();
+    let rels = rels.replace("</Relationships>", "<Relationship Id=\"rId99\" Type=\"x/sharedStrings\" Target=\"sharedStrings.xml\"/></Relationships>");
+    parts.insert("xl/_rels/workbook.xml.rels".into(), rels.into_bytes());
+    zip::write(&parts.into_iter().collect::<Vec<_>>()).unwrap()
+}
+
+fn too_large(file: &[u8]) {
+    let error = import_xlsx(file, &ImportOptions::default())
+        .map(|i| i.tegas.len())
+        .unwrap_err();
+    assert!(error.message.contains("too"), "{error}");
+}
+
+#[test]
+fn text_used_many_times_does_not_fill_the_memory() {
+    // Text that does not pack well, so that the zip limits pass.
+    let long: String = (0u32..32_000)
+        .map(|i| char::from(b'a' + (i.wrapping_mul(2_654_435_761) >> 27) as u8 % 26))
+        .collect();
+    let cells: String = (1..=3000)
+        .map(|r| format!("<row r=\"{r}\"><c r=\"A{r}\" t=\"s\"><v>0</v></c></row>"))
+        .collect();
+    too_large(&workbook(
+        &format!("<si><t>{long}</t></si>"),
+        "",
+        &format!("<sheetData>{cells}</sheetData>"),
+    ));
+}
+
+#[test]
+fn a_sparse_sheet_does_not_fill_the_memory() {
+    let mut cells =
+        String::from("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"GR1\"><v>1</v></c></row>");
+    for r in 2..=20_000 {
+        cells.push_str(&format!(
+            "<row r=\"{r}\"><c r=\"A{r}\"><v>{r}</v></c></row>"
+        ));
+    }
+    too_large(&workbook(
+        "",
+        "",
+        &format!("<sheetData>{cells}</sheetData>"),
+    ));
+}
+
+#[test]
+fn a_sparse_word_table_does_not_fill_the_memory() {
+    let cell = "<w:tc><w:p/></w:tc>";
+    let table = format!(
+        "<w:tbl><w:tr>{}</w:tr>{}</w:tbl></w:body>",
+        cell.repeat(200),
+        format!("<w:tr>{cell}</w:tr>").repeat(10_000)
+    );
+    let mut parts = word_parts();
+    let part = parts
+        .iter_mut()
+        .find(|p| p.0 == "word/document.xml")
+        .unwrap();
+    part.1 = String::from_utf8(part.1.clone())
+        .unwrap()
+        .replace("</w:body>", &table)
+        .into_bytes();
+    assert!(refused(&parts).contains("too"));
+}
+
+/// Fails if the work takes far longer than it should.
+fn quickly(what: &str, work: impl FnOnce()) {
+    let start = std::time::Instant::now();
+    work();
+    let took = start.elapsed();
+    assert!(took.as_secs() < 8, "{what} took {took:?}");
+}
+
+#[test]
+fn repeated_parts_and_marks_are_read_in_linear_time() {
+    // Stored once, but named by many relationships.
+    let mut parts = word_parts();
+    let lines: String = (0..2000)
+        .map(|i| format!("<w:p><w:r><w:t>line {i}</w:t></w:r></w:p>"))
+        .collect();
+    for p in &mut parts {
+        let text = String::from_utf8_lossy(&p.1).into_owned();
+        if p.0 == "word/header1.xml" {
+            p.1 = text
+                .replace("</w:hdr>", &format!("{lines}</w:hdr>"))
+                .into_bytes();
+        }
+        if p.0 == "word/_rels/document.xml.rels" {
+            let many: String = (0..3000)
+                .map(|i| {
+                    format!("<Relationship Id=\"h{i}\" Type=\"x/header\" Target=\"header1.xml\"/>")
+                })
+                .collect();
+            p.1 = text
+                .replace("</Relationships>", &format!("{many}</Relationships>"))
+                .into_bytes();
+        }
+    }
+    let file = zip::write(&parts).unwrap();
+    quickly("headers", || {
+        drop(import_docx(&file, &ImportOptions::default()))
+    });
+
+    // Many runs that join into one.
+    let mut parts = word_parts();
+    let runs = "<w:r><w:t>word </w:t></w:r>".repeat(60_000);
+    let part = parts
+        .iter_mut()
+        .find(|p| p.0 == "word/document.xml")
+        .unwrap();
+    part.1 = String::from_utf8(part.1.clone())
+        .unwrap()
+        .replace("</w:body>", &format!("<w:p>{runs}</w:p></w:body>"))
+        .into_bytes();
+    let file = zip::write(&parts).unwrap();
+    quickly("runs", || {
+        drop(import_docx(&file, &ImportOptions::default()))
+    });
+
+    let merges: String = (0..60_000)
+        .map(|i| format!("<mergeCell ref=\"A{i}:B{i}\"/>"))
+        .collect();
+    let file = workbook(
+        "",
+        "",
+        &format!("<sheetData/><mergeCells>{merges}</mergeCells>"),
+    );
+    quickly("merges", || {
+        drop(import_xlsx(&file, &ImportOptions::default()))
+    });
+
+    let columns: String = (0..100_000)
+        .map(|i| format!("<col min=\"{0}\" max=\"{0}\" hidden=\"1\"/>", i + 10))
+        .collect();
+    let cells: String = (1..=50_000)
+        .map(|r| format!("<row r=\"{r}\"><c r=\"A{r}\"><v>{r}</v></c></row>"))
+        .collect();
+    let file = workbook(
+        "",
+        "",
+        &format!("<cols>{columns}</cols><sheetData>{cells}</sheetData>"),
+    );
+    quickly("columns", || {
+        drop(import_xlsx(&file, &ImportOptions::default()))
+    });
+}
+
+#[test]
+fn text_that_points_many_times_at_one_thing_is_limited() {
+    // A long address used by many links.
+    let mut parts = word_parts();
+    let links =
+        "<w:hyperlink r:id=\"big\"><w:r><w:t>x</w:t></w:r></w:hyperlink><w:r><w:t>y</w:t></w:r>"
+            .repeat(2000);
+    let address: String = (0u32..100_000)
+        .map(|i| char::from(b'a' + (i.wrapping_mul(2_654_435_761) >> 27) as u8 % 26))
+        .collect();
+    for p in &mut parts {
+        let text = String::from_utf8_lossy(&p.1).into_owned();
+        if p.0 == "word/document.xml" {
+            p.1 = text
+                .replace("</w:body>", &format!("<w:p>{links}</w:p></w:body>"))
+                .into_bytes();
+        }
+        if p.0 == "word/_rels/document.xml.rels" {
+            p.1 = text.replace("</Relationships>", &format!("<Relationship Id=\"big\" Type=\"x/hyperlink\" TargetMode=\"External\" Target=\"https://shop.example/{address}\"/></Relationships>")).into_bytes();
+        }
+    }
+    assert!(refused(&parts).contains("too"));
+}
+
+fn excel_changed(part: &str, from: &str, to: &str) -> String {
+    let excel = export_xlsx(&source(), &embedded()).unwrap();
+    let changed = change(&excel, part, from, to);
+    differences(import_xlsx(&changed, &ImportOptions::default()).unwrap())
+}
+
+#[test]
+fn text_made_invisible_in_excel_is_found() {
+    let styles = "xl/styles.xml";
+    for (from, to) in [
+        ("<color theme=\"1\"/>", "<color rgb=\"FFFFFFFF\"/>"),
+        ("<color theme=\"1\"/>", "<color theme=\"0\"/>"),
+        ("<color theme=\"1\"/>", "<color indexed=\"9\"/>"),
+        ("<sz val=\"11\"/>", "<sz val=\"1\"/>"),
+    ] {
+        let found = excel_changed(styles, from, to);
+        assert!(found.contains("cannot be seen"), "{to}: {found}");
+    }
+    let found = excel_changed(
+        "xl/worksheets/sheet1.xml",
+        "workbookViewId=\"0\"",
+        "workbookViewId=\"0\" showZeros=\"0\"",
+    );
+    assert!(found.contains("zero"), "{found}");
+}
+
+#[test]
+fn a_format_that_shows_something_else_is_found() {
+    let percent = SOURCE
+        .replace("IDR 1000000 ", "2.5% ")
+        .replace("{money sum}", "{text}")
+        .replace("| IDR 500000 ", "| 1% ")
+        .replace("| IDR 1500000        |\n\n## Cons", "|        |\n\n## Cons");
+    let percent = tegas_core::format(
+        percent
+            .replace("| [Jumlah]{total} |         |        |\n", "")
+            .replace("{text}          |", "{percent}|")
+            .as_bytes(),
+    )
+    .unwrap();
+    let percent = percent.replace("Amount {text}", "Amount {percent}");
+    let excel = export_xlsx(percent.as_bytes(), &embedded()).unwrap();
+    let changed = change(&excel, "xl/styles.xml", "#,##0.0%", "#,##0.0\\%");
+    differences(import_xlsx(&changed, &ImportOptions::default()).unwrap());
+
+    let excel = export_xlsx(&source(), &embedded()).unwrap();
+    let changed = change(
+        &excel,
+        "xl/styles.xml",
+        "&quot;Rp &quot;#,##0",
+        "&quot;Rp #,##0&quot;",
+    );
+    differences(import_xlsx(&changed, &ImportOptions::default()).unwrap());
+}
+
+#[test]
+fn a_match_says_that_pictures_are_not_proven() {
+    let text = SOURCE.replace("\nNone.\n", "\n![A square](square.png)\n");
+    let text = tegas_core::format(text.as_bytes()).unwrap();
+    let files = vec![(
+        "square.png".to_string(),
+        include_bytes!("data/picture.png").to_vec(),
+    )];
+    let options = ExportOptions {
+        files: &files,
+        ..embedded()
+    };
+    let word = export_docx(text.as_bytes(), &options).unwrap();
+    match import_docx(&word, &ImportOptions::default())
+        .unwrap()
+        .source
+    {
+        EmbeddedSource::Match { not_compared, .. } => assert!(
+            not_compared.iter().any(|n| n.contains("Pictures")),
+            "{not_compared:?}"
+        ),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_total_over_a_value_written_as_text_is_not_a_formula() {
+    let text = SOURCE
+        .replace("IDR 1000000 ", "IDR 1234567890123456 ")
+        .replace("IDR 500000 ", "IDR -1234567890123000 ")
+        .replace(
+            "| IDR 1500000        |\n\n## Cons",
+            "| IDR 456 |\n\n## Cons",
+        );
+    let text = tegas_core::format(text.as_bytes()).unwrap();
+    let options = ExportOptions {
+        allow_long_numbers: true,
+        ..tables_only()
+    };
+    let excel = export_xlsx(text.as_bytes(), &options).unwrap();
+    let parts = zip::open(&excel).unwrap().parts;
+    let sheet = String::from_utf8(parts["xl/worksheets/sheet1.xml"].clone()).unwrap();
+    assert!(!sheet.contains("<f>"), "{sheet}");
+    assert!(sheet.contains("<v>456</v>"), "{sheet}");
+}
+
+#[test]
+fn excel_needs_leave_to_drop_content() {
+    let error = export_xlsx(&source(), &ExportOptions::default()).unwrap_err();
+    assert!(error.message.contains("tables only"), "{error}");
+    let only = "---\nformat: 1\nprofile: config@1.0\ntitle: Tables\n---\n\n## One {data}\n\n| Key | Type  | Value | Note |\n|-----|-------|-------|------|\n| a   | count | 1     |      |\n";
+    let only = tegas_core::format(only.as_bytes()).unwrap();
+    export_xlsx(only.as_bytes(), &ExportOptions::default()).unwrap();
+}
+
+#[test]
+fn a_long_sheet_name_is_cut_by_what_excel_counts() {
+    let text = SOURCE.replace(
+        "## Decision",
+        &format!("## Decision\n\n### {}", "\u{1F600}".repeat(31)),
+    );
+    let text = tegas_core::format(text.as_bytes()).unwrap();
+    let excel = export_xlsx(text.as_bytes(), &tables_only()).unwrap();
+    let parts = zip::open(&excel).unwrap().parts;
+    let book = String::from_utf8(parts["xl/workbook.xml"].clone()).unwrap();
+    let name = book
+        .split("<sheet name=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(name.encode_utf16().count() <= 31, "{name}");
+}
+
+#[test]
+fn a_line_break_in_word_code_stays_a_line_break() {
+    let mut parts = word_parts();
+    let code = "<w:p><w:pPr><w:pStyle w:val=\"TegasCode\"/></w:pPr><w:r><w:t>a</w:t><w:br/><w:t>```</w:t><w:br w:type=\"textWrapping\"/><w:t>## Injected</w:t></w:r></w:p></w:body>";
+    let part = parts
+        .iter_mut()
+        .find(|p| p.0 == "word/document.xml")
+        .unwrap();
+    part.1 = String::from_utf8(part.1.clone())
+        .unwrap()
+        .replace("</w:body>", code)
+        .into_bytes();
+    let import = import_docx(&zip::write(&parts).unwrap(), &ImportOptions::default()).unwrap();
+    assert!(
+        import.tegas.contains("````\na\n```\n## Injected\n````"),
+        "{}",
+        import.tegas
+    );
 }

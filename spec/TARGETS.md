@@ -10,6 +10,7 @@ This file says how data (section 12 of [`SPEC.md`](SPEC.md)) and models (section
 | `compose` | one `{data}` section | 7 |
 | `openapi`, `json-schema` | records, enums, operations | 9 |
 | `proto` | records, enums, services | 10 |
+| `docx`, `xlsx` | a whole document | 13 |
 
 ## 1. Rules for every target
 
@@ -323,3 +324,18 @@ Import makes a `config@1.0` document from a YAML, JSON or TOML file, read as in 
 - Comments are not kept. The order of keys can change.
 
 The program checks the document that it made. If any value would differ from the file, secrets aside, it gives no document.
+
+## 13. Word and Excel
+
+The layout of these files is not fixed by this spec, and the same output bytes are not required from other programs. What they must keep, and may drop, is fixed here. Numbers are never changed: a value that the file cannot hold exactly is written as text or stops the export.
+
+**Word** (`docx`) shows the whole document. Expected losses, which do not stop the export: column types and options, heading ids, tags, the front matter keys `format`, `profile`, `lang` and `theme`, embedded fonts, and formulas (totals are text).
+
+**Excel** (`xlsx`) holds only tables, one sheet for each, named by the heading above it. A document with any other block, or with front matter that Word would show under the title, stops the export. The loss *may be allowed* by the name `tables-only`. A document without a table always stops.
+
+- Expected losses in a workbook: column types and options, heading ids and tags, headings that name no sheet, and links, bold and italic in cells.
+- A number with more than 15 significant digits stops the export. It may be allowed by the name `long-numbers`, and is then written as text.
+- A number with more than 30 decimal places, a date before 1 March 1900, and `datetime`, `size`, `duration`, `span`, `month` and `period` values are text.
+- A total or subtotal row is a `SUBTOTAL` formula, except where a cell that it sums is written as text. It is then a plain value.
+
+**Import** of either file is extraction, as in section 12: a draft, a list of guesses and of what was dropped, and confirmation by the user. A source embedded in the file is given back only if it shows the same content as the file. Text that cannot be seen and content that the importer does not know count as differences. Pictures are not proven, because the source does not hold their bytes, and the result must say so.

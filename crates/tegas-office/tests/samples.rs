@@ -60,6 +60,7 @@ fn word_and_excel_round_trip() {
         let options = ExportOptions {
             files: &files,
             embed_source: true,
+            tables_only: true,
             ..ExportOptions::default()
         };
         let word = export_docx(&source, &options).unwrap_or_else(|e| panic!("{name}: {e:?}"));

@@ -10,6 +10,8 @@ use crate::OfficeError;
 pub(crate) const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
 const MAX_DEPTH: usize = 200;
 const MAX_NODES: u32 = 2_000_000;
+/// The parser compares each attribute of an element with all the others.
+const MAX_ATTRIBUTES: usize = 1000;
 
 /// Text for an element or a quoted attribute. Characters that XML cannot hold
 /// are replaced.
@@ -38,18 +40,38 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Document<'_>, OfficeError> {
     if text.contains("<!DOCTYPE") || text.contains("<!ENTITY") {
         return Err(fail("it declares a document type or entities"));
     }
-    // Count the depth before parsing, so a deep file costs nothing.
+    // Count the depth and the attributes before parsing, so a hostile file
+    // costs nothing. Each tag is scanned to the next `<` at most.
+    let bytes = text.as_bytes();
     let mut depth = 0usize;
     for (at, _) in text.match_indices('<') {
-        let rest = &text[at + 1..];
-        if rest.starts_with('/') {
-            depth = depth.saturating_sub(1);
-        } else if !rest.starts_with(['?', '!']) {
-            let empty = rest.find('>').is_some_and(|e| rest[..e].ends_with('/'));
-            if !empty {
-                depth += 1;
-                if depth > MAX_DEPTH {
-                    return Err(fail("it is nested too deeply"));
+        match bytes.get(at + 1) {
+            Some(b'/') => depth = depth.saturating_sub(1),
+            Some(b'?' | b'!') => {}
+            _ => {
+                let (mut quote, mut attributes, mut end) = (None, 0usize, None);
+                for (i, &b) in bytes.iter().enumerate().skip(at + 1) {
+                    match (quote, b) {
+                        (_, b'<') => break,
+                        (Some(q), _) if b == q => quote = None,
+                        (Some(_), _) => {}
+                        (None, b'"' | b'\'') => quote = Some(b),
+                        (None, b'=') => attributes += 1,
+                        (None, b'>') => {
+                            end = Some(i);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+                if attributes > MAX_ATTRIBUTES {
+                    return Err(fail("an element has too many attributes"));
+                }
+                if end.is_none_or(|e| bytes[e - 1] != b'/') {
+                    depth += 1;
+                    if depth > MAX_DEPTH {
+                        return Err(fail("it is nested too deeply"));
+                    }
                 }
             }
         }

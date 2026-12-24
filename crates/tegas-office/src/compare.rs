@@ -169,8 +169,7 @@ fn xlsx_lines(read: &Xlsx) -> Vec<String> {
                 Value::Bool(b) => format!("boolean {b}"),
                 Value::Error(e) => format!("error {e}"),
             };
-            // Programs differ in how they quote and escape a format.
-            let format = cell.format.replace(['\\', '"'], "").to_lowercase();
+            let format = read_xlsx::canonical(&cell.format);
             let shown = match cell.value {
                 Value::Number(_) => format!(", format {format}"),
                 _ => String::new(),
@@ -185,8 +184,13 @@ fn xlsx_lines(read: &Xlsx) -> Vec<String> {
                 })
                 .map_or(String::new(), |f| format!(", formula {f}"));
             let hidden = if cell.hidden { ", hidden" } else { "" };
+            let unseen = if cell.unseen && cell.value != Value::Empty {
+                ", text that cannot be seen"
+            } else {
+                ""
+            };
             out.push(format!(
-                "{name}!{}{}: {value}{shown}{formula}{hidden}",
+                "{name}!{}{}: {value}{shown}{formula}{hidden}{unseen}",
                 xlsx::letters(column as usize),
                 row + 1
             ));
@@ -297,11 +301,16 @@ pub(crate) fn docx(embedded: Embedded, file: &Docx, options: &ImportOptions) -> 
             })
             .collect();
         // A placeholder stands for the hash that was recorded at export.
+        let recorded: HashMap<&str, &str> = embedded
+            .images
+            .iter()
+            .map(|i| (i.0.as_str(), i.1.as_str()))
+            .collect();
         let images: HashMap<String, String> = files
             .iter()
             .filter_map(|(path, bytes)| {
-                let real = embedded.images.iter().find(|i| i.0 == *path)?;
-                Some((hash(bytes), real.1.clone()))
+                let real = recorded.get(path.as_str())?;
+                Some((hash(bytes), real.to_string()))
             })
             .collect();
         let loaded = load(&embedded.source, options, &files)?;
@@ -311,14 +320,14 @@ pub(crate) fn docx(embedded: Embedded, file: &Docx, options: &ImportOptions) -> 
             &docx_lines(file, &HashMap::new()),
         ))
     })();
-    result(
-        embedded,
-        differences,
-        &[
-            "Heading ids, tags and column types are not shown in the file",
-            "Colours, sizes and fonts were not compared, except text made invisible",
-        ],
-    )
+    let mut not_compared = vec![
+        "Heading ids, tags and column types are not shown in the file",
+        "Colours, sizes, fonts and number styles of lists were not compared, except text made invisible by hiding, colour or size",
+    ];
+    if file.blocks.iter().any(|b| matches!(b, Block::Image { .. })) {
+        not_compared.push("Pictures were checked only against a record inside the file, which anyone can edit. Look at each picture");
+    }
+    result(embedded, differences, &not_compared)
 }
 
 pub(crate) fn xlsx(embedded: Embedded, file: &Xlsx, options: &ImportOptions) -> EmbeddedSource {
@@ -332,7 +341,7 @@ pub(crate) fn xlsx(embedded: Embedded, file: &Xlsx, options: &ImportOptions) -> 
         differences,
         &[
             "The workbook shows only tables. All other text and front matter of the source was not compared",
-            "Colours, sizes and fonts were not compared",
+            "Colours, sizes, fonts and column widths were not compared, except text made invisible by colour or size",
         ],
     )
 }

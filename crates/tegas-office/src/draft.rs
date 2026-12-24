@@ -8,17 +8,22 @@ use tegas_core::value::{self, TypeName};
 
 use crate::guess::{self, Guessed, APPLY};
 use crate::read_docx::{Block, Docx, Kind, Run};
-use crate::read_xlsx::{Cell, Sheet, Value, Xlsx};
+use crate::read_xlsx::{self, Cell, Sheet, Value, Xlsx};
 use crate::{EmbeddedSource, Guess, Import, ImportReport};
 
 #[derive(Default)]
 struct Draft {
     body: String,
     report: ImportReport,
+    /// The entries of `report.dropped`.
+    noted: HashSet<String>,
     files: Vec<(String, Vec<u8>)>,
     level: usize,
     tables: usize,
 }
+
+/// The most entries in the list of what was dropped.
+const MAX_NOTES: usize = 200;
 
 /// One line of text that the format can hold.
 fn clean(text: &str) -> String {
@@ -67,8 +72,14 @@ fn address(link: &str) -> bool {
 impl Draft {
     fn drop_note(&mut self, what: impl Into<String>) {
         let what = what.into();
-        if !self.report.dropped.contains(&what) {
+        if self.noted.len() < MAX_NOTES && !self.noted.contains(&what) {
+            self.noted.insert(what.clone());
             self.report.dropped.push(what);
+            if self.noted.len() == MAX_NOTES {
+                self.report
+                    .dropped
+                    .push("More things were left out than are listed".into());
+            }
         }
     }
 
@@ -354,12 +365,12 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
         match block {
             Block::Paragraph(Kind::Code, runs) => {
                 in_list = false;
-                code.push(
-                    plain(&runs)
-                        .chars()
+                // A line break inside the paragraph starts a new line.
+                code.extend(plain(&runs).split(['\n', '\r']).map(|line| {
+                    line.chars()
                         .filter(|&c| c == '\t' || !value::is_forbidden(c))
-                        .collect(),
-                );
+                        .collect::<String>()
+                }));
             }
             Block::Paragraph(Kind::Title, runs) if title.is_empty() => title = plain(&runs),
             Block::Paragraph(Kind::Title, runs) => {
@@ -510,16 +521,27 @@ fn typed(cell: &Cell) -> Option<(TypeName, String)> {
         _ => return None,
     };
     let decimal = Decimal::parse(number)?;
-    let format = cell.format.split(';').next().unwrap_or("");
-    // The quoted words of the format, and what is left of it.
-    let mut words = Vec::new();
+    // The literal words of the first section of the format, and its codes.
+    let mut words: Vec<String> = Vec::new();
     let mut code = String::new();
-    for (i, part) in format.split('"').enumerate() {
-        if i % 2 == 1 {
-            words.push(part.trim().to_string());
-        } else {
-            code.push_str(&part.to_lowercase());
+    let (mut word, mut bracket) = (String::new(), false);
+    let tokens = read_xlsx::tokens(&cell.format);
+    let section = tokens.split(|t| *t == (false, ';')).next().unwrap_or(&[]);
+    for &(literal, c) in section.iter().chain([&(false, ' ')]) {
+        if literal {
+            word.push(c);
+            continue;
         }
+        if !word.trim().is_empty() {
+            words.push(word.trim().to_string());
+        }
+        word.clear();
+        // Colours such as `[red]` are not codes of a date.
+        bracket |= c == '[';
+        if !bracket {
+            code.push(c);
+        }
+        bracket &= c != ']';
     }
     let currency = words.iter().find_map(|w| match w.as_str() {
         "Rp" => Some("IDR"),
@@ -612,6 +634,9 @@ fn sheet_table(draft: &mut Draft, sheet: &Sheet) {
     let formulas = sheet.cells.values().any(|c| c.formula.is_some());
     if formulas {
         draft.drop_note("Formulas were not kept. Their stored results were used");
+    }
+    if sheet.cells.values().any(|c| c.unseen) {
+        draft.drop_note("Some cells have text that cannot be seen. It was imported too");
     }
     if sheet.cells.values().any(|c| c.hidden) {
         draft.drop_note("Hidden rows or columns were imported too");

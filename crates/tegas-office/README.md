@@ -28,7 +28,9 @@ with `embed_source`. Anyone who gets such a file can read the whole source.
 ## What Excel cannot express
 
 - **Only tables.** Headings become sheet names. All other text, the images and
-  the front matter fields are not in the workbook.
+  the front matter fields are not in the workbook. A document that has any of
+  these is an error unless `tables_only` is set.
+- Links, bold and italic in a cell become plain text.
 - A number with more than 15 significant digits stops the export. With
   `allow_long_numbers` it is written as text.
 - A number with more than 30 decimal places, a date before 1 March 1900, a
@@ -39,7 +41,8 @@ with `embed_source`. Anyone who gets such a file can read the whole source.
   opens the file, not of the theme. A true or false value shows as TRUE or
   FALSE.
 - Only `{total}` and `{subtotal}` rows are formulas (`SUBTOTAL`). The `product`
-  rule is not.
+  rule is not. A total over a value that was written as text is a plain value,
+  because a formula would skip that value.
 
 ## Import is extraction
 
@@ -51,15 +54,27 @@ The draft may still have errors against its profile.
   without a language, stays text.
 - Word totals are not found. Excel totals are found by their formula.
 - Files with macros, a DTD, XML entities, unsafe part names, too many or too
-  large parts are refused.
+  large parts are refused. So is a file that grows too much when it is read:
+  over 16 MB of cell or link text or 64 MB of pictures, counting each use, or
+  tables of over a million cells.
 
 ## Comparing an embedded source
 
 The source is exported again and both files are compared by content: text,
 headings, lists, tables, pictures, links, bold, italic, struck-out and hidden
 text, headers, footers, notes, and for Excel cell values, formulas, number
-formats and hidden rows. If anything differs, the source is not given back.
+formats and hidden rows. Text made invisible by hiding it, by a size under 4 pt,
+or by the colour of what is behind it counts as hidden. In Word, a field in the
+body, a change of text direction and an element that is not known count as
+differences. If anything differs, the source is not given back.
 
-Not compared: colours, sizes and fonts (except white or tiny text), column
-widths, and the parts of the source that the file does not show. A match is not
-a signature and does not prove who wrote the file.
+**Pictures are not proven.** The source does not hold the picture bytes. A
+picture is checked only against a SHA-256 kept inside the file, and anyone who
+can edit the file can change both. Look at each picture.
+
+Not compared: other colours, sizes and fonts, the numbering style of lists,
+column widths that are not near zero, and the parts of the source that the file
+does not show. Ways to hide text that are not listed above are not found, such
+as moving it off the page, covering it with a shape, or conditions in a theme
+or style that this library does not read. A match is not a signature and does
+not prove who wrote the file.

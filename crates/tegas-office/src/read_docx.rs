@@ -1,10 +1,13 @@
 //! Reading what a Word file shows.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 
 use roxmltree::Node;
 
 use crate::embed::hash;
+use crate::ink::{self, Rgb};
+use crate::limits::{self, note, MAX_GRID, MAX_IMAGE_BYTES, MAX_TEXT_BYTES};
 use crate::xml::{self, attr, child, children, Rel};
 use crate::zip::Package;
 use crate::OfficeError;
@@ -17,7 +20,7 @@ pub(crate) struct Run {
     pub code: bool,
     pub struck: bool,
     pub hidden: bool,
-    pub link: Option<String>,
+    pub link: Option<Rc<str>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,24 +68,194 @@ pub(crate) struct Docx {
     pub odd: Vec<String>,
 }
 
+/// What is set for the look of text. A closer setting wins.
+#[derive(Clone, Copy, Default)]
+struct Props {
+    vanish: Option<bool>,
+    strike: Option<bool>,
+    double_strike: Option<bool>,
+    /// `Some(None)` is the automatic colour.
+    colour: Option<Option<Rgb>>,
+    /// Half points.
+    size: Option<u32>,
+    highlight: Option<Option<Rgb>>,
+    run_fill: Option<Option<Rgb>>,
+    /// The fill of the paragraph, or else of the table cell.
+    fill: Option<Option<Rgb>>,
+}
+
+impl Props {
+    fn over(self, base: Props) -> Props {
+        Props {
+            vanish: self.vanish.or(base.vanish),
+            strike: self.strike.or(base.strike),
+            double_strike: self.double_strike.or(base.double_strike),
+            colour: self.colour.or(base.colour),
+            size: self.size.or(base.size),
+            highlight: self.highlight.or(base.highlight),
+            run_fill: self.run_fill.or(base.run_fill),
+            fill: self.fill.or(base.fill),
+        }
+    }
+
+    /// Hidden, tiny, or in the colour of what is behind it.
+    fn unseen(&self) -> bool {
+        let behind = self
+            .highlight
+            .flatten()
+            .or(self.run_fill.flatten())
+            .or(self.fill.flatten())
+            .unwrap_or(ink::WHITE);
+        self.vanish == Some(true)
+            || self.size.is_some_and(|s| s < 8)
+            || self.colour.flatten().is_some_and(|c| ink::alike(c, behind))
+    }
+
+    fn struck(&self) -> bool {
+        self.strike == Some(true) || self.double_strike == Some(true)
+    }
+}
+
+/// The colour that a `color` or `shd` element names. A theme colour wins over
+/// the written one, as in Word.
+fn colour(
+    node: Node,
+    plain: &str,
+    theme: [&str; 3],
+    colours: &HashMap<String, Rgb>,
+) -> Option<Rgb> {
+    let [name, tint, shade] = theme;
+    let named = attr(node, name).and_then(|n| {
+        let key = match n {
+            "dark1" | "text1" => "dk1",
+            "light1" | "background1" => "lt1",
+            "dark2" | "text2" => "dk2",
+            "light2" | "background2" => "lt2",
+            "hyperlink" => "hlink",
+            "followedHyperlink" => "folHlink",
+            other => other,
+        };
+        colours.get(key).copied()
+    });
+    let Some(found) = named else {
+        return attr(node, plain).and_then(ink::rgb);
+    };
+    let part = |name: &str| attr(node, name).and_then(|v| u8::from_str_radix(v, 16).ok());
+    let found = match part(tint) {
+        Some(t) => ink::tint(found, (255 - i32::from(t)) * 1000 / 255),
+        None => found,
+    };
+    Some(match part(shade) {
+        Some(s) => ink::tint(found, (i32::from(s) - 255) * 1000 / 255),
+        None => found,
+    })
+}
+
+fn shading(properties: Option<Node>, colours: &HashMap<String, Rgb>) -> Option<Option<Rgb>> {
+    let node = child(properties?, "shd")?;
+    Some(if attr(node, "val") == Some("solid") {
+        let theme = ["themeColor", "themeTint", "themeShade"];
+        colour(node, "color", theme, colours)
+    } else {
+        let theme = ["themeFill", "themeFillTint", "themeFillShade"];
+        colour(node, "fill", theme, colours)
+    })
+}
+
+fn highlight(name: &str) -> Option<Rgb> {
+    let code = match name {
+        "black" => "000000",
+        "white" => "FFFFFF",
+        "blue" => "0000FF",
+        "cyan" => "00FFFF",
+        "green" => "00FF00",
+        "magenta" => "FF00FF",
+        "red" => "FF0000",
+        "yellow" => "FFFF00",
+        "darkBlue" => "000080",
+        "darkCyan" => "008080",
+        "darkGreen" => "008000",
+        "darkMagenta" => "800080",
+        "darkRed" => "800000",
+        "darkYellow" => "808000",
+        "darkGray" => "808080",
+        "lightGray" => "C0C0C0",
+        _ => return None,
+    };
+    ink::rgb(code)
+}
+
+/// The settings of an `rPr` element.
+fn text_props(properties: Option<Node>, colours: &HashMap<String, Rgb>) -> Props {
+    let theme = ["themeColor", "themeTint", "themeShade"];
+    let narrow = value(properties, "w")
+        .and_then(|s| s.parse::<u32>().ok())
+        .is_some_and(|s| s < 10);
+    Props {
+        vanish: on(properties, "vanish").or(narrow.then_some(true)),
+        strike: on(properties, "strike"),
+        double_strike: on(properties, "dstrike"),
+        colour: properties
+            .and_then(|p| child(p, "color"))
+            .map(|c| colour(c, "val", theme, colours)),
+        size: value(properties, "sz").and_then(|s| s.parse().ok()),
+        highlight: value(properties, "highlight").map(highlight),
+        run_fill: shading(properties, colours),
+        fill: None,
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 struct Style {
     kind: Option<Kind>,
     code: bool,
-    hidden: bool,
-    struck: bool,
+    props: Props,
+    /// A table style that changes the text of some cells.
+    conditional: bool,
+}
+
+#[derive(Default)]
+struct Styles {
+    named: HashMap<String, Style>,
+    /// The settings of every run that says nothing else.
+    base: Props,
+    paragraph: Style,
+    character: Style,
+    table: Style,
+}
+
+impl Styles {
+    fn get(&self, id: Option<&str>, or: Style) -> Style {
+        id.and_then(|i| self.named.get(i)).copied().unwrap_or(or)
+    }
 }
 
 struct Reader<'p> {
     package: &'p Package,
     rels: BTreeMap<String, Rel>,
-    styles: HashMap<String, Style>,
+    styles: Styles,
+    colours: HashMap<String, Rgb>,
+    /// Link targets by relationship id.
+    links: HashMap<String, Rc<str>>,
+    /// What the table and the cell around the paragraph set.
+    outer: Props,
+    /// What the paragraph sets for its runs.
+    inner: Props,
+    /// Reading a header or footer, where page numbers are computed.
+    margin: bool,
+    /// What the file grows into, so that it can be limited.
+    link_bytes: usize,
+    image_bytes: usize,
+    grid: usize,
+    too_much: Option<&'static str>,
     lists: HashMap<(String, usize), Level>,
     /// The next number, by shared list definition and level.
     counters: HashMap<(String, usize), u32>,
     /// The lists that have been used, by list and level.
     started: HashSet<(String, usize)>,
-    bookmarks: HashMap<String, String>,
+    bookmarks: HashMap<String, Rc<str>>,
+    /// The header, footer and note texts already listed.
+    seen: HashSet<(&'static str, String)>,
     out: Docx,
 }
 
@@ -103,20 +276,25 @@ fn monospace(font: &str) -> bool {
         .any(|m| font.contains(m))
 }
 
-/// Text that a reader cannot see: white without a fill, or tiny.
-fn invisible(properties: Option<Node>) -> bool {
-    let white = value(properties, "color").is_some_and(|c| c.eq_ignore_ascii_case("ffffff"))
-        && properties.and_then(|p| child(p, "shd")).is_none();
-    let tiny = value(properties, "sz")
-        .and_then(|s| s.parse::<u32>().ok())
-        .is_some_and(|s| s < 8);
-    white || tiny
-}
-
-fn read_styles(bytes: &[u8]) -> Result<HashMap<String, Style>, OfficeError> {
+fn read_styles(bytes: &[u8], colours: &HashMap<String, Rgb>) -> Result<Styles, OfficeError> {
     let doc = xml::parse(bytes)?;
+    let root = doc.root_element();
+    let defaults = child(root, "docDefaults");
+    let default_of = |outer: &str, inner: &str| {
+        defaults
+            .and_then(|d| child(d, outer))
+            .and_then(|d| child(d, inner))
+    };
+    let mut out = Styles {
+        base: Props {
+            fill: shading(default_of("pPrDefault", "pPr"), colours),
+            ..text_props(default_of("rPrDefault", "rPr"), colours)
+        },
+        ..Styles::default()
+    };
     let mut raw: HashMap<&str, (Style, Option<&str>)> = HashMap::new();
-    for node in children(doc.root_element(), "style") {
+    let mut default_ids = Vec::new();
+    for node in children(root, "style") {
         let Some(id) = attr(node, "styleId") else {
             continue;
         };
@@ -144,16 +322,27 @@ fn read_styles(bytes: &[u8]) -> Result<HashMap<String, Style>, OfficeError> {
         } else {
             None
         };
-        let text = child(node, "rPr");
+        let cell_fill = shading(child(node, "tcPr"), colours);
         let style = Style {
             kind,
             code: value(Some(node), "name").is_some_and(|n| n == "Code Char"),
-            hidden: on(text, "vanish").unwrap_or(false) || invisible(text),
-            struck: on(text, "strike").unwrap_or(false) || on(text, "dstrike").unwrap_or(false),
+            props: Props {
+                fill: shading(child(node, "pPr"), colours).or(cell_fill),
+                ..text_props(child(node, "rPr"), colours)
+            },
+            conditional: children(node, "tblStylePr").any(|p| {
+                child(p, "rPr").is_some_and(|r| {
+                    ["vanish", "color", "sz"]
+                        .iter()
+                        .any(|n| child(r, n).is_some())
+                })
+            }),
         };
+        if matches!(attr(node, "default"), Some("1" | "true" | "on")) {
+            default_ids.push((attr(node, "type"), id));
+        }
         raw.insert(id, (style, value(Some(node), "basedOn")));
     }
-    let mut out = HashMap::new();
     for (id, (style, parent)) in &raw {
         let mut style = *style;
         let mut next = *parent;
@@ -162,14 +351,41 @@ fn read_styles(bytes: &[u8]) -> Result<HashMap<String, Style>, OfficeError> {
             let Some((up, above)) = next.and_then(|p| raw.get(p)) else {
                 break;
             };
-            style.hidden |= up.hidden;
-            style.struck |= up.struck;
+            style.props = style.props.over(up.props);
             style.kind = style.kind.or(up.kind);
+            style.conditional |= up.conditional;
             next = *above;
         }
-        out.insert(id.to_string(), style);
+        out.named.insert(id.to_string(), style);
+    }
+    for (kind, id) in default_ids {
+        let style = out.named.get(id).copied().unwrap_or_default();
+        match kind {
+            Some("paragraph") => out.paragraph = style,
+            Some("character") => out.character = style,
+            Some("table") => out.table = style,
+            _ => {}
+        }
     }
     Ok(out)
+}
+
+/// A list marker that could be read as part of the text.
+fn wordy(level: Node) -> bool {
+    let Some(text) = value(Some(level), "lvlText") else {
+        return false;
+    };
+    let mut rest = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c == '%' {
+            chars.next();
+        } else {
+            rest.push(c);
+        }
+    }
+    // `o` is the usual second bullet.
+    rest != "o" && (rest.chars().count() > 2 || rest.chars().any(char::is_alphanumeric))
 }
 
 fn read_lists(bytes: &[u8]) -> Result<HashMap<(String, usize), Level>, OfficeError> {
@@ -187,7 +403,8 @@ fn read_lists(bytes: &[u8]) -> Result<HashMap<(String, usize), Level>, OfficeErr
                 let start = value(Some(lvl), "start")
                     .and_then(|s| s.parse().ok())
                     .unwrap_or(1);
-                kinds.insert((id, l), (bullet, start));
+                let marker = wordy(lvl).then(|| value(Some(lvl), "lvlText").unwrap_or(""));
+                kinds.insert((id, l), (bullet, start, marker));
             }
         }
     }
@@ -197,17 +414,24 @@ fn read_lists(bytes: &[u8]) -> Result<HashMap<(String, usize), Level>, OfficeErr
             continue;
         };
         for l in 0..9 {
-            if let Some(&(bullet, start)) = kinds.get(&(list, l)) {
+            if let Some(&(bullet, start, marker)) = kinds.get(&(list, l)) {
                 let level = Level {
                     shared: list.to_string(),
                     bullet,
                     start,
                     again: None,
+                    marker: marker.map(|m| m.chars().take(100).collect::<String>().into()),
                 };
                 out.insert((id.to_string(), l), level);
             }
         }
         for change in children(num, "lvlOverride") {
+            if let (Some(l), Some(lvl)) = (level(change), child(change, "lvl")) {
+                if let Some(entry) = out.get_mut(&(id.to_string(), l)).filter(|_| wordy(lvl)) {
+                    let text = value(Some(lvl), "lvlText").unwrap_or("");
+                    entry.marker = Some(text.chars().take(100).collect::<String>().into());
+                }
+            }
             let start = value(Some(change), "startOverride").and_then(|s| s.parse().ok());
             if let (Some(l), Some(start)) = (level(change), start) {
                 if let Some(entry) = out.get_mut(&(id.to_string(), l)) {
@@ -228,45 +452,93 @@ struct Level {
     start: u32,
     /// The number this list starts again at.
     again: Option<u32>,
+    /// Marker text with words or digits in it.
+    marker: Option<Rc<str>>,
 }
+
+#[derive(Default)]
+struct Field {
+    instruction: String,
+    separated: bool,
+    /// The result is a page number that the program computes.
+    skipped: bool,
+}
+
+/// The most fields inside each other.
+const MAX_FIELDS: usize = 32;
 
 #[derive(Default)]
 struct Paragraph {
     runs: Vec<Run>,
     images: Vec<Block>,
-    /// The instruction of an open field, and whether its result is skipped.
-    field: Vec<(String, bool)>,
+    /// The open fields.
+    field: Vec<Field>,
+    /// The open fields whose result is skipped.
+    skipping: usize,
+    /// Bytes of the links of the runs.
+    link_bytes: usize,
 }
 
 impl Paragraph {
     fn push(&mut self, run: Run) {
-        if run.text.is_empty() || self.field.iter().any(|f| f.1) {
+        if run.text.is_empty() || self.skipping > 0 {
             return;
         }
         if let Some(last) = self.runs.last_mut() {
-            let same = Run {
-                text: run.text.clone(),
-                ..last.clone()
-            } == run;
+            // Compared without copying the text, which grows.
+            let same = last.bold == run.bold
+                && last.italic == run.italic
+                && last.code == run.code
+                && last.struck == run.struck
+                && last.hidden == run.hidden
+                && last.link == run.link;
             if same {
                 last.text.push_str(&run.text);
                 return;
             }
         }
+        self.link_bytes += run.link.as_ref().map_or(0, |l| l.len());
         self.runs.push(run);
     }
 }
 
+/// A field that only shows a page number. A switch could make it show words.
 fn page_field(instruction: &str) -> bool {
-    matches!(
-        instruction.split_whitespace().next(),
-        Some("PAGE" | "NUMPAGES" | "SECTIONPAGES")
-    )
+    let mut words = instruction.split_whitespace();
+    let name = words.next().unwrap_or("").to_ascii_uppercase();
+    if !matches!(name.as_str(), "PAGE" | "NUMPAGES" | "SECTIONPAGES") {
+        return false;
+    }
+    while let Some(word) = words.next() {
+        let format = words.next().unwrap_or("").to_ascii_lowercase();
+        if word != "\\*" || !matches!(format.as_str(), "arabic" | "mergeformat" | "roman") {
+            return false;
+        }
+    }
+    true
+}
+
+fn link_targets(rels: &BTreeMap<String, Rel>) -> HashMap<String, Rc<str>> {
+    rels.iter()
+        .filter(|r| r.1.kind == "hyperlink")
+        .map(|r| (r.0.clone(), r.1.target.as_str().into()))
+        .collect()
 }
 
 impl Reader<'_> {
-    fn odd(&mut self, what: impl Into<String>) {
-        self.out.odd.push(what.into());
+    fn odd(&mut self, what: impl AsRef<str>) {
+        note(&mut self.out.odd, what.as_ref());
+    }
+
+    fn odd_field(&mut self, instruction: &str) {
+        let short: String = instruction.trim().chars().take(200).collect();
+        self.odd(format!("field: {short}"));
+    }
+
+    /// A field whose result is not a page number in a header or footer is
+    /// content that the program computes or keeps.
+    fn computed(&self, instruction: &str) -> bool {
+        !(self.margin && page_field(instruction))
     }
 
     fn inline(&mut self, node: Node, paragraph: &mut Paragraph, base: &Run) {
@@ -274,12 +546,14 @@ impl Reader<'_> {
             match node.tag_name().name() {
                 "r" => self.run(node, paragraph, base),
                 "hyperlink" => {
-                    let link = match (attr(node, "id"), attr(node, "anchor")) {
-                        (Some(id), _) => self.rels.get(id).map(|r| r.target.clone()),
-                        (None, Some(anchor)) => Some(format!(
-                            "#{}",
-                            self.bookmarks.get(anchor).map_or(anchor, String::as_str)
-                        )),
+                    let link: Option<Rc<str>> = match (attr(node, "id"), attr(node, "anchor")) {
+                        (Some(id), _) => self.links.get(id).cloned(),
+                        (None, Some(anchor)) => Some(
+                            self.bookmarks
+                                .get(anchor)
+                                .cloned()
+                                .unwrap_or_else(|| format!("#{anchor}").into()),
+                        ),
                         _ => None,
                     };
                     let base = Run {
@@ -290,8 +564,8 @@ impl Reader<'_> {
                 }
                 "fldSimple" => {
                     let instruction = attr(node, "instr").unwrap_or("");
-                    if !page_field(instruction) {
-                        self.odd(format!("field: {}", instruction.trim()));
+                    if self.computed(instruction) {
+                        self.odd_field(instruction);
                         self.inline(node, paragraph, base);
                     }
                 }
@@ -315,34 +589,48 @@ impl Reader<'_> {
                     self.odd("alternate content");
                     self.inline(node, paragraph, base);
                 }
-                "pPr" => {}
-                _ => self.inline(node, paragraph, base),
+                "bdo" | "dir" => {
+                    self.odd("text direction override");
+                    self.inline(node, paragraph, base);
+                }
+                "smartTag" | "sdt" | "sdtContent" | "customXml" => {
+                    self.inline(node, paragraph, base);
+                }
+                "pPr" | "rPr" | "sdtPr" | "sdtEndPr" | "smartTagPr" | "customXmlPr" | "fldData"
+                | "bookmarkStart" | "bookmarkEnd" | "proofErr" | "permStart" | "permEnd"
+                | "commentRangeStart" | "commentRangeEnd" => {}
+                name if name.contains("Range") => {}
+                name => {
+                    self.odd(format!("unknown content in a paragraph: {name}"));
+                    self.inline(node, paragraph, base);
+                }
             }
         }
     }
 
     fn run(&mut self, node: Node, paragraph: &mut Paragraph, base: &Run) {
         let properties = child(node, "rPr");
-        let style = value(properties, "rStyle")
-            .and_then(|s| self.styles.get(s))
-            .copied()
-            .unwrap_or_default();
+        let style = self
+            .styles
+            .get(value(properties, "rStyle"), self.styles.character);
         let font = properties
             .and_then(|p| child(p, "rFonts"))
             .and_then(|f| attr(f, "ascii"));
+        let shown = text_props(properties, &self.colours)
+            .over(style.props)
+            .over(self.inner);
+        if properties
+            .is_some_and(|p| child(p, "textFill").is_some() || child(p, "textOutline").is_some())
+        {
+            self.odd("text effect that can change its colour");
+        }
         let look = Run {
             text: String::new(),
             bold: base.bold || on(properties, "b").unwrap_or(false),
             italic: base.italic || on(properties, "i").unwrap_or(false),
             code: base.code || style.code || font.is_some_and(monospace),
-            struck: base.struck
-                || style.struck
-                || on(properties, "strike").unwrap_or(false)
-                || on(properties, "dstrike").unwrap_or(false),
-            hidden: base.hidden
-                || style.hidden
-                || on(properties, "vanish").unwrap_or(false)
-                || invisible(properties),
+            struck: shown.struck(),
+            hidden: shown.unseen(),
             link: base.link.clone(),
         };
         let text = |t: &str| Run {
@@ -354,32 +642,19 @@ impl Reader<'_> {
                 "t" | "delText" => paragraph.push(text(part.text().unwrap_or(""))),
                 "tab" | "ptab" => paragraph.push(text("\t")),
                 "br" | "cr" => {
-                    if attr(part, "type").is_none() {
+                    if matches!(attr(part, "type"), None | Some("textWrapping")) {
                         paragraph.push(text("\n"));
                     }
                 }
                 "noBreakHyphen" => paragraph.push(text("-")),
                 "sym" => self.odd(format!("symbol: {}", attr(part, "char").unwrap_or(""))),
-                "fldChar" => match attr(part, "fldCharType") {
-                    Some("begin") => paragraph.field.push((String::new(), false)),
-                    Some("separate") => {
-                        if let Some(field) = paragraph.field.last_mut() {
-                            field.1 = page_field(&field.0);
-                            if !field.1 {
-                                let what = format!("field: {}", field.0.trim());
-                                self.odd(what);
-                            }
-                        }
+                "fldChar" => self.field_mark(attr(part, "fldCharType"), paragraph),
+                "instrText" | "delInstrText" => match paragraph.field.last_mut() {
+                    Some(field) if !field.separated => {
+                        field.instruction.push_str(part.text().unwrap_or(""));
                     }
-                    _ => {
-                        paragraph.field.pop();
-                    }
+                    _ => self.odd("field code outside a field"),
                 },
-                "instrText" => {
-                    if let Some(field) = paragraph.field.last_mut() {
-                        field.0.push_str(part.text().unwrap_or(""));
-                    }
-                }
                 "drawing" => self.drawing(part, paragraph),
                 "pict" | "object" => {
                     let shape: String = part
@@ -395,7 +670,53 @@ impl Reader<'_> {
                     self.odd("alternate content");
                     self.inline(part, paragraph, base);
                 }
-                _ => {}
+                // These show nothing.
+                "rPr"
+                | "softHyphen"
+                | "lastRenderedPageBreak"
+                | "annotationRef"
+                | "footnoteRef"
+                | "endnoteRef"
+                | "separator"
+                | "continuationSeparator" => {}
+                name => {
+                    let inside: String = part
+                        .descendants()
+                        .filter(|n| n.tag_name().name() == "t")
+                        .filter_map(|n| n.text())
+                        .take(20)
+                        .collect();
+                    self.odd(format!("unknown content in a run: {name} {inside}"));
+                }
+            }
+        }
+    }
+
+    /// The begin, separator or end of a field.
+    fn field_mark(&mut self, mark: Option<&str>, paragraph: &mut Paragraph) {
+        match mark {
+            Some("begin") if paragraph.field.len() < MAX_FIELDS => {
+                paragraph.field.push(Field::default());
+            }
+            Some("begin") => self.odd("fields nested too deeply"),
+            Some("separate") => {
+                if let Some(field) = paragraph.field.last_mut().filter(|f| !f.separated) {
+                    field.separated = true;
+                    field.skipped = !self.computed(&field.instruction);
+                    if field.skipped {
+                        paragraph.skipping += 1;
+                    } else {
+                        self.odd_field(&field.instruction);
+                    }
+                }
+            }
+            _ => {
+                if let Some(field) = paragraph.field.pop() {
+                    paragraph.skipping -= usize::from(field.skipped);
+                    if !field.separated && self.computed(&field.instruction) {
+                        self.odd_field(&field.instruction);
+                    }
+                }
             }
         }
     }
@@ -424,6 +745,13 @@ impl Reader<'_> {
                 None
             }
         });
+        self.image_bytes = self
+            .image_bytes
+            .saturating_add(bytes.map_or(0, <[u8]>::len));
+        if self.image_bytes > MAX_IMAGE_BYTES {
+            self.too_much = Some("many pictures");
+            return;
+        }
         match (bytes, kind) {
             (Some(bytes), Some(kind)) => paragraph.images.push(Block::Image {
                 alt,
@@ -437,10 +765,17 @@ impl Reader<'_> {
 
     fn paragraph(&mut self, node: Node) -> (Kind, Paragraph) {
         let properties = child(node, "pPr");
-        let style = value(properties, "pStyle")
-            .and_then(|s| self.styles.get(s))
-            .copied()
-            .unwrap_or_default();
+        let style = self
+            .styles
+            .get(value(properties, "pStyle"), self.styles.paragraph);
+        let direct = Props {
+            fill: shading(properties, &self.colours),
+            ..Props::default()
+        };
+        self.inner = direct
+            .over(style.props)
+            .over(self.outer)
+            .over(self.styles.base);
         let mut kind = style.kind.unwrap_or(Kind::Text);
         let numbering = properties.and_then(|p| child(p, "numPr"));
         let list = value(numbering, "numId").filter(|&n| n != "0");
@@ -450,6 +785,9 @@ impl Reader<'_> {
                 .unwrap_or(0)
                 .min(8);
             let key = (list.to_string(), level);
+            if let Some(marker) = self.lists.get(&key).and_then(|l| l.marker.clone()) {
+                self.odd(format!("list marker text: {marker}"));
+            }
             kind = match self.lists.get(&key) {
                 Some(found) if !found.bullet => {
                     let shared = (found.shared.clone(), level);
@@ -460,25 +798,43 @@ impl Reader<'_> {
                     self.counters
                         .insert(shared.clone(), number.saturating_add(1));
                     // A deeper level starts again below the next item.
-                    self.counters.retain(|k, _| k.0 != shared.0 || k.1 <= level);
+                    for deeper in level + 1..9 {
+                        self.counters.remove(&(shared.0.clone(), deeper));
+                    }
                     Kind::Number(level, number)
                 }
                 _ => Kind::Bullet(level),
             };
         }
-        let base = Run {
-            hidden: style.hidden,
-            struck: style.struck,
-            ..Run::default()
-        };
         let mut paragraph = Paragraph::default();
-        self.inline(node, &mut paragraph, &base);
+        self.inline(node, &mut paragraph, &Run::default());
+        // A field that goes on into the next paragraph.
+        for field in std::mem::take(&mut paragraph.field) {
+            self.odd_field(&field.instruction);
+        }
+        self.link_bytes = self.link_bytes.saturating_add(paragraph.link_bytes);
+        if self.link_bytes > MAX_TEXT_BYTES {
+            self.too_much = Some("much link text");
+            paragraph.runs.clear();
+        }
         (kind, paragraph)
     }
 
     fn table(&mut self, node: Node) {
         let mut rows = Vec::new();
         let mut header = false;
+        let properties = child(node, "tblPr");
+        let style = self
+            .styles
+            .get(value(properties, "tblStyle"), self.styles.table);
+        if style.conditional {
+            self.odd("table style that changes the text of some cells");
+        }
+        let around = Props {
+            fill: shading(properties, &self.colours),
+            ..Props::default()
+        }
+        .over(style.props);
         for (r, row) in node
             .descendants()
             .filter(|n| n.tag_name().name() == "tr")
@@ -498,6 +854,11 @@ impl Reader<'_> {
                     && n.ancestors().find(|a| a.tag_name().name() == "tr") == Some(row)
             }) {
                 let properties = child(cell, "tcPr");
+                self.outer = Props {
+                    fill: shading(properties, &self.colours),
+                    ..Props::default()
+                }
+                .over(around);
                 let mut out = Cell {
                     merged: properties.is_some_and(|p| {
                         child(p, "gridSpan").is_some()
@@ -535,6 +896,13 @@ impl Reader<'_> {
             }
             rows.push(cells);
         }
+        self.outer = Props::default();
+        let width = rows.iter().map(Vec::len).max().unwrap_or(0).min(200);
+        self.grid = self.grid.saturating_add(rows.len().saturating_mul(width));
+        if self.grid > MAX_GRID {
+            self.too_much = Some("large tables");
+            return;
+        }
         let fields = child(node, "tblPr")
             .and_then(|p| child(p, "tblCaption"))
             .is_some_and(|c| attr(c, "val") == Some("tegas-fields"));
@@ -558,6 +926,7 @@ impl Reader<'_> {
                 "tbl" => self.table(node),
                 "sectPr" => {}
                 "altChunk" => self.odd("imported text block (altChunk)"),
+                "subDoc" | "contentPart" => self.odd("content from another part"),
                 "AlternateContent" => {
                     self.odd("alternate content");
                     self.body(node);
@@ -575,7 +944,9 @@ impl Reader<'_> {
         };
         let doc = xml::parse(bytes)?;
         let own = xml::rels(package, part)?;
+        let links = std::mem::replace(&mut self.links, link_targets(&own));
         let main = std::mem::replace(&mut self.rels, own);
+        self.margin = matches!(what, "header" | "footer");
         for p in doc.descendants().filter(|n| n.tag_name().name() == "p") {
             let (_, paragraph) = self.paragraph(p);
             let text: String = paragraph
@@ -589,12 +960,13 @@ impl Reader<'_> {
             if !paragraph.images.is_empty() {
                 self.odd(format!("picture in a {what}"));
             }
-            let entry = (what, text);
-            if !entry.1.trim().is_empty() && !self.out.around.contains(&entry) {
-                self.out.around.push(entry);
+            if !text.trim().is_empty() && self.seen.insert((what, text.clone())) {
+                self.out.around.push((what, text));
             }
         }
         self.rels = main;
+        self.links = links;
+        self.margin = false;
         Ok(())
     }
 }
@@ -607,8 +979,9 @@ pub(crate) fn read(package: &Package) -> Result<Docx, OfficeError> {
             .find(|r| r.kind == kind && !r.external)
             .and_then(|r| package.get(&r.target))
     };
+    let colours = ink::theme(part("theme"))?;
     let styles = part("styles")
-        .map(read_styles)
+        .map(|b| read_styles(b, &colours))
         .transpose()?
         .unwrap_or_default();
     let lists = part("numbering")
@@ -623,7 +996,26 @@ pub(crate) fn read(package: &Package) -> Result<Docx, OfficeError> {
             .and_then(|n| attr(n, "val"))
             .map(String::from);
     }
-    let sides: Vec<(String, &'static str)> = rels
+    let mut swapped = false;
+    if let Some(bytes) = part("settings") {
+        // `w:t1="dark1"` and so on is what every program writes.
+        swapped = xml::parse(bytes)?
+            .descendants()
+            .filter(|n| n.tag_name().name() == "clrSchemeMapping")
+            .flat_map(|n| n.attributes())
+            .any(|a| {
+                let usual = match a.name() {
+                    "bg1" => "light1",
+                    "t1" => "dark1",
+                    "bg2" => "light2",
+                    "t2" => "dark2",
+                    other => other,
+                };
+                a.value() != usual
+            });
+    }
+    // Each part is read once, however many relationships name it.
+    let sides: BTreeSet<(String, &'static str)> = rels
         .values()
         .filter_map(|r| {
             let what = match r.kind.as_str() {
@@ -652,33 +1044,54 @@ pub(crate) fn read(package: &Package) -> Result<Docx, OfficeError> {
     let doc = xml::parse(bytes)?;
     let mut bookmarks = HashMap::new();
     for p in doc.descendants().filter(|n| n.tag_name().name() == "p") {
+        // The text is built once, however many bookmarks the paragraph has.
+        let mut text: Option<Rc<str>> = None;
         for mark in p
             .descendants()
             .filter(|n| n.tag_name().name() == "bookmarkStart")
         {
-            if let Some(name) = attr(mark, "name") {
-                let text: String = p
+            let Some(name) = attr(mark, "name") else {
+                continue;
+            };
+            let text = text.get_or_insert_with(|| {
+                let shown: String = p
                     .descendants()
                     .filter(|n| n.tag_name().name() == "t")
                     .filter_map(|n| n.text())
+                    .flat_map(str::chars)
+                    .take(500)
                     .collect();
-                bookmarks.insert(name.to_string(), text);
-            }
+                format!("#{shown}").into()
+            });
+            bookmarks.insert(name.to_string(), text.clone());
         }
     }
     let mut reader = Reader {
         package,
+        links: link_targets(&rels),
         rels,
         styles,
+        colours,
+        outer: Props::default(),
+        inner: Props::default(),
+        margin: false,
+        link_bytes: 0,
+        image_bytes: 0,
+        grid: 0,
+        too_much: None,
         lists,
         counters: HashMap::new(),
         started: HashSet::new(),
         bookmarks,
+        seen: HashSet::new(),
         out: Docx {
             lang,
             ..Docx::default()
         },
     };
+    if swapped {
+        reader.odd("theme colours are swapped");
+    }
     let root = doc.root_element();
     if child(root, "background").is_some() {
         reader.odd("page background");
@@ -692,5 +1105,8 @@ pub(crate) fn read(package: &Package) -> Result<Docx, OfficeError> {
     for _ in 0..ole {
         reader.odd("embedded file or control");
     }
-    Ok(reader.out)
+    match reader.too_much {
+        Some(what) => Err(limits::too_much(what)),
+        None => Ok(reader.out),
+    }
 }

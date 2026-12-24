@@ -15,6 +15,8 @@ mod docx;
 mod draft;
 mod embed;
 mod guess;
+mod ink;
+mod limits;
 mod read_docx;
 mod read_xlsx;
 mod render;
@@ -24,6 +26,7 @@ pub mod zip;
 
 use std::fmt;
 
+use tegas_core::ast::BlockKind;
 use tegas_core::diag::Diagnostic;
 
 /// What export is given besides the source.
@@ -41,6 +44,9 @@ pub struct ExportOptions<'a> {
     /// Excel only: write a number with more than 15 digits as text. Without
     /// this such a number is an error.
     pub allow_long_numbers: bool,
+    /// Excel only: write the tables and leave out everything else. Without
+    /// this, a document with other content is an error.
+    pub tables_only: bool,
 }
 
 /// The theme bytes built into the program.
@@ -56,6 +62,7 @@ impl Default for ExportOptions<'_> {
             files: &[],
             embed_source: false,
             allow_long_numbers: false,
+            tables_only: false,
         }
     }
 }
@@ -161,9 +168,20 @@ pub fn export_docx(source: &[u8], options: &ExportOptions) -> Result<Vec<u8>, Of
     docx::write(&doc, options.embed_source.then_some(source))
 }
 
-/// Writes an Excel file with one sheet for each table.
+/// Writes an Excel file with one sheet for each table. A document with more
+/// than headings and tables needs `tables_only`.
 pub fn export_xlsx(source: &[u8], options: &ExportOptions) -> Result<Vec<u8>, OfficeError> {
     let doc = render::load(source, options)?;
+    let more = doc
+        .document
+        .blocks
+        .iter()
+        .any(|b| !matches!(b.kind, BlockKind::Heading(_) | BlockKind::Table(_)));
+    if !options.tables_only && (more || !doc.fields()?.is_empty()) {
+        return Err(OfficeError::new(
+            "An Excel file holds only the tables, so the other content of the document would be lost. Ask for tables only, or export to Word",
+        ));
+    }
     xlsx::write(
         &doc,
         options.embed_source.then_some(source),

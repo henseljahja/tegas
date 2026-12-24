@@ -317,6 +317,8 @@ impl Writer<'_> {
         data.push_str("</row>");
         // The first row after the last subtotal.
         let mut start = 2;
+        // For each column, the last row with a value written as text.
+        let mut as_text = vec![0; table.columns.len()];
         for (r, row) in table.rows.iter().enumerate() {
             let line = r + 2;
             let _ = write!(data, "<row r=\"{line}\">");
@@ -333,9 +335,14 @@ impl Writer<'_> {
                 let formula = (row.kind != RowKind::Data
                     && column.sum
                     && matches!(value, Out::Number { .. })
-                    && from < line)
+                    && from < line
+                    // A formula would skip a value that is written as text.
+                    && as_text[i] < from)
                     .then(|| format!("SUBTOTAL(9,{0}{from}:{0}{1})", letters(i), line - 1));
                 self.cell(&mut data, &at, &value, kind, formula.as_deref())?;
+                if matches!(value, Out::Text(_)) {
+                    as_text[i] = line;
+                }
                 widths[i] =
                     widths[i].max(self.doc.cell_text(cell, column, verbatim)?.chars().count());
             }
@@ -464,6 +471,18 @@ fn escape_text(text: &str) -> String {
     out
 }
 
+/// The start of a text, at most `units` long as Excel counts (UTF-16).
+fn cut(text: &str, units: usize) -> &str {
+    let mut used = 0;
+    for (at, c) in text.char_indices() {
+        used += c.len_utf16();
+        if used > units {
+            return &text[..at];
+        }
+    }
+    text
+}
+
 /// A safe sheet name that no other sheet has, in any case of letters.
 fn sheet_name(wanted: &str, used: &mut HashSet<String>) -> String {
     let clean: String = wanted
@@ -480,7 +499,7 @@ fn sheet_name(wanted: &str, used: &mut HashSet<String>) -> String {
         s.trim_matches(|c: char| c == '\'' || c.is_whitespace())
             .to_string()
     };
-    let mut base = trim(&clean.chars().take(31).collect::<String>());
+    let mut base = trim(cut(&clean, 31));
     if base.is_empty() || base.eq_ignore_ascii_case("history") {
         base = format!("{base} table").trim().to_string();
     }
@@ -489,8 +508,7 @@ fn sheet_name(wanted: &str, used: &mut HashSet<String>) -> String {
     while !used.insert(name.to_lowercase()) {
         n += 1;
         let tail = format!(" {n}");
-        let head: String = base.chars().take(31 - tail.len()).collect();
-        name = format!("{}{tail}", head.trim_end());
+        name = format!("{}{tail}", cut(&base, 31 - tail.len()).trim_end());
     }
     name
 }
