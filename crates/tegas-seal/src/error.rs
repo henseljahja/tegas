@@ -1,6 +1,7 @@
 //! The codes of `spec/SEAL.md` section 13.
 
 use std::fmt;
+use tegas_core::value::is_forbidden;
 
 /// What a code does to the result of `verify`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +117,8 @@ codes! {
     S6007 "key-conflict" Refused "Two different keys have the same issuer and key ID";
     S6008 "provider-document" Refused "The answer of the login provider cannot be used";
     S6009 "fingerprint-mismatch" Refused "The company file does not have the confirmed fingerprint";
+    S6010 "key-list-scope" Refused "A company's key list holds a key of a provider that is not only this company's";
+    S6011 "root-certificate" Refused "A root certificate that you supplied cannot be used";
     S7001 "not-ready" Refused "The sealed file has a failure, so it cannot be finalized";
     S7002 "final-changed" Failed "The final PDF was not made from this sealed file, or was changed";
     S7003 "final-marker" Failed "The PDF was not made by finalize";
@@ -132,7 +135,23 @@ impl fmt::Display for Code {
     }
 }
 
-/// One thing that is wrong, or that could not be checked.
+/// Text for a message or a line of output. Control characters, line feeds and
+/// the other hidden characters are escaped, so that text from a file cannot
+/// write its own lines or change the terminal.
+pub(crate) fn shown(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_control() || is_forbidden(c) {
+            out.extend(c.escape_default());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// One thing that is wrong, or that could not be checked. Hidden characters in
+/// its texts are escaped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
     pub code: Code,
@@ -147,12 +166,12 @@ impl Problem {
         Problem {
             code,
             file: None,
-            message: message.into(),
+            message: shown(&message.into()),
         }
     }
 
     pub fn at(mut self, file: impl Into<String>) -> Problem {
-        self.file = Some(file.into());
+        self.file = Some(shown(&file.into()));
         self
     }
 }
@@ -161,9 +180,9 @@ impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} {}: ", self.code.id(), self.code.name())?;
         if let Some(file) = &self.file {
-            write!(f, "{file}: ")?;
+            write!(f, "{}: ", shown(file))?;
         }
-        f.write_str(&self.message)
+        f.write_str(&shown(&self.message))
     }
 }
 

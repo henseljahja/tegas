@@ -133,7 +133,7 @@ If a file breaks several of these, any of the fitting codes is right. After a co
 |---|---|
 | `statement-version` | `1-preview`. Any other text is S2002, and nothing else is read |
 | `algorithms` | Exactly the value above. The version fixes it. It is written out so that a reader can see it. Another value is S2002 |
-| `files` | Every file except `statement.json` and those in `signatures/`, in the order of the container |
+| `files` | Every file except `statement.json` and those in `signatures/`, in the order of the container. A name that rows 2 to 6 of section 2 do not allow is S2003 |
 | `profile`, `theme` | The names in the file names of rows 4 and 5. `profile` is the one in the front matter. `theme` is the one in the front matter, or `straventa@1.0` if there is none |
 | `title` | The `title` of the front matter, exactly |
 | `document-version` | An integer from 1 |
@@ -224,14 +224,16 @@ Worked examples are in `conformance/seal/parts.json`.
 
 ### 4.5 Broken signature files
 
-A signature file with S4001 to S4008 is **broken**: it is reported and never counted, and the others are still checked. A file with a broken signature never gives exit code 0.
+A signature file with S4001 to S4008, S5001 or S5002 is **broken**: it is reported and never counted, and the others are still checked. A file with a broken signature never gives exit code 0.
+
+A signature that is not broken, but whose login is not confirmed (S5003 to S5016), is **unconfirmed**. The checks above need no secret of the person or the provider: anyone can make a key, a nonce and a token that names somebody else, with junk as the provider's signature. So an unconfirmed signature is only a claim. `verify` reports it and never counts it. Broken and unconfirmed are not the same: an unconfirmed one can become confirmed with another trusted list or a newer key list.
 
 ## 5. Signing
 
 The program that signs does this, in this order:
 
-1. Read the file and check it as `verify` does. Refuse if the content changed, the structure is wrong, the PDF does not match, the profile rules fail, or a signature is broken. A signer is also refused if the author has not signed (S4010). Missing signatures do not block. If the author's login is not confirmed, or the PDF could not be compared, warn first.
-2. Refuse if this person already made a decision in this role (S4014).
+1. Read the file and check it as `verify` does. Refuse if the content changed, the structure is wrong, the PDF does not match, the profile rules fail, or a signature is broken. A signer is also refused if the author has not signed (S4010). Missing and unconfirmed signatures do not block. If the author's login is not confirmed, or the PDF could not be compared, warn first.
+2. Refuse if this person already made a decision in this role with a confirmed login (S4014). An unconfirmed signature in their name does not stop them.
 3. Let the person read `document.pdf` and choose to sign or to reject.
 4. Take 32 random bytes for each of: the throwaway key, the salt, `state`, and the PKCE code verifier. Build the record and the nonce.
 5. Send the person to the provider (section 5.1).
@@ -275,8 +277,8 @@ A login is **confirmed** only if every step passes. The first step that fails gi
    - an entry with this issuer, else S5003
    - which covers the domain of the person's email, else S5005
    - and holds the registration, else S5006. `aud` is a text, or a list with one text. If there is an `azp`, it must be a registration of the entry too.
-6. **Key.** Find the key by issuer and `kid` in the verifier's own key list (section 8), else S5007. The key's type must fit `alg`: an RSA key for RS256, a P-256 key for ES256 (S5009). Then check the token's signature (S5010). An ES256 signature is the 64 bytes of `r` and `s`.
-7. **Time.** `iat` and `exp` are integers. `exp` is later than `iat` by at most 86400 seconds. `nbf`, if there, is at most the clock margin after `iat`. `iat` is at most the clock margin after the present time (S5012). `iat` is inside the time of the key (S5011).
+6. **Key.** Find the key by issuer and `kid` in the verifier's own key list (section 8), else S5007. A record from a company counts only for addresses at the domain of that company, and never for Google. For others it is as if it were not there. The key's type must fit `alg`: an RSA key for RS256, a P-256 key for ES256 (S5009). Then check the token's signature (S5010). An ES256 signature is the 64 bytes of `r` and `s`.
+7. **Time.** `iat` and `exp` are integers. `exp` is later than `iat` by at most 86400 seconds. `nbf`, if there, is at most the clock margin after `iat`. `iat` is at most the clock margin after the present time (S5012). `iat` is inside the time of the key, in one of the records that count (S5011).
    **The signing time is `iat`. A token is judged at that time. It does not matter that `exp` has passed when someone verifies.**
 8. **Person again**, by the kind of the entry, below.
 
@@ -387,11 +389,12 @@ The **key list** belongs to the person who verifies. It is collected over time b
 
 - An RS256 key has `n` and `e`. An ES256 key has `x` and `y`, 32 bytes each, in place of them. `n` has 2048 to 4096 bits and no zero byte at its start. `e` is 65537. A point must be on the curve.
 - `kid` has 1 to 200 characters from U+0021 to U+007E.
-- `source` is `provider` (this program fetched it from the provider), `published` (from a list of the project) or `company` (from a list of a company).
+- `source` is `provider` (this program fetched it from the provider), `published` (from a list of the project) or `company:DOMAIN` (from the list of the company with that mail domain). `verify` prints it for each login.
+- For one issuer and `kid` there is at most one record that is not from a company, and at most one from each company. The same record twice is S6006.
 - A `kid` stands for one key of an issuer. If the same `kid` has two different keys, the list or the new key set is refused (S6007).
 - Wrong lists are S6006.
 
-**Collecting.** Fetch the key set from the `jwks_uri` of the discovery document over HTTPS, at time *t*. Use only keys with a `kid`, of type RSA, or EC with the curve P-256, that fit the rules above, and whose `use` is `sig` and whose `alg` fits, if they are there. Count the others and say so. The last look at an issuer is the latest time in its keys. A look earlier than that is refused.
+**Collecting.** Fetch the key set from the `jwks_uri` of the discovery document over HTTPS, at time *t*. Use only keys with a `kid`, of type RSA, or EC with the curve P-256, that fit the rules above, and whose `use` is `sig` and whose `alg` fits, if they are there. Count the others and say so. The last look at an issuer is the latest time in its keys. A look earlier than that is refused. Records from companies are not looked at and not changed here.
 
 - A new key: `first-seen` and `last-seen` are *t*. `not-seen-at` is the last look, or `null` if there was none.
 - A known key: `last-seen` is *t* and `gone-at` is `null`.
@@ -399,7 +402,17 @@ The **key list** belongs to the person who verifies. It is collected over time b
 
 **The time of a key** starts at `not-seen-at`, or has no start if that is `null`. It ends at `gone-at`, or at `last-seen` if that is `null`. The key margin is added on both sides. A signature outside it is S5011. So a list that was not updated for longer than the margin cannot confirm newer signatures. Update it first.
 
-**Joining two lists.** For the same key take the earliest `first-seen` and the latest `last-seen`. `not-seen-at` is the latest one that is before the new `first-seen`, else `null`. `gone-at` is the earliest one that is after the new `last-seen`, else `null`. `source` stays that of the first list.
+**Joining another list.** The person says where the list comes from. What the list says about itself does not count.
+
+| Origin | Which keys | `source` in the result |
+|---|---|---|
+| own | all | stays |
+| published by the project | all | `published`. A record `company:DOMAIN` stays one |
+| a company, by its mail domain | only keys of an issuer for which the trusted list has entries, all of them for this domain alone, and never Google. If the list holds any other key, all of it is refused (S6010) | `company:DOMAIN` |
+
+A company can speak only for itself. Without this rule its list could hold a made-up key for Google or for the provider of another company, and then forge every login there. For the same reason its records stay apart from those of the provider: they never change the times of a key that the program saw itself. The domain rule of section 6 still holds if a second company with the same provider is added later. A person can remove all records of one company.
+
+Records with the same issuer, `kid` and company, or both not from a company, are joined. Take the earliest `first-seen` and the latest `last-seen`. `not-seen-at` is the latest one that is before the new `first-seen`, else `null`. `gone-at` is the earliest one that is after the new `last-seen`, else `null`. `source` stays that of the first list. Two different keys are S6007, and then nothing is joined.
 
 **What this does not solve.** A list cannot cover keys from before collecting began. And if an old key leaks, someone could make a token with a past date. Only a time stamp (section 9) stops that.
 
@@ -416,25 +429,26 @@ stamped hash = SHA-256(frame("tegas-timestamp-v1-preview", sig, token))
 - The token is CMS `SignedData` with one signer and `TSTInfo` content. The hash algorithm is SHA-256 and the hash is the stamped hash. The time is from the clock margin before `iat` to 86400 seconds after it. The signed attributes hold the content type, the message digest and `signingCertificateV2`, and all fit. The signature is right. `SignerInfo` has version 1. Otherwise the signature file is broken (S4008).
 - The certificate has the extended key usage `timeStamping` alone, marked critical, and leads to a root that **the verifier supplied**, at the time of the stamp. If not, the time stamp is "not confirmed" (S4009, exit code 3). The signature still counts.
 
-Section 12.3 lists the algorithms for certificates. Revocation is not checked. Verify says so.
+A root certificate is one X.509 version 3 certificate in DER, with a key that section 12.3 allows. Another file, such as PEM text, is refused when it is given (S6011), and never left out without a word. Section 12.3 lists the algorithms for certificates. Revocation is not checked. Verify says so.
 
 ## 10. Merge, status and complete
 
 - `merge` takes copies with the same bytes of `statement.json`, and so the same statement hash (S8001). All other files must be unchanged in each copy.
 - The result holds every distinct signature file, by its hash. Merging in any order gives the same bytes.
-- Broken signature files, and those of people who are not named, are left out. The program lists each one with its code.
-- `status` counts without a trusted list. It must say that logins were not checked.
+- Broken signature files (section 4.5), and so those of people who are not named, are left out. The program lists each one with its code.
+- If the person gives a trusted list and a key list, unconfirmed signatures are left out and listed too. This also works with one copy, to clean a file that holds forged signatures. Look at the list: an old key list also leaves out good signatures. Without the lists they are all kept.
+- `status`, and `merge` without the lists, count every signature that is not broken. These are claims. The program must say that logins were not checked and that anyone can make such a signature.
 
-For each signer:
+`verify` counts only signatures with a confirmed login. For each signer:
 
 | State | When |
 |---|---|
-| `signed` | at least one unbroken signature with `sign`, and none with `reject` |
+| `signed` | at least one counted signature with `sign`, and none with `reject` |
 | `rejected` | at least one with `reject`, and none with `sign` |
 | `both` | both kinds. Both are kept |
 | `missing` | none |
 
-"N of M signed" counts the state `signed`. A copy is **complete** if the author has signed and every signer has the state `signed`. If one person has several signatures with the same decision, show the confirmed one with the earliest `iat`, then the one with the smallest file name.
+"N of M signed" counts the state `signed`. A copy is **complete** if the author has signed and every signer has the state `signed`. If one person has several signatures with the same decision, show the one with the earliest `iat`, then the one with the smallest file name.
 
 Any change to the content makes a new version with its own statement, and everyone signs again.
 
@@ -448,8 +462,17 @@ marker = LF "%tegas-final 1-preview engine=" ENGINE " attach=" ("no" / "yes") LF
 ```
 
 - The final PDF starts with the exact bytes of `document.pdf`. The marker is a PDF comment. The added part is a PDF incremental update, made by the engine named in the marker.
-- The signature page shows: the title, the statement hash, the engine version, the author and each signer with name ("entered by the author"), email, provider, decision and time ("time in the login token"). It says that these are preview signatures, that PDF readers do not show them as PDF signatures, and how to verify with the sealed file.
+- The signature page shows: the title, the statement hash, the engine version, the author and each signer with name ("entered by the author"), email, provider, decision and time ("time in the login token"). It also has the sentences below.
 - The page depends only on the sealed file. The engine must give the same bytes for the same input.
+- There is no page for a file in which not everybody signed, because the page says "Signed" for each signer.
+- These sentences are on the page. They are part of the bytes that `verify` compares, so they are **fixed for each engine version**. Another text needs a new engine version:
+
+```text
+Preview signatures. Do not use them for real sign-offs.
+PDF readers do not show these signatures. This PDF is a reading copy. The sealed file is the record.
+To check it, run: tegas verify final.pdf report.tegasx
+```
+
 - The sealed file is not attached. With `attach=yes` it is, with its exact bytes. The final PDF then holds emails, attachments and login tokens.
 - The final PDF is a reading copy. The sealed file is the record.
 
@@ -470,29 +493,36 @@ marker = LF "%tegas-final 1-preview engine=" ENGINE " attach=" ("no" / "yes") LF
 | another name | `custom` |
 
    A theme that breaks SPEC section 15 is `wrong`, unless it is `unknown`. For an `unknown` profile the rules are "not checked" if the program cannot read it.
-4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007). A lower version that was released is "not checked", and the program names the release that can check it (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".
-5. Every signature (sections 4, 6, 9), then the count (section 10). A missing signer is S4011, a missing author S4010, a rejection S4012, both decisions S4013.
+4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009 and the answer is "not checked", because nothing was compared. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007). A lower version that was released is "not checked", and the program names the release that can check it (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".
+5. Every signature (sections 4, 6, 9), then the count of the confirmed ones (section 10). A time stamp of an unconfirmed signature is not judged further than section 4.5. A missing signer is S4011, a missing author S4010, a rejection S4012, both decisions S4013.
 6. What the user asked for: the author's email (S3011), the profile (S3010). `--require-profile` is met only by that name in the state `released`, or `custom` if the name is not a released one.
 7. The final PDF, if there is one (12.2).
 
 `iat`, the token's own time, is called "time in the login token", never "signing time proven".
 
-**Newer versions.** The user may supply other sealed files. One counts as newer if its content is unchanged, its `previous` is this statement hash, and it has the same author email and provider with a confirmed author signature. Then the answer is `supplied`. If `previous` fits but the rest does not, it is `not-confirmed`. Else `none-supplied`. This never changes the exit code. Never say "this is the latest version".
+**Newer versions.** The user may supply other sealed files. A file is **linked** if its `previous` is this statement hash, or that of another linked file. So version 3 is linked if version 2 is supplied too. The first rule that fits gives the answer:
+
+1. `supplied`: a linked file has unchanged content, the same author email and provider, and a confirmed author signature. The files between need not be signed, because the hash names them.
+2. `not-confirmed`: a file cannot be read, or a linked file does not pass rule 1, or a file that is not linked names the same author and a higher `document-version`.
+3. `none-supplied`: all else.
+
+For each file of rule 2 there is a note with its name and the reason, also when the answer is `supplied`. If the sealed file itself cannot be read and others were supplied, the answer is `not-confirmed`. This never changes the exit code. Never say "this is the latest version".
 
 ### 12.2 The final PDF
 
 1. It does not start with the bytes of `document.pdf`: `does-not-match` (S7002).
 2. No right marker follows: `does-not-match` (S7003).
-3. The engine in the marker is not the program's own: as in 12.1 step 4, with S7004 for "not checked" and S3008 for a made-up version.
-4. Make the final PDF again from the sealed file. If it is equal: `matches`. If the given file starts with it and goes on, something was added after finalizing (below). Else `does-not-match` (S7002). The page lists the signatures in the sealed file, so a merge after finalizing also gives S7002. Finalize again.
+3. The sealed file could not have been finalized: `does-not-match` (S7002). That is so if a signature is broken, if the author or a signer does not have the state `signed` when unconfirmed signatures are counted too, or if there is any failure from S1001 to S3008. Do not make the page then: it would say that people signed who did not.
+4. The engine in the marker is not the program's own: as in 12.1 step 4, with S7004 for "not checked" and S3008 for a made-up version.
+5. Make the final PDF again from the sealed file. If the engine fails: `not-checked` (S3009). If it is equal: `matches`, or `not-confirmed` if there is an unconfirmed signature, because the page may name its person. If the given file starts with it and goes on, something was added after finalizing (below). Else `does-not-match` (S7002). The page lists the signatures in the sealed file, so a merge after finalizing also gives S7002. Finalize again.
 
 If something was added, the state is `not-confirmed` and the answer is: "changed after finalizing, final PDF pages not confirmed, rely on the sealed file" (S7005, exit code 3). This stays so even when a stamp is confirmed, because an added part can also change how a page looks, and this version does not check that.
 
-In step 3 the end of the finalized part is not known. So PDF signatures are looked for in everything after the marker.
+In step 4 the end of the finalized part is not known. So PDF signatures are looked for in everything after the marker. With `attach=yes`, the first place that holds the exact bytes of the sealed file is skipped, because an attachment in it may itself be a signed PDF. The engine should compress the sealed file, or embed its exact bytes.
 
 ### 12.3 PDF signatures in the added part
 
-A program looks for `/ByteRange` in the added bytes. The text must be `[0 B C D]` with `<` hex `>` from B to C, and the range must fit in the file. The hex, without zero bytes behind the DER value, is a CMS `SignedData`.
+A program looks for the name `/ByteRange` in the added bytes. As in every PDF name, each character may also be written as `#` and two hex digits, such as `/Byte#52ange`. The text must be `[0 B C D]` with `<` hex `>` from B to C, and the range must fit in the file. The hex, without zero bytes behind the DER value, is a CMS `SignedData`.
 
 | Kind | How it is recognised |
 |---|---|
@@ -501,6 +531,8 @@ A program looks for `/ByteRange` in the added bytes. The text must be `[0 B C D]
 | `other` | the rest, and everything that cannot be read |
 
 These words are only a guess at what a signature claims to be. They give no trust. They have not been compared with real stamps.
+
+**This search can miss a signature**, for example one inside a compressed part, and anyone can put the word "meterai" in their own certificate, which turns S7006 into S7007. So exit code 3 with S7005 does not mean that the final PDF holds no foreign signature, and `certified` = `no` means only that none was found. Rely on the sealed file.
 
 | State | When |
 |---|---|
@@ -524,7 +556,7 @@ Separate answers, never one green tick. JSON:
 | `exit-code` | see 12.5 |
 | `complete` | true or false |
 | `content-unchanged` | `yes`, `no` |
-| `pdf-matches-source` | `yes`, `no`, `not-checked` |
+| `pdf-matches-source` | `yes`, `no`, `not-checked`. S3009 is `not-checked` and still a failure |
 | `final-pdf` | `matches`, `does-not-match`, `not-confirmed`, `not-checked`, `none-supplied` |
 | `statement` | its SHA-256. `null` if the container is broken |
 | `title`, `document-version`, `previous`, `engine` | from the statement |
@@ -534,15 +566,19 @@ Separate answers, never one green tick. JSON:
 | `signers` | people, in the order of the statement |
 | `signed`, `required` | the two numbers of "N of M signed" |
 | `missing`, `rejected` | emails. `both` counts as rejected |
-| `logins-confirmed`, `logins` | how many of the author and signers who made a decision have a confirmed login, and how many made one |
-| `certified` | `no`, `confirmed`, `not-confirmed`: a PSrE signature on the final PDF |
+| `unconfirmed` | unconfirmed signatures (section 4.5), by file name. For each: `file`, `role`, `email` and `provider` of the person that it claims to be from, `decision` (`sign`, `reject`), `login-code` |
+| `logins-confirmed`, `logins` | how many of the author and signers have a confirmed login, and how many have any signature that is not broken |
+| `certified` | a PSrE signature on the final PDF: `no` (none found), `confirmed`, `not-confirmed`, `not-checked` (the final PDF was not searched, because it failed before), `none-supplied` (no final PDF) |
 | `pdf-signatures` | for each: `kind`, `state`, `subject`, `issuer`, `time`, `covers-whole-file` |
 | `newer-version` | `none-supplied`, `supplied`, `not-confirmed` |
+| `newer-version-notes` | texts: which supplied file could not be read or linked, and why |
 | `unused-attachments` | attachments that the document does not name. A reader of the PDF may not know of them |
 | `problems` | for each: `code`, `name`, `result` (`failed`, `not-checked`), `file` or `null`, `message` |
 | `note` | `Facts and legal terms were not checked.` |
 
-A person: `email`, `name`, `provider`, `user-id`, `state` (section 10), `reason`, `time`, `login` (`confirmed`, `not-confirmed`, or `null` if there is no signature), `login-code` (why it is not confirmed), `registration`, `vouched-by`, `source` (the source of the entry), `timestamp` (`null`, or `state` and `time`).
+A person: `email`, `name`, `provider`, `user-id`, `state` (section 10), `reason`, `time`, `login` (`confirmed`, `not-confirmed` if there are only unconfirmed signatures, or `null` if there is no signature). With `not-confirmed` the state is `missing`, and `reason`, `time` and `timestamp` are `null`, `login-code` (why it is not confirmed), `registration`, `vouched-by`, `source` (the source of the entry), `key-source` (the `source` of the key), `timestamp` (`null`, or `state` and `time`).
+
+**Text from the file is not trusted.** In every message and every line of text output, a character of the hidden list of SPEC section 3, a line feed and every other control character is escaped, such as `\n` or `\u{1b}`. Otherwise a file could write its own report. The text output also gives for each person the provider address, the source of the entry and of the key, whether there is a time stamp and whether it is confirmed, and the full reason of a rejection.
 
 If the container is broken, `statement` and everything that comes from it is `null` or empty, and `problems` says why.
 
@@ -552,7 +588,7 @@ If the container is broken, `statement` and everything that comes from it is `nu
 |---|---|
 | 0 | Every check ran and passed, and this copy is complete |
 | 1 | Something failed: changed, incomplete, rejected, the PDF does not match, the profile rules fail, a signature is broken, or a login is not confirmed |
-| 2 | The tool could not run, for example because a trusted list cannot be read |
+| 2 | The tool could not run, for example because a trusted list or a root certificate that the user supplied cannot be read (S6011) |
 | 3 | Nothing failed, but something could not be checked |
 
 If a problem with `failed` is there, the code is 1. Else, if one with `not-checked` is there, it is 3. Else 0.
@@ -628,6 +664,8 @@ A code never changes its meaning. A retired code is never used again. "Failed" g
 | S6007 | key-conflict | refused | Two different keys have the same issuer and key ID |
 | S6008 | provider-document | refused | The answer of the login provider cannot be used |
 | S6009 | fingerprint-mismatch | refused | The company file does not have the confirmed fingerprint |
+| S6010 | key-list-scope | refused | A company's key list holds a key of a provider that is not only this company's |
+| S6011 | root-certificate | refused | A root certificate that you supplied cannot be used |
 | S7001 | not-ready | refused | The sealed file has a failure, so it cannot be finalized |
 | S7002 | final-changed | failed | The final PDF was not made from this sealed file, or was changed |
 | S7003 | final-marker | failed | The PDF was not made by finalize |
@@ -660,6 +698,7 @@ A program must accept everything within these limits and must never crash on any
 
 ## 15. What this does not prove
 
+- That a signature exists, if only `status` or `merge` says so. They do not check logins unless they get the lists.
 - That the signer really read the document.
 - That the provider or a company's IT admin did not sign in someone's place.
 - That nobody rejected. Someone can delete a rejection from their copy. It then shows as missing. If the same person also signed, the copy can even look complete.

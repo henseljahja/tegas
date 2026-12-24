@@ -1,5 +1,5 @@
 {
   "exit-code": 1,
-  "codes": ["S5016"],
-  "fields": {"complete":true,"signed":1,"logins":2,"logins-confirmed":1}
+  "codes": ["S4011", "S5016"],
+  "fields": {"complete":false,"signed":0,"rejected":[],"logins":2,"logins-confirmed":1}
 }

@@ -35,11 +35,11 @@ pub use container::{Attachment, Container, MAX_FILES, MAX_SEALED, MAX_SIGNATURES
 pub use engine::{PageLine, RenderInput, Renderer, SignaturePage};
 pub use error::{Code, Outcome, Problem, CODES};
 pub use keys::{
-    discovery_address, read_discovery, Discovery, Key, KeyList, KeySource, Observed, PublicKey,
-    KEY_MARGIN,
+    discovery_address, read_discovery, Discovery, Key, KeyList, KeyListOrigin, KeySource, Observed,
+    PublicKey, KEY_MARGIN,
 };
 pub use overview::{State, Status};
-pub use pdf::{PdfSignature, PdfSignatureKind, Roots, MAX_FINAL};
+pub use pdf::{PdfSignature, PdfSignatureKind, RootUse, Roots, MAX_FINAL};
 pub use sign::{
     add_timestamp, complete_signature, finalize_plan, merge, prepare_signature, seal,
     signature_file_name, status, Completed, FinalizePlan, LoginRequest, Merged, PendingSignature,
@@ -52,4 +52,4 @@ pub use trust::{
     company_file_address, CompanyFile, Entry, ProviderKind, Source, TrustedList, GOOGLE,
     PUBLIC_MAIL_DOMAINS,
 };
-pub use verify::{verify, PersonReport, Report, SealedReport, VerifyOptions};
+pub use verify::{verify, PersonReport, Report, SealedReport, UnconfirmedReport, VerifyOptions};

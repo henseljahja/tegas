@@ -2,7 +2,7 @@
 
 use crate::bytes::{b64url, email_domain, percent, same_email, sha256};
 use crate::cms;
-use crate::container::{Attachment, Container};
+use crate::container::{Attachment, Container, MAX_SIGNATURES};
 use crate::engine::{PageLine, RenderInput, Renderer, SignaturePage};
 use crate::error::{fail, Code, Outcome, Problem, Result};
 use crate::form::{self, object, Reader};
@@ -346,6 +346,7 @@ fn check_undecided(
         Role::Author => None,
         Role::Signer => container.statement.signers.iter().position(|p| p == person),
     };
+    // An unconfirmed signature in someone's name must not stop them.
     if overview.state(signer) == State::Missing {
         Ok(())
     } else {
@@ -381,8 +382,13 @@ pub fn prepare_signature(
         ..*options
     };
     let report = verify::verify(sealed, &options);
+    // Without the author's key a signer is warned, not refused.
+    let author_claimed = Overview::of(&container).state(None) != State::Missing;
     let mut warnings = Vec::new();
     for problem in report.problems {
+        if problem.code == Code::S4010 && author_claimed {
+            continue;
+        }
         if problem.code.outcome() == Outcome::Failed && !may_go_on(problem.code, request.role) {
             return Err(problem);
         }
@@ -391,7 +397,8 @@ pub fn prepare_signature(
             warnings.push(problem);
         }
     }
-    check_undecided(&container, &Overview::of(&container), request.role, person)?;
+    let overview = Overview::confirmed(&container, &options);
+    check_undecided(&container, &overview, request.role, person)?;
     let record = Record {
         statement: container.statement_hash(),
         role: request.role,
@@ -471,7 +478,8 @@ pub fn complete_signature(
         );
     }
     let person = find_person(&container.statement, record.role, &pending.email)?;
-    check_undecided(&container, &Overview::of(&container), record.role, person)?;
+    let overview = Overview::confirmed(&container, options);
+    check_undecided(&container, &overview, record.role, person)?;
 
     let token = Token::parse(id_token)?;
     if !token.is_for(person) {
@@ -542,13 +550,14 @@ pub fn add_timestamp(sealed: &[u8], signature: &str, answer: &[u8]) -> Result<(V
     Ok((container.to_bytes()?, name))
 }
 
-/// Who signed. Logins are not checked: only `verify` does that.
+/// Who signed, as the file claims. Logins are not checked: only `verify` does
+/// that. Show `Status::note` with it.
 pub fn status(sealed: &[u8]) -> Result<Status> {
     let container = Container::open(sealed)?;
     if let Some(problem) = container.check_hashes().into_iter().next() {
         return Err(problem);
     }
-    Ok(Status::of(&container, &Overview::of(&container)))
+    Ok(Status::of(&container, &Overview::of(&container), false))
 }
 
 #[derive(Debug)]
@@ -559,8 +568,14 @@ pub struct Merged {
     pub status: Status,
 }
 
-/// Joins copies of the same sealed document.
-pub fn merge(copies: &[&[u8]]) -> Result<Merged> {
+/// Joins copies of the same sealed document. With `logins`, signatures whose
+/// login is not confirmed by its trusted list and keys are left out too. Use
+/// that, also with one copy, to clean a file that holds forged signatures.
+pub fn merge(copies: &[&[u8]], logins: Option<&VerifyOptions>) -> Result<Merged> {
+    let look = |container: &Container| match logins {
+        Some(options) => Overview::confirmed(container, options),
+        None => Overview::of(container),
+    };
     let mut result: Option<Container> = None;
     let mut signatures = BTreeMap::new();
     let mut left_out = Vec::new();
@@ -582,11 +597,12 @@ pub fn merge(copies: &[&[u8]]) -> Result<Merged> {
                 ),
             );
         }
-        let overview = Overview::of(&copy);
+        let overview = look(&copy);
         left_out.extend(overview.broken.into_iter().map(|p| (i, p)));
-        for (name, _) in overview.good {
-            if let Some(bytes) = copy.signatures.remove(&name) {
-                signatures.insert(name, bytes);
+        left_out.extend(overview.unconfirmed.into_iter().map(|u| (i, u.problem)));
+        for one in overview.good {
+            if let Some(bytes) = copy.signatures.remove(&one.name) {
+                signatures.insert(one.name, bytes);
             }
         }
         result.get_or_insert(copy);
@@ -594,12 +610,18 @@ pub fn merge(copies: &[&[u8]]) -> Result<Merged> {
     let Some(mut container) = result else {
         return fail(Code::S8001, "There is no copy to merge");
     };
+    if signatures.len() > MAX_SIGNATURES {
+        return fail(
+            Code::S1001,
+            format!("Together the copies hold more than {MAX_SIGNATURES} signatures. Merge with your trusted list and key list, which leaves out forged ones"),
+        );
+    }
     container.signatures = signatures;
     let sealed = container.to_bytes()?;
     Ok(Merged {
         sealed,
         left_out,
-        status: Status::of(&container, &Overview::of(&container)),
+        status: Status::of(&container, &look(&container), logins.is_some()),
     })
 }
 
@@ -613,20 +635,29 @@ pub struct FinalizePlan {
     pub attach: Option<Vec<u8>>,
 }
 
+/// The verifier compares these bytes. Change them only together with the engine
+/// version (SEAL section 11).
 const NOTES: [&str; 3] = [
     "Preview signatures. Do not use them for real sign-offs.",
     "PDF readers do not show these signatures. This PDF is a reading copy. The sealed file is the record.",
-    "To check it, run: tegas verify final.pdf --sealed report.tegasx",
+    "To check it, run: tegas verify final.pdf report.tegasx",
 ];
 
 impl FinalizePlan {
+    /// Refuses a file in which not everybody signed, because the page says so.
     pub(crate) fn of(
         container: &Container,
         sealed: &[u8],
         engine: &str,
         attach: bool,
-    ) -> FinalizePlan {
+    ) -> Result<FinalizePlan> {
         let overview = Overview::of(container);
+        if !overview.is_complete(container) {
+            return fail(
+                Code::S7001,
+                "Not everybody signed, or somebody rejected. There is no final PDF of this file",
+            );
+        }
         let line = |signer: Option<usize>, person: &Person, decision: &str| PageLine {
             name: person.name.clone(),
             email: person.email.clone(),
@@ -635,13 +666,13 @@ impl FinalizePlan {
             // The earliest, so that the page depends only on the sealed file.
             time: overview
                 .by(signer)
-                .filter_map(|c| c.1.token.time())
+                .filter_map(|c| c.checked.token.time())
                 .min()
                 .map(time::to_text)
                 .unwrap_or_default(),
         };
         let statement = &container.statement;
-        FinalizePlan {
+        Ok(FinalizePlan {
             base: [&container.pdf[..], pdf::marker(engine, attach).as_bytes()].concat(),
             page: SignaturePage {
                 title: statement.title.clone(),
@@ -657,7 +688,7 @@ impl FinalizePlan {
                 notes: NOTES.map(String::from).to_vec(),
             },
             attach: attach.then(|| sealed.to_vec()),
-        }
+        })
     }
 
     /// Makes the final PDF.
@@ -707,12 +738,7 @@ pub fn finalize_plan(sealed: &[u8], attach: bool, options: &VerifyOptions) -> Re
             format!("The sealed file is not ready to finalize. {problem}"),
         );
     }
-    Ok(FinalizePlan::of(
-        &container,
-        sealed,
-        renderer.version(),
-        attach,
-    ))
+    FinalizePlan::of(&container, sealed, renderer.version(), attach)
 }
 
 /// The name of a signature file inside the container.

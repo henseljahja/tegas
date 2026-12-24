@@ -402,6 +402,21 @@ impl Sig {
     }
 }
 
+/// Text for a JSON string with every control character escaped.
+pub fn json_text(text: &str) -> String {
+    let mut out = String::new();
+    for c in escape(text).chars() {
+        match c {
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c < ' ' => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 /// The files of a sealed file, in the order they are written.
 #[derive(Clone)]
 pub struct Files(pub Vec<(String, Vec<u8>)>);
@@ -538,6 +553,18 @@ impl Files {
             .find(|f| f.0 == "statement.json")
             .unwrap()
             .1))
+    }
+
+    /// Everything of a signature that needs no login: anyone can make this.
+    pub fn forged(&self, email: &str, reason: Option<&str>) -> Sig {
+        self.sig_with(email, reason, |nonce| {
+            format!(
+                "{}.{}.{}",
+                b64url(br#"{"alg":"RS256","kid":"x"}"#),
+                b64url(with_times(&claims(email, nonce), NOW - 60).as_bytes()),
+                b64url(&[7; 256])
+            )
+        })
     }
 
     /// Adds a signature file under its right name, in the right place.

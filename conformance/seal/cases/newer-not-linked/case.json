@@ -1,0 +1,14 @@
+{
+  "about": "The user supplied version 3, but not version 2, which links it to this one",
+  "spec": "12.1",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/newer-not-linked/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": ["cases/newer-not-linked/other.tegasx"],
+  "expect-author": null,
+  "require-profile": null
+}

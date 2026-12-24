@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::certs::{Authority, Use};
+use common::certs::{roots, Authority, Use};
 use common::engine::FakeEngine;
 use common::*;
 use tegas_seal::*;
@@ -122,12 +122,12 @@ fn full_round() {
     assert_eq!((report.exit_code(), report.signed()), (1, (1, 3)));
 
     let views: Vec<&[u8]> = copies.iter().map(Vec::as_slice).collect();
-    let merged = merge(&views).unwrap();
+    let merged = merge(&views, None).unwrap();
     assert!(merged.left_out.is_empty() && merged.status.is_complete());
     let turned: Vec<&[u8]> = views.iter().rev().copied().collect();
-    assert_eq!(merge(&turned).unwrap().sealed, merged.sealed);
+    assert_eq!(merge(&turned, None).unwrap().sealed, merged.sealed);
     assert_eq!(
-        merge(&[&merged.sealed, &sealed]).unwrap().sealed,
+        merge(&[&merged.sealed, &sealed], None).unwrap().sealed,
         merged.sealed
     );
 
@@ -143,7 +143,8 @@ fn full_round() {
         .join(" ");
     for line in [
         "Signed: 3 of 3",
-        "Author: hana@vendor.example, login confirmed (Google, managed by vendor.example;",
+        "Author: hana@vendor.example, login confirmed by https://accounts.google.com (Google, managed by vendor.example;",
+        "key fetched from the provider), time in the login token 2026-12-24T09:59:00Z, no time stamp",
         "the admin of client.example vouches for this address",
         "by user ID",
         "preview",
@@ -295,7 +296,7 @@ fn reject_and_double_decisions() {
 
     // Two copies with different decisions: both are kept.
     let signed = w.sign(&sealed, BUDI);
-    let merged = merge(&[&signed, &rejected]).unwrap();
+    let merged = merge(&[&signed, &rejected], None).unwrap();
     assert_eq!(merged.status.signers[0].1, State::Both);
     let report = verify(&merged.sealed, &w.options());
     assert_eq!(
@@ -312,7 +313,10 @@ fn a_new_version_needs_everyone_again() {
     let first = w.sign(&w.sign(&w.seal(&[BUDI], None).unwrap(), HANA), BUDI);
     let draft = w.seal(&[BUDI], Some(&first)).unwrap();
     let second = w.sign(&draft, HANA);
-    assert_eq!(merge(&[&first, &second]).unwrap_err().code, Code::S8001);
+    assert_eq!(
+        merge(&[&first, &second], None).unwrap_err().code,
+        Code::S8001
+    );
     let report = verify(&second, &w.options());
     let sealed = report.sealed.as_ref().unwrap();
     assert_eq!(sealed.document_version, 2);
@@ -320,9 +324,10 @@ fn a_new_version_needs_everyone_again() {
     assert_eq!(report.signed(), (0, 1));
 
     for (others, answer) in [
-        (vec![&second[..]], "supplied"),
-        (vec![&draft[..]], "not-confirmed"),
-        (vec![&first[..], b"junk"], "none-supplied"),
+        (vec![("v2", &second[..])], "supplied"),
+        (vec![("v2", &draft[..])], "not-confirmed"),
+        (vec![("v1", &first[..])], "none-supplied"),
+        (vec![("v1", &first[..]), ("junk", b"junk")], "not-confirmed"),
     ] {
         let report = verify(
             &first,
@@ -341,7 +346,7 @@ fn merge_leaves_out_broken_signatures() {
     let mut files = Files::normal(&[BUDI]).signed(&[HANA, BUDI]);
     let good = files.zip();
     files.add(b"{}".to_vec());
-    let merged = merge(&[&files.zip()]).unwrap();
+    let merged = merge(&[&files.zip()], None).unwrap();
     assert_eq!(merged.sealed, good);
     assert_eq!(merged.left_out.len(), 1);
     assert_eq!(merged.left_out[0].1.code, Code::S4001);
@@ -350,7 +355,7 @@ fn merge_leaves_out_broken_signatures() {
     files.add(b"{}".to_vec());
     let error = w.prepare(&files.zip(), BUDI, Decision::Sign).err().unwrap();
     assert_eq!(error.code, Code::S4001);
-    assert_eq!(merge(&[]).unwrap_err().code, Code::S8001);
+    assert_eq!(merge(&[], None).unwrap_err().code, Code::S8001);
 }
 
 #[test]
@@ -397,10 +402,7 @@ fn time_stamps() {
     assert_ne!(name, done.signature);
     let report = verify(&stamped, &w.options());
     assert_eq!((codes(&report), report.exit_code()), (vec![Code::S4009], 3));
-    let roots = Roots {
-        timestamp: vec![root.cert.clone()],
-        ..Roots::default()
-    };
+    let roots = roots(RootUse::Timestamp, &[&root]);
     let with_roots = |now| {
         verify(
             &stamped,
@@ -420,7 +422,7 @@ fn time_stamps() {
     // Judged at the time of the stamp, also long after the certificate ended.
     assert_eq!(with_roots(NOW + 9 * 365 * DAY).exit_code(), 0);
     // Both files of one person count once.
-    let merged = merge(&[&stamped, &done.sealed]).unwrap();
+    let merged = merge(&[&stamped, &done.sealed], None).unwrap();
     assert_eq!(merged.status.signed(), 1);
     assert!(merged.status.is_complete());
 }
@@ -447,10 +449,7 @@ fn stamps_with_a_wrong_certificate() {
         let mut sig = files.sig(BUDI, None);
         sig.timestamp = Some(authority.stamp(&sig.stamped_hash(), NOW));
         files.add(sig.bytes());
-        let roots = Roots {
-            timestamp: roots.iter().map(|r| r.cert.clone()).collect(),
-            ..Roots::default()
-        };
+        let roots = common::certs::roots(RootUse::Timestamp, &roots);
         let options = VerifyOptions {
             roots: &roots,
             ..w.options()

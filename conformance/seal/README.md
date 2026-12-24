@@ -23,7 +23,7 @@ All people, companies, providers and keys are made up. The keys come from fixed 
 | `now` | The present time for this case. Do not use the clock |
 | `sealed` | The file to verify |
 | `trusted`, `keys` | The lists of the person who verifies |
-| `engine` | `null` if the program must act as if it had no PDF engine. Else its `version`, the `released` versions, and what it makes: `pdf` from the source, `final` as the final PDF. Use these files in place of your own engine |
+| `engine` | `null` if the program must act as if it had no PDF engine. Else its `version`, the `released` versions, and what it makes: `pdf` from the source (`null` if the engine fails), `final` as the final PDF. Use these files in place of your own engine |
 | `roots` | Root certificates in DER, for each use |
 | `final` | The final PDF to verify, or `null` |
 | `others` | Files that may be newer versions |
@@ -45,6 +45,6 @@ It needs only Python. It checks the files, not a Tegas program. It works out the
 
 ## Not covered
 
-- S1001 (limits), because the files would be large, and S3009.
-- S4014, S6004, S6009, S7001 and S8001. They belong to commands other than `verify`. The tests of the crate cover them.
+- Most limits of S1001, because the files would be large. Two small ones have a case.
+- S4014, S6004, S6009, S6010, S6011, S7001 and S8001. They belong to commands other than `verify`. The tests of the crate cover them.
 - Real tokens of Google, Microsoft, Okta or Keycloak, real time stamps, and real e-Meterai or PSrE signatures. None was available.

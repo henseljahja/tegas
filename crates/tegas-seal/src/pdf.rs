@@ -1,18 +1,60 @@
 //! The marker of a final PDF, and PDF signatures that were added behind it
 //! (SEAL sections 11 and 12.3). This does not read the PDF itself.
 
-use crate::cms::{Signed, Trust};
+use crate::cms::{Certificate, Signed, Trust};
+use crate::error::{fail, Code, Result};
 use crate::statement::engine_parts;
 
 pub const MAX_FINAL: usize = 209_715_200;
 pub const MAX_PDF_SIGNATURES: usize = 50;
 
+/// What a root certificate is trusted for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RootUse {
+    Timestamp,
+    EMeterai,
+    /// Certified (PSrE) signatures.
+    Certified,
+}
+
 /// Root certificates in DER, supplied by the person who verifies.
 #[derive(Clone, Debug, Default)]
 pub struct Roots {
-    pub timestamp: Vec<Vec<u8>>,
-    pub e_meterai: Vec<Vec<u8>>,
-    pub certified: Vec<Vec<u8>>,
+    pub(crate) timestamp: Vec<Vec<u8>>,
+    pub(crate) e_meterai: Vec<Vec<u8>>,
+    pub(crate) certified: Vec<Vec<u8>>,
+}
+
+impl Roots {
+    pub(crate) const NONE: Roots = Roots {
+        timestamp: Vec::new(),
+        e_meterai: Vec::new(),
+        certified: Vec::new(),
+    };
+
+    /// Adds a certificate from the file `name`. One that cannot be used is an
+    /// error, so that nobody believes it was looked at.
+    pub fn add(&mut self, usage: RootUse, name: &str, der: &[u8]) -> Result<()> {
+        if !Certificate::is_usable(der) {
+            let why = if der.starts_with(b"-----BEGIN") {
+                "It is PEM text. Convert it to DER first"
+            } else {
+                "It must be one X.509 version 3 certificate in DER, with an RSA key of 2048 to 4096 bits or a P-256 key"
+            };
+            return fail(
+                Code::S6011,
+                format!("The root certificate cannot be used. {why}"),
+            )
+            .map_err(|p| p.at(name));
+        }
+        let list = match usage {
+            RootUse::Timestamp => &mut self.timestamp,
+            RootUse::EMeterai => &mut self.e_meterai,
+            RootUse::Certified => &mut self.certified,
+        };
+        list.push(der.to_vec());
+        Ok(())
+    }
 }
 
 /// The line between the sealed PDF and the added part.
@@ -172,20 +214,43 @@ fn read_signature(
     })
 }
 
+/// The number of bytes that spell `/ByteRange` at the start of `bytes`. In a
+/// PDF name every character may also be written as `#` and two hex digits.
+fn byte_range_name(bytes: &[u8]) -> Option<usize> {
+    let mut rest = bytes.strip_prefix(b"/")?;
+    for want in b"ByteRange" {
+        let digit = |i: usize| char::from(*rest.get(i)?).to_digit(16);
+        let (have, len) = match rest.first()? {
+            b'#' => ((digit(1)? * 16 + digit(2)?) as u8, 3),
+            b => (*b, 1),
+        };
+        if have != *want {
+            return None;
+        }
+        rest = &rest[len..];
+    }
+    Some(bytes.len() - rest.len())
+}
+
 /// Finds the PDF signatures in `file[from..]`. At most one more than the
-/// limit is looked at.
+/// limit is looked at. `attached` is the sealed file, if it may be in there:
+/// what it holds is not a signature on this PDF, so it is skipped once.
 pub(crate) fn find_signatures(
     file: &[u8],
     from: usize,
+    mut attached: Option<&[u8]>,
     roots: &Roots,
     now: i64,
 ) -> Vec<PdfSignature> {
-    const NAME: &[u8] = b"/ByteRange";
     let mut out = Vec::new();
     let mut at = from;
-    while at + NAME.len() <= file.len() && out.len() <= MAX_PDF_SIGNATURES {
-        if file[at] == b'/' && file[at..].starts_with(NAME) {
-            at += NAME.len();
+    while at < file.len() && out.len() <= MAX_PDF_SIGNATURES {
+        let rest = &file[at..];
+        if let Some(sealed) = attached.filter(|s| !s.is_empty() && rest.starts_with(s)) {
+            at += sealed.len();
+            attached = None;
+        } else if let Some(len) = byte_range_name(rest) {
+            at += len;
             out.push(read_signature(file, from, at, roots, now).unwrap_or(UNREADABLE));
         } else {
             at += 1;
@@ -229,7 +294,7 @@ mod tests {
             "/ByteRange [0 0 0 0]",
             "/ByteRange [0 20 1 2]",
         ] {
-            let found = find_signatures(bad.as_bytes(), 0, &Roots::default(), 0);
+            let found = find_signatures(bad.as_bytes(), 0, None, &Roots::default(), 0);
             assert_eq!(found, [UNREADABLE], "{bad}");
         }
     }

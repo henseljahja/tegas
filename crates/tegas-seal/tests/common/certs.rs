@@ -65,6 +65,15 @@ pub enum Use {
     Document,
 }
 
+/// The verifier's roots for one use.
+pub fn roots(usage: tegas_seal::RootUse, list: &[&Authority]) -> tegas_seal::Roots {
+    let mut roots = tegas_seal::Roots::default();
+    for root in list {
+        roots.add(usage, root.name, &root.cert).unwrap();
+    }
+    roots
+}
+
 pub const FROM: i64 = 1_767_225_600; // 2026-01-01
 pub const UNTIL: i64 = 1_861_920_000; // 2029-01-01
 
@@ -184,10 +193,15 @@ impl Authority {
 
     /// Adds a PDF signature behind `pdf`, as a stamping service would.
     pub fn sign_pdf(&self, pdf: &[u8], at: i64) -> Vec<u8> {
+        self.sign_pdf_as(pdf, at, "/ByteRange")
+    }
+
+    /// The same, with another spelling of the name `/ByteRange`.
+    pub fn sign_pdf_as(&self, pdf: &[u8], at: i64, name: &str) -> Vec<u8> {
         const HOLE: usize = 4096;
         let numbers = "[0 0000000000 0000000000 0000000000]";
         let body = format!(
-            "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /ByteRange {numbers} /Contents <{}> >>",
+            "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached {name} {numbers} /Contents <{}> >>",
             "0".repeat(HOLE)
         );
         let trailer = format!("/Size 21 /Root 1 0 R /Prev {}", engine::last_table(pdf));

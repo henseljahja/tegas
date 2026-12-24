@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S5007"],
+  "fields": {"complete":true,"signed":1,"missing":[],"rejected":[],"logins":2,"logins-confirmed":2}
+}

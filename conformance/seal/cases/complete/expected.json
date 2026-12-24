@@ -1,5 +1,5 @@
 {
   "exit-code": 0,
   "codes": [],
-  "fields": {"status":"preview","complete":true,"content-unchanged":"yes","pdf-matches-source":"yes","final-pdf":"none-supplied","signed":3,"required":3,"missing":[],"rejected":[],"logins-confirmed":4,"logins":4,"certified":"no","newer-version":"none-supplied","unused-attachments":[]}
+  "fields": {"status":"preview","complete":true,"content-unchanged":"yes","pdf-matches-source":"yes","final-pdf":"none-supplied","signed":3,"required":3,"missing":[],"rejected":[],"unconfirmed":[],"logins-confirmed":4,"logins":4,"certified":"none-supplied","newer-version":"none-supplied","unused-attachments":[]}
 }

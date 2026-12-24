@@ -1,10 +1,11 @@
 //! The list of provider keys, with the times they were seen (SEAL section 8).
 
-use crate::bytes::{b64url, from_b64url, is_issuer, is_token_text, is_web_address};
+use crate::bytes::{b64url, from_b64url, is_issuer, is_mail_domain, is_token_text, is_web_address};
 use crate::error::{fail, Code, Result};
 use crate::form::{self, object, opt, Reader};
 use crate::time;
 use crate::token::Algorithm;
+use crate::trust::{TrustedList, GOOGLE};
 use p256::ecdsa::signature::hazmat::PrehashVerifier;
 use rsa::BoxedUint;
 use sha2::{Digest, Sha256, Sha384, Sha512};
@@ -125,24 +126,69 @@ impl PublicKey {
 }
 
 /// Where a key came from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum KeySource {
     /// Fetched from the provider by this program.
     Provider,
     /// From a list that the project publishes.
     Published,
-    /// From a list of a company.
-    Company,
+    /// From the list of the company with this mail domain. Such a key counts
+    /// only for addresses of that domain, and never for Google.
+    Company(String),
 }
 
 impl KeySource {
-    fn name(self) -> &'static str {
+    /// `provider`, `published` or `company:DOMAIN`.
+    pub fn name(&self) -> String {
         match self {
-            KeySource::Provider => "provider",
-            KeySource::Published => "published",
-            KeySource::Company => "company",
+            KeySource::Provider => "provider".into(),
+            KeySource::Published => "published".into(),
+            KeySource::Company(domain) => format!("company:{domain}"),
         }
     }
+
+    fn from_name(name: &str) -> Option<KeySource> {
+        match name {
+            "provider" => Some(KeySource::Provider),
+            "published" => Some(KeySource::Published),
+            _ => name
+                .strip_prefix("company:")
+                .filter(|domain| is_mail_domain(domain))
+                .map(|domain| KeySource::Company(domain.into())),
+        }
+    }
+
+    pub fn shown(&self) -> String {
+        match self {
+            KeySource::Provider => "key fetched from the provider".into(),
+            KeySource::Published => "key from the list of the Tegas project".into(),
+            KeySource::Company(domain) => format!("key from the list of {domain}"),
+        }
+    }
+
+    /// The company, if the key came from one.
+    fn company(&self) -> Option<&str> {
+        match self {
+            KeySource::Company(domain) => Some(domain),
+            _ => None,
+        }
+    }
+}
+
+/// Where a list comes from that is joined into the verifier's own. The caller
+/// states it. What the list says about itself does not count.
+#[derive(Clone, Copy, Debug)]
+pub enum KeyListOrigin<'a> {
+    /// Another key list of the same person.
+    Own,
+    /// The list that the Tegas project publishes.
+    Published,
+    /// A list from the company with this mail domain. It may only hold keys of
+    /// providers that `trusted` has for this domain and for no other.
+    Company {
+        domain: &'a str,
+        trusted: &'a TrustedList,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -218,12 +264,8 @@ impl Key {
             last_seen: at("last-seen")?.ok_or(needed)?,
             not_seen_at: at("not-seen-at")?,
             gone_at: at("gone-at")?,
-            source: match r.text("source")? {
-                "provider" => KeySource::Provider,
-                "published" => KeySource::Published,
-                "company" => KeySource::Company,
-                _ => return Err("the source of a key is not known".into()),
-            },
+            source: KeySource::from_name(r.text("source")?)
+                .ok_or("the source of a key is not known")?,
         };
         r.end()?;
         if key.first_seen > key.last_seen
@@ -240,6 +282,13 @@ impl Key {
 
     fn is(&self, issuer: &str, kid: &str) -> bool {
         self.issuer == issuer && self.kid == kid
+    }
+
+    /// Whether this record may confirm an address at `domain`.
+    pub(crate) fn speaks_for(&self, domain: &str) -> bool {
+        self.source
+            .company()
+            .is_none_or(|company| company == domain && self.issuer != GOOGLE)
     }
 
     fn conflict<T>(&self) -> Result<T> {
@@ -262,7 +311,8 @@ pub struct Observed {
     pub skipped: usize,
 }
 
-/// The verifier's own list of provider keys.
+/// The verifier's own list of provider keys. What a company says about a key
+/// is kept apart from what the provider itself showed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct KeyList {
     keys: Vec<Key>,
@@ -290,11 +340,13 @@ impl KeyList {
         let keys = read()
             .or_else(|why| fail(Code::S6006, format!("The key list cannot be used: {why}")))?;
         let mut seen = std::collections::HashMap::new();
+        let mut records = std::collections::HashSet::new();
         for key in &keys {
-            if let Some(other) = seen.insert((&key.issuer, &key.kid), &key.key) {
-                if *other != key.key {
-                    return key.conflict();
-                }
+            let other = seen.insert((&key.issuer, &key.kid), &key.key);
+            if other.is_some_and(|other| *other != key.key) {
+                return key.conflict();
+            }
+            if !records.insert((&key.issuer, &key.kid, key.source.company())) {
                 return fail(
                     Code::S6006,
                     format!("The key list holds the key `{}` twice", key.kid),
@@ -321,15 +373,20 @@ impl KeyList {
         &self.keys
     }
 
-    pub(crate) fn find(&self, issuer: &str, kid: &str) -> Option<&Key> {
-        self.keys.iter().find(|k| k.is(issuer, kid))
+    /// All records of a key. They hold the same key, from different sources.
+    pub(crate) fn records<'a>(
+        &'a self,
+        issuer: &'a str,
+        kid: &'a str,
+    ) -> impl Iterator<Item = &'a Key> {
+        self.keys.iter().filter(move |k| k.is(issuer, kid))
     }
 
-    /// When this issuer was last looked at.
+    /// When this issuer was last looked at. Lists of companies do not count.
     pub fn last_look(&self, issuer: &str) -> Option<i64> {
         self.keys
             .iter()
-            .filter(|k| k.issuer == issuer)
+            .filter(|k| k.issuer == issuer && k.source.company().is_none())
             .map(|k| k.gone_at.unwrap_or(k.last_seen).max(k.last_seen))
             .max()
     }
@@ -350,7 +407,7 @@ impl KeyList {
         let (found, skipped) = read_key_set(issuer, key_set)?;
         // Nothing is changed before the whole answer is known to be right.
         for (kid, key) in &found {
-            if let Some(old) = self.find(issuer, kid).filter(|old| old.key != *key) {
+            if let Some(old) = self.records(issuer, kid).find(|old| old.key != *key) {
                 return old.conflict();
             }
         }
@@ -358,7 +415,8 @@ impl KeyList {
             skipped,
             ..Observed::default()
         };
-        for old in self.keys.iter_mut().filter(|k| k.issuer == issuer) {
+        let own = |k: &&mut Key| k.issuer == issuer && k.source.company().is_none();
+        for old in self.keys.iter_mut().filter(own) {
             if found.iter().any(|f| f.0 == old.kid) {
                 old.last_seen = now;
                 old.gone_at = None;
@@ -368,7 +426,10 @@ impl KeyList {
             }
         }
         for (kid, key) in found {
-            if self.find(issuer, &kid).is_none() {
+            if !self
+                .records(issuer, &kid)
+                .any(|k| k.source.company().is_none())
+            {
                 result.new.push(kid.clone());
                 self.keys.push(Key {
                     issuer: issuer.into(),
@@ -386,15 +447,39 @@ impl KeyList {
     }
 
     /// Joins another list into this one (section 8). Nothing changes on an error.
-    pub fn join(&mut self, other: &KeyList) -> Result<()> {
+    pub fn join(&mut self, other: &KeyList, origin: KeyListOrigin) -> Result<()> {
         for b in &other.keys {
-            if let Some(a) = self.find(&b.issuer, &b.kid).filter(|a| a.key != b.key) {
+            if let KeyListOrigin::Company { domain, trusted } = origin {
+                if !trusted.is_only_for(&b.issuer, domain) {
+                    return fail(
+                        Code::S6010,
+                        format!(
+                            "The key list of {domain} holds a key of {}, which your trusted list does not have for {domain} alone. Fetch the keys of {} from the provider itself",
+                            b.issuer, b.issuer
+                        ),
+                    );
+                }
+            }
+            if let Some(a) = self.records(&b.issuer, &b.kid).find(|a| a.key != b.key) {
                 return a.conflict();
             }
         }
         for b in &other.keys {
-            let Some(a) = self.keys.iter_mut().find(|a| a.is(&b.issuer, &b.kid)) else {
-                self.keys.push(b.clone());
+            let source = match (origin, &b.source) {
+                (KeyListOrigin::Company { domain, .. }, _) => KeySource::Company(domain.into()),
+                // What a company said stays marked, whoever passes it on.
+                (KeyListOrigin::Published, KeySource::Provider) => KeySource::Published,
+                (_, source) => source.clone(),
+            };
+            let Some(a) = self
+                .keys
+                .iter_mut()
+                .find(|a| a.is(&b.issuer, &b.kid) && a.source.company() == source.company())
+            else {
+                self.keys.push(Key {
+                    source,
+                    ..b.clone()
+                });
                 continue;
             };
             a.first_seen = a.first_seen.min(b.first_seen);
@@ -413,6 +498,14 @@ impl KeyList {
                 .min();
         }
         Ok(())
+    }
+
+    /// Removes everything that came from the list of a company. Says how many
+    /// keys there were.
+    pub fn remove_company(&mut self, domain: &str) -> usize {
+        let before = self.keys.len();
+        self.keys.retain(|k| k.source.company() != Some(domain));
+        before - self.keys.len()
     }
 }
 

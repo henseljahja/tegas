@@ -1,0 +1,14 @@
+{
+  "about": "The user supplied versions 2 and 3. Version 3 names version 2, which names this one. Only the author of version 3 signed",
+  "spec": "12.1",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/newer-linked/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": ["cases/newer-linked/other.tegasx", "cases/newer-linked/other-2.tegasx"],
+  "expect-author": null,
+  "require-profile": null
+}

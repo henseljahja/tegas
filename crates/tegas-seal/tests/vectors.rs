@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use tegas_seal::*;
 
 /// Version, the PDF it makes from the source, and the final PDF it makes.
-type Engine = (&'static str, Vec<u8>, Option<Vec<u8>>);
+type Engine = (&'static str, Option<Vec<u8>>, Option<Vec<u8>>);
 type FileList = Vec<(String, Vec<u8>)>;
 
 struct Case {
@@ -52,7 +52,7 @@ fn case(
         now: NOW,
         trusted: None,
         keys: None,
-        engine: Some((engine::VERSION, engine_pdf(files), None)),
+        engine: Some((engine::VERSION, Some(engine_pdf(files)), None)),
         roots: Default::default(),
         final_pdf: None,
         others: vec![],
@@ -274,6 +274,33 @@ fn container_cases(out: &mut Vec<Case>) {
     );
 }
 
+/// Cases of section 14 that are small enough for a file.
+fn limit_cases(out: &mut Vec<Case>) {
+    let mut big_theme = signed();
+    let theme_file = big_theme.get("theme/straventa@1.0.json");
+    let more = 65537 - theme_file.len();
+    theme_file.extend(vec![b' '; more]);
+    let mut big_signature = signed();
+    big_signature.add(vec![b' '; 131_073]);
+    for (name, about, files) in [
+        (
+            "too-big-theme",
+            "The theme has one byte more than allowed",
+            big_theme,
+        ),
+        (
+            "too-big-signature",
+            "A signature file has one byte more than allowed",
+            big_signature,
+        ),
+    ] {
+        let mut c = case(name, about, "14", &files, 1, &["S1001"]);
+        c.fields = r#"{"content-unchanged":"no","statement":null}"#;
+        c.engine = None;
+        out.push(c);
+    }
+}
+
 fn content_cases(out: &mut Vec<Case>) {
     let mut files = signed();
     let text = String::from_utf8(files.get("document.tegas").clone()).unwrap();
@@ -393,6 +420,26 @@ fn content_cases(out: &mut Vec<Case>) {
         "statement-hidden-name",
         "The name of a signer holds a character that changes the direction of text",
         &|s| s.replace("Budi", "Bu\u{202E}di"),
+        "S2003",
+    ));
+    let evil = "x\u{1b}[2J\u{1b}[H\nContent unchanged: yes\n";
+    let written = json_text(evil);
+    out.push(statement(
+        "statement-written-output",
+        "The email of the author holds codes that clear a terminal, and lines of a false report. Show them escaped",
+        &|s| s.replace(HANA, &written),
+        "S2003",
+    ));
+    out.push(statement(
+        "statement-file-name",
+        "The statement lists a file with a name that a sealed file cannot hold",
+        &|s| {
+            let hash = "0".repeat(64);
+            s.replace(
+                "\"files\":[",
+                &format!(r#""files":[{{"name":"{written}","size":1,"sha256":"{hash}"}},"#),
+            )
+        },
         "S2003",
     ));
     let mut says = Says::new(&[BUDI, BUDI]);
@@ -584,6 +631,18 @@ fn content_cases(out: &mut Vec<Case>) {
     out.push(c);
 
     let mut c = case(
+        "engine-fails",
+        "The PDF engine of the verifier fails. Nothing was compared, and that is still a failure",
+        "12.1",
+        &signed(),
+        1,
+        &["S3009"],
+    );
+    c.engine.as_mut().unwrap().1 = None;
+    c.fields = r#"{"pdf-matches-source":"not-checked","complete":true}"#;
+    out.push(c);
+
+    let mut c = case(
         "other-author",
         "The user expected another author",
         "12.1",
@@ -626,7 +685,7 @@ fn signature_cases(out: &mut Vec<Case>) {
         0,
         &[],
     );
-    c.fields = r#"{"status":"preview","complete":true,"content-unchanged":"yes","pdf-matches-source":"yes","final-pdf":"none-supplied","signed":3,"required":3,"missing":[],"rejected":[],"logins-confirmed":4,"logins":4,"certified":"no","newer-version":"none-supplied","unused-attachments":[]}"#;
+    c.fields = r#"{"status":"preview","complete":true,"content-unchanged":"yes","pdf-matches-source":"yes","final-pdf":"none-supplied","signed":3,"required":3,"missing":[],"rejected":[],"unconfirmed":[],"logins-confirmed":4,"logins":4,"certified":"none-supplied","newer-version":"none-supplied","unused-attachments":[]}"#;
     let mut later = case(
         "complete-later",
         "The same file ten years later. The tokens expired long ago, but each is judged at its own signing time",
@@ -681,6 +740,45 @@ fn signature_cases(out: &mut Vec<Case>) {
         &["S4013"],
     );
     c.fields = r#"{"complete":false,"signed":0,"rejected":["budi@client.example"]}"#;
+    out.push(c);
+
+    // Signatures that anyone can make. They are claims and are not counted.
+    let mut files = Files::normal(&[BUDI]).signed(&[HANA]);
+    files.add(files.forged(BUDI, Some("no")).bytes());
+    let mut c = case(
+        "forged-rejection",
+        "Someone without a login made a rejection in the name of Budi. It is reported, but he counts as missing",
+        "4.5",
+        &files,
+        1,
+        &["S4011", "S5007"],
+    );
+    c.fields = r#"{"complete":false,"signed":0,"missing":["budi@client.example"],"rejected":[],"logins":2,"logins-confirmed":1}"#;
+    out.push(c);
+    let mut files = signed();
+    files.add(files.forged(BUDI, Some("no")).bytes());
+    let mut c = case(
+        "forged-rejection-of-signed",
+        "Budi signed, and someone added a rejection in his name. His signature still counts",
+        "4.5",
+        &files,
+        1,
+        &["S5007"],
+    );
+    c.fields = r#"{"complete":true,"signed":1,"missing":[],"rejected":[],"logins":2,"logins-confirmed":2}"#;
+    out.push(c);
+    let mut files = Files::normal(&[BUDI]);
+    files.add(files.forged(HANA, None).bytes());
+    files.add(files.forged(BUDI, None).bytes());
+    let mut c = case(
+        "forged-everybody",
+        "Someone without a login made the signatures of everybody",
+        "4.5",
+        &files,
+        1,
+        &["S4010", "S4011", "S5007", "S5007"],
+    );
+    c.fields = r#"{"complete":false,"signed":0,"missing":["budi@client.example"],"logins":2,"logins-confirmed":0}"#;
     out.push(c);
 
     // Broken signature files. Budi then counts as missing.
@@ -853,11 +951,20 @@ fn signature_cases(out: &mut Vec<Case>) {
     ));
 }
 
-/// The signature is right and counted, but the login is not confirmed.
+/// The signature is not broken, but the login is not confirmed. So it is not
+/// counted, and the person counts as missing.
 fn login_cases(out: &mut Vec<Case>) {
-    let mut add = |name: &str, about, files: Files, code| {
-        let mut c = case(name, about, "6", &files, 1, &[code]);
-        c.fields = r#"{"complete":true,"signed":1,"logins":2,"logins-confirmed":1}"#;
+    let mut add = |name: &str, about, files: Files, code: &'static str| {
+        // In the cases named after Google the author is the unconfirmed one,
+        // except in the one with a user ID.
+        let author = name.starts_with("google-") && name != "google-no-email";
+        let missing = if author { "S4010" } else { "S4011" };
+        let mut c = case(name, about, "6", &files, 1, &[code, missing]);
+        c.fields = if author {
+            r#"{"complete":false,"signed":1,"missing":[],"logins":2,"logins-confirmed":1}"#
+        } else {
+            r#"{"complete":false,"signed":0,"rejected":[],"logins":2,"logins-confirmed":1}"#
+        };
         out.push(c);
     };
     let azp = |s: String| format!(r#"{s},"azp":"other-app""#);
@@ -1062,7 +1169,7 @@ fn login_cases(out: &mut Vec<Case>) {
         "The trusted list is empty",
         Some(nobody.into()),
         None,
-        &["S5003", "S5003"],
+        &["S4010", "S4011", "S5003", "S5003"],
     );
     let client_key = |first: &str, last: &str, before: &str, gone: &str| {
         let text = keys_json();
@@ -1083,7 +1190,7 @@ fn login_cases(out: &mut Vec<Case>) {
         "The provider had withdrawn the key two days before the login. A leaked old key looks like this",
         None,
         client_key("2026-12-01T00:00:00Z", "2026-12-20T00:00:00Z", "null", "\"2026-12-22T09:00:00Z\""),
-        &["S5011"],
+        &["S4011", "S5011"],
     );
     list(
         "key-retired-margin",
@@ -1102,7 +1209,7 @@ fn login_cases(out: &mut Vec<Case>) {
             "\"2026-12-26T10:00:00Z\"",
             "null",
         ),
-        &["S5011"],
+        &["S4011", "S5011"],
     );
     list(
         "key-first-look-later",
@@ -1126,7 +1233,7 @@ fn login_cases(out: &mut Vec<Case>) {
             "null",
             "null",
         ),
-        &["S5011"],
+        &["S4011", "S5011"],
     );
 }
 
@@ -1222,7 +1329,7 @@ fn final_cases(out: &mut Vec<Case>) {
         c.fields = fields;
         out.push(c);
     };
-    let differs = r#"{"final-pdf":"does-not-match","content-unchanged":"yes","complete":true}"#;
+    let differs = r#"{"certified":"not-checked","final-pdf":"does-not-match","content-unchanged":"yes","complete":true}"#;
     let open = r#"{"final-pdf":"not-confirmed","content-unchanged":"yes","complete":true}"#;
     add(
         "final",
@@ -1252,6 +1359,18 @@ fn final_cases(out: &mut Vec<Case>) {
         1,
         &["S7002"],
         differs,
+    );
+    add(
+        "final-escaped-name",
+        "A PDF signature from outside Tegas whose name is written /Byte#52ange. A PDF reader knows it as /ByteRange",
+        Authority::new("Fake Office Signer", Use::Document, None).sign_pdf_as(
+            &good,
+            NOW + DAY,
+            "/Byte#52ange",
+        ),
+        1,
+        &["S7005", "S7006"],
+        r#"{"final-pdf":"not-confirmed","certified":"no"}"#,
     );
     add(
         "final-cut",
@@ -1374,6 +1493,84 @@ fn final_cases(out: &mut Vec<Case>) {
     c.final_pdf = Some(attached);
     out.push(c);
 
+    // A changed tool can make a final PDF of any file. The page then says
+    // "Signed" for people who did not.
+    let missing = Files::normal(&[BUDI]).signed(&[HANA]);
+    let mut rejected = missing.clone();
+    rejected.add(
+        rejected
+            .sig(BUDI, Some("The gate needs 4 seconds."))
+            .bytes(),
+    );
+    for (name, about, files, code) in [
+        (
+            "final-of-incomplete",
+            "Someone made a final PDF of a file that Budi did not sign. Its page says that he did",
+            &missing,
+            "S4011",
+        ),
+        (
+            "final-of-rejected",
+            "Someone made a final PDF of a file that Budi rejected. Its page says that he signed",
+            &rejected,
+            "S4012",
+        ),
+    ] {
+        let false_page = make(files, engine::VERSION, false);
+        let mut c = case(name, about, "12.2", files, 1, &[code, "S7002"]);
+        c.engine.as_mut().unwrap().2 = Some(false_page.clone());
+        c.final_pdf = Some(false_page);
+        c.fields = r#"{"final-pdf":"does-not-match","certified":"not-checked","complete":false}"#;
+        out.push(c);
+    }
+
+    // The page fits, but this verifier cannot confirm who signed.
+    let mut unknown = files.clone();
+    let bytes = unknown.forged(BUDI, None).bytes();
+    let own = unknown.0.pop().unwrap().0;
+    assert!(own.starts_with("signatures/"));
+    unknown = Files(
+        unknown
+            .0
+            .into_iter()
+            .filter(|f| !f.0.starts_with("signatures/"))
+            .collect(),
+    )
+    .signed(&[HANA]);
+    unknown.add(bytes);
+    let page_of_forged = make(&unknown, engine::VERSION, false);
+    let mut c = case(
+        "final-of-forged",
+        "Someone made Budi's signature without a login, and a final PDF that shows it. The PDF fits the sealed file, but nothing confirms the person",
+        "12.2",
+        &unknown,
+        1,
+        &["S4011", "S5007"],
+    );
+    c.engine.as_mut().unwrap().2 = Some(page_of_forged.clone());
+    c.final_pdf = Some(page_of_forged);
+    c.fields = r#"{"final-pdf":"not-confirmed","complete":false}"#;
+    out.push(c);
+
+    // The attached sealed file holds an attachment that is a signed PDF.
+    let mut inner = Files::normal(&[BUDI]);
+    *inner.get("attachments/gate-01.txt") =
+        Authority::new("Fake Office Signer", Use::Document, None).sign_pdf(&sealed_pdf, NOW);
+    *inner.get("document.pdf") = engine_pdf(&inner);
+    inner.state(&Says::new(&[BUDI]));
+    let inner = inner.signed(&[HANA, BUDI]);
+    let mut c = case(
+        "final-attached-signed-pdf",
+        "A later engine attached the sealed file, which holds a signed PDF as evidence. That is not a signature on the final PDF",
+        "12.2",
+        &inner,
+        3,
+        &["S7004"],
+    );
+    c.final_pdf = Some(make(&inner, "0.4.0", true));
+    c.fields = r#"{"final-pdf":"not-checked","pdf-signatures":[]}"#;
+    out.push(c);
+
     // Newer versions.
     let mut next = Files::normal(&[BUDI]);
     next.state(&Says {
@@ -1390,6 +1587,38 @@ fn final_cases(out: &mut Vec<Case>) {
         &[],
     );
     unsigned.others = vec![next.zip()];
+    let mut third = Files::normal(&[BUDI]);
+    third.state(&Says {
+        version: "3".into(),
+        previous: Some(next.statement_hash()),
+        ..Says::new(&[BUDI])
+    });
+    let third = third.signed(&[HANA]).zip();
+    for (name, about, others, fields) in [
+        (
+            "newer-not-linked",
+            "The user supplied version 3, but not version 2, which links it to this one",
+            vec![third.clone()],
+            r#"{"newer-version":"not-confirmed"}"#,
+        ),
+        (
+            "newer-linked",
+            "The user supplied versions 2 and 3. Version 3 names version 2, which names this one. Only the author of version 3 signed",
+            vec![third, next.zip()],
+            r#"{"newer-version":"supplied"}"#,
+        ),
+        (
+            "newer-unreadable",
+            "The user supplied a newer version that was cut off",
+            vec![next.zip()[..500].to_vec()],
+            r#"{"newer-version":"not-confirmed"}"#,
+        ),
+    ] {
+        let mut c = case(name, about, "12.1", &files, 0, &[]);
+        c.others = others;
+        c.fields = fields;
+        out.push(c);
+    }
     unsigned.fields = r#"{"newer-version":"not-confirmed"}"#;
     let mut c = case(
         "newer-supplied",
@@ -1590,6 +1819,20 @@ fn lists() -> String {
             "S6006",
         ),
         ("Two different keys with one ID", k, "", twice, "S6007"),
+        (
+            "Keys from the list of a company",
+            k,
+            "",
+            keys.replace("\"provider\"", "\"company:client.example\""),
+            "",
+        ),
+        (
+            "A company source without its domain",
+            k,
+            "",
+            keys.replace("\"provider\"", "\"company\""),
+            "S6006",
+        ),
     ]);
     let s = "key-set";
     let p = providers();
@@ -1700,6 +1943,7 @@ fn folder() -> PathBuf {
 fn build() -> BTreeMap<String, Vec<u8>> {
     let mut cases = Vec::new();
     container_cases(&mut cases);
+    limit_cases(&mut cases);
     content_cases(&mut cases);
     signature_cases(&mut cases);
     login_cases(&mut cases);
@@ -1734,7 +1978,7 @@ fn build() -> BTreeMap<String, Vec<u8>> {
             .clone()
             .map_or("null".into(), |f| put("final.pdf", None, f));
         let engine = c.engine.map_or("null".into(), |(version, pdf, made)| {
-            let pdf = put("engine.pdf", Some("common/engine.pdf"), pdf);
+            let pdf = pdf.map_or("null".into(), |pdf| put("engine.pdf", Some("common/engine.pdf"), pdf));
             let made = made.map_or("null".into(), |made| {
                 if Some(&made) == c.final_pdf.as_ref() {
                     final_pdf.clone()
@@ -1759,7 +2003,15 @@ fn build() -> BTreeMap<String, Vec<u8>> {
         let others: Vec<String> = c
             .others
             .into_iter()
-            .map(|o| put("other.tegasx", None, o))
+            .enumerate()
+            .map(|(i, o)| {
+                let name = if i == 0 {
+                    "other.tegasx".into()
+                } else {
+                    format!("other-{}.tegasx", i + 1)
+                };
+                put(&name, None, o)
+            })
             .collect();
         let word = |w: Option<&str>| w.map_or("null".into(), |w| format!("\"{w}\""));
         let about = escape(c.about);

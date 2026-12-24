@@ -167,15 +167,18 @@ fn looking_at_keys_over_time() {
     look(&mut other, &[("b", "b")], 1500).unwrap();
     look(&mut other, &[("d", "d")], 6000).unwrap();
     let mut joined = list.clone();
-    joined.join(&other).unwrap();
+    joined.join(&other, KeyListOrigin::Own).unwrap();
     assert_eq!(times(&joined, 1), (1500, 4000, Some(1000), Some(6000)));
     assert_eq!(joined.keys().len(), 3);
     let mut turned = other.clone();
-    turned.join(&list).unwrap();
+    turned.join(&list, KeyListOrigin::Own).unwrap();
     assert_eq!(times(&turned, 0), times(&joined, 1));
     let mut forged = KeyList::default();
     look(&mut forged, &[("b", "forged")], 1500).unwrap();
-    assert_eq!(code(joined.join(&forged)), Some(Code::S6007));
+    assert_eq!(
+        code(joined.join(&forged, KeyListOrigin::Own)),
+        Some(Code::S6007)
+    );
 }
 
 #[test]
@@ -257,7 +260,7 @@ proptest! {
         let i = base.len() + at.index(good.len() - base.len());
         let mut pdf = good.clone();
         pdf[i] ^= 1 << bit;
-        let roots = Roots { e_meterai: vec![root.cert.clone()], ..Roots::default() };
+        let roots = common::certs::roots(RootUse::EMeterai, &[&root]);
         let (trusted, keys, zip) = (trusted(), keys(), files.zip());
         let look = |pdf: &[u8]| {
             verify(&zip, &VerifyOptions { roots: &roots, ..options(&trusted, &keys, pdf) }).pdf_signatures

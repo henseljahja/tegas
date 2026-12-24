@@ -30,7 +30,8 @@ fn list(json: &Json, name: &str) -> Vec<String> {
 struct Engine {
     version: String,
     released: Vec<String>,
-    pdf: Vec<u8>,
+    /// `None` if the engine fails.
+    pdf: Option<Vec<u8>>,
     made: Option<Vec<u8>>,
 }
 
@@ -40,7 +41,7 @@ impl Engine {
         Engine {
             version: text("version").unwrap().into(),
             released: list(json, "released"),
-            pdf: read(text("pdf").unwrap()),
+            pdf: text("pdf").map(read),
             made: text("final").map(read),
         }
     }
@@ -59,7 +60,7 @@ impl Renderer for Lent<'_> {
     }
 
     fn render(&self, _: &RenderInput) -> std::result::Result<Vec<u8>, String> {
-        Ok(self.0.pdf.clone())
+        self.0.pdf.clone().ok_or("the engine fails".into())
     }
 
     fn add_signature_page(
@@ -97,19 +98,24 @@ fn cases() {
         let lent = engine
             .as_ref()
             .map(|e| Lent(e, e.released.iter().map(String::as_str).collect()));
-        let root = |name: &str| -> Vec<Vec<u8>> {
-            list(case.get("roots").unwrap(), name)
-                .iter()
-                .map(|p| read(p))
-                .collect()
-        };
-        let roots = Roots {
-            timestamp: root("timestamp"),
-            e_meterai: root("e-meterai"),
-            certified: root("certified"),
-        };
-        let others: Vec<Vec<u8>> = list(&case, "others").iter().map(|p| read(p)).collect();
-        let others: Vec<&[u8]> = others.iter().map(Vec::as_slice).collect();
+        let mut roots = Roots::default();
+        for (usage, name) in [
+            (RootUse::Timestamp, "timestamp"),
+            (RootUse::EMeterai, "e-meterai"),
+            (RootUse::Certified, "certified"),
+        ] {
+            for path in list(case.get("roots").unwrap(), name) {
+                roots.add(usage, &path, &read(&path)).unwrap();
+            }
+        }
+        let others: Vec<(String, Vec<u8>)> = list(&case, "others")
+            .into_iter()
+            .map(|p| (p.clone(), read(&p)))
+            .collect();
+        let others: Vec<(&str, &[u8])> = others
+            .iter()
+            .map(|(name, bytes)| (name.as_str(), bytes.as_slice()))
+            .collect();
         let final_pdf = text("final").map(read);
         let report = verify(
             &read(text("sealed").unwrap()),

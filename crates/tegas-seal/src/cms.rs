@@ -104,6 +104,12 @@ pub(crate) struct Certificate<'a> {
 }
 
 impl<'a> Certificate<'a> {
+    /// Whether this can be a root certificate: it can be read, and its key can
+    /// be used.
+    pub fn is_usable(whole: &[u8]) -> bool {
+        Certificate::parse(whole).is_some_and(|c| c.key.is_some())
+    }
+
     fn parse(whole: &'a [u8]) -> Option<Certificate<'a>> {
         let mut outer = der::only(whole, der::SEQUENCE)?;
         let signed = outer.take(der::SEQUENCE)?;

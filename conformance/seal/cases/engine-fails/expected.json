@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S3009"],
+  "fields": {"pdf-matches-source":"not-checked","complete":true}
+}

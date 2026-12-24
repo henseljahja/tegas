@@ -1,5 +1,5 @@
 {
   "exit-code": 1,
-  "codes": ["S5011"],
+  "codes": ["S4011", "S5011"],
   "fields": {}
 }

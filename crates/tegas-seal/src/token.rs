@@ -3,7 +3,7 @@
 use crate::bytes::{email_domain, from_b64url, same_email};
 use crate::error::{fail, Code, Result};
 use crate::form;
-use crate::keys::{KeyList, PublicKey, KEY_MARGIN};
+use crate::keys::{Key, KeyList, KeySource, PublicKey, KEY_MARGIN};
 use crate::statement::Person;
 use crate::time;
 use crate::trust::{Entry, ProviderKind, TrustedList, GOOGLE};
@@ -60,6 +60,8 @@ pub struct Login {
     pub vouched_by: String,
     /// Where the entry came from, in words.
     pub source: String,
+    /// Where the provider's key came from.
+    pub key_source: KeySource,
 }
 
 /// What a claim that means yes or no says. Some providers send text.
@@ -213,7 +215,8 @@ impl Token {
         now: i64,
     ) -> Result<Login> {
         let entry = self.entry(person, trusted)?;
-        let key = self.key(keys)?;
+        let records = self.keys(keys, &email_domain(&person.email))?;
+        let key = records[0];
         if !key.key.fits(self.algorithm) {
             return fail(
                 Code::S5009,
@@ -231,8 +234,12 @@ impl Token {
             );
         }
         let time = self.check_times(now)?;
-        let (start, end) = key.period();
-        if start.is_some_and(|s| time < s) || time > end {
+        let in_use = |key: &&&Key| {
+            let (start, end) = key.period();
+            start.is_none_or(|s| time >= s) && time <= end
+        };
+        let Some(used) = records.iter().find(in_use) else {
+            let end = key.period().1;
             let why = if key.gone_at.is_none() && time > end {
                 "Your key list is older than this login. Update it and verify again"
             } else {
@@ -247,13 +254,14 @@ impl Token {
                     KEY_MARGIN / 3600
                 ),
             );
-        }
+        };
         let vouched_by = self.check_person(person, entry)?;
         Ok(Login {
             time,
             registration: self.audience().unwrap_or("").into(),
             vouched_by,
             source: entry.source.shown(),
+            key_source: used.source.clone(),
         })
     }
 
@@ -296,21 +304,27 @@ impl Token {
         fail(code, message)
     }
 
-    fn key<'a>(&self, keys: &'a KeyList) -> Result<&'a crate::keys::Key> {
+    /// The records of the token's key that may speak for `domain`, what the
+    /// provider itself showed first. There is at least one.
+    fn keys<'a>(&self, keys: &'a KeyList, domain: &str) -> Result<Vec<&'a Key>> {
         let kid = self.kid.as_deref().unwrap_or("");
-        keys.find(self.issuer(), kid).map_or_else(
-            || {
-                fail(
-                    Code::S5007,
-                    format!(
-                        "Your key list has no key `{}` of {}. Update the list, or get one that covers that time",
-                        kid.escape_default(),
-                        self.issuer()
-                    ),
-                )
-            },
-            Ok,
-        )
+        let mut records: Vec<&Key> = keys
+            .keys()
+            .iter()
+            .filter(|k| k.issuer == self.issuer() && k.kid == kid && k.speaks_for(domain))
+            .collect();
+        records.sort_by_key(|k| matches!(k.source, KeySource::Company(_)));
+        if records.is_empty() {
+            return fail(
+                Code::S5007,
+                format!(
+                    "Your key list has no key `{}` of {} that counts for {domain}. Update the list, or get one that covers that time",
+                    kid.escape_default(),
+                    self.issuer()
+                ),
+            );
+        }
+        Ok(records)
     }
 
     fn check_times(&self, now: i64) -> Result<i64> {

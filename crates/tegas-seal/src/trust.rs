@@ -487,6 +487,18 @@ impl TrustedList {
         &self.entries
     }
 
+    /// Whether every entry of this issuer is for `domain` alone. Google never
+    /// is, because it speaks for every domain.
+    pub(crate) fn is_only_for(&self, issuer: &str, domain: &str) -> bool {
+        let mut entries = self
+            .entries
+            .iter()
+            .filter(|e| e.issuer == issuer)
+            .peekable();
+        entries.peek().is_some()
+            && entries.all(|e| e.kind != ProviderKind::Google && e.domains == [domain])
+    }
+
     /// Adds an entry that the user typed in.
     pub fn add(&mut self, entry: Entry) -> Result<()> {
         let entry = Entry {

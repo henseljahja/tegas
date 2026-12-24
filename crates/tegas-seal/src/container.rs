@@ -69,6 +69,14 @@ fn kind(name: &str) -> Option<Kind<'_>> {
     })
 }
 
+/// Whether the statement may list a file with this name.
+pub(crate) fn is_content_name(name: &str) -> bool {
+    !matches!(
+        kind(name),
+        None | Some(Kind::Statement) | Some(Kind::Signature(_))
+    )
+}
+
 impl Kind<'_> {
     fn row(&self) -> usize {
         match self {

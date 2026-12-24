@@ -37,6 +37,15 @@ pub enum Decision {
     Reject(String),
 }
 
+impl Decision {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Decision::Sign => "sign",
+            Decision::Reject(_) => "reject",
+        }
+    }
+}
+
 /// What one signature covers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {

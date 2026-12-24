@@ -4,13 +4,13 @@ use crate::bytes::same_email;
 use crate::cms::{self, Trust};
 use crate::container::{Container, DOCUMENT, PDF};
 use crate::engine::{engine_age, EngineAge, Renderer};
-use crate::error::{Code, Outcome, Problem};
+use crate::error::{shown, Code, Outcome, Problem};
 use crate::form::{object, opt, texts};
 use crate::keys::KeyList;
-use crate::overview::{file_name, Overview, State};
+use crate::overview::{file_name, Counted, Overview, State};
 use crate::pdf::{self, PdfSignature, PdfSignatureKind, Roots};
 use crate::sign::{self, FinalizePlan};
-use crate::signature::{Checked, Decision};
+use crate::signature::{Decision, Role};
 use crate::statement::{Person, VERSION};
 use crate::time;
 use crate::token::Login;
@@ -24,11 +24,7 @@ use tegas_theme::Theme;
 const CERTIFIED_PROFILES: &[&str] = &["contract@1.0"];
 const NOTE: &str = "Facts and legal terms were not checked.";
 
-static NO_ROOTS: Roots = Roots {
-    timestamp: Vec::new(),
-    e_meterai: Vec::new(),
-    certified: Vec::new(),
-};
+static NO_ROOTS: Roots = Roots::NONE;
 
 /// What the person who verifies supplies. Nothing of it comes from the file.
 #[derive(Clone, Copy)]
@@ -41,8 +37,8 @@ pub struct VerifyOptions<'a> {
     pub renderer: Option<&'a dyn Renderer>,
     pub roots: &'a Roots,
     pub final_pdf: Option<&'a [u8]>,
-    /// Other sealed files that may be newer versions.
-    pub others: &'a [&'a [u8]],
+    /// Other sealed files that may be newer versions, with a name for each.
+    pub others: &'a [(&'a str, &'a [u8])],
     pub expect_author: Option<&'a str>,
     pub require_profile: Option<&'a str>,
 }
@@ -63,7 +59,7 @@ impl<'a> VerifyOptions<'a> {
     }
 }
 
-/// The answer about one person.
+/// The answer about one person. Only signatures with a confirmed login count.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PersonReport {
     pub person: Person,
@@ -71,10 +67,25 @@ pub struct PersonReport {
     pub reason: Option<String>,
     /// The time in the login token.
     pub time: Option<i64>,
-    /// `None` if there is no signature.
+    /// `None` if there is no signature. An error if there are only unconfirmed
+    /// ones that claim to be from this person. Then the state is `Missing`.
     pub login: Option<Result<Login, Problem>>,
     /// Whether the time stamp leads to a supplied root, and its time.
     pub timestamp: Option<(bool, i64)>,
+}
+
+/// A signature whose login is not confirmed. Anyone can make one, so it says
+/// nothing about the person.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnconfirmedReport {
+    pub file: String,
+    pub role: Role,
+    /// Who it claims to be from.
+    pub person: Person,
+    /// `sign` or `reject`.
+    pub decision: &'static str,
+    /// Why the login is not confirmed.
+    pub code: Code,
 }
 
 /// The answers of `verify`. Each field stands for itself.
@@ -90,8 +101,12 @@ pub struct Report {
     /// `None` if the container is broken.
     pub sealed: Option<SealedReport>,
     pub pdf_signatures: Vec<PdfSignature>,
+    /// Whether the final PDF was searched for PDF signatures.
+    pub pdf_signatures_checked: bool,
     /// `none-supplied`, `supplied` or `not-confirmed`.
     pub newer_version: &'static str,
+    /// Why a supplied file could not be read or linked.
+    pub newer_notes: Vec<String>,
 }
 
 /// What is known when the container can be read.
@@ -107,6 +122,7 @@ pub struct SealedReport {
     pub theme: (String, &'static str),
     pub author: PersonReport,
     pub signers: Vec<PersonReport>,
+    pub unconfirmed: Vec<UnconfirmedReport>,
     pub unused_attachments: Vec<String>,
 }
 
@@ -366,7 +382,8 @@ fn check_pdf(
                         .at(PDF),
                     ),
                 ),
-                Err(problem) => ("no", Some(problem.at(PDF))),
+                // Nothing was compared.
+                Err(problem) => ("not-checked", Some(problem.at(PDF))),
             }
         }
         (age, renderer) => {
@@ -384,8 +401,26 @@ fn check_pdf(
     }
 }
 
+/// Whether a failure would stop `finalize` for everybody. The others depend on
+/// what this person supplied, or are counted from the claims in the file.
+fn stops_finalize(code: Code) -> bool {
+    code.outcome() == Outcome::Failed
+        && !(Code::S5003..=Code::S5016).contains(&code)
+        && !matches!(
+            code,
+            Code::S3009
+                | Code::S3010
+                | Code::S3011
+                | Code::S4010
+                | Code::S4011
+                | Code::S4012
+                | Code::S4013
+        )
+}
+
 struct FinalReport {
     answer: &'static str,
+    searched: bool,
     signatures: Vec<PdfSignature>,
     problems: Vec<Problem>,
 }
@@ -396,10 +431,13 @@ fn check_final(
     sealed: &[u8],
     file: &[u8],
     profile_released: bool,
+    could_finalize: bool,
+    all_confirmed: bool,
     options: &VerifyOptions,
 ) -> FinalReport {
     let mut out = FinalReport {
         answer: "does-not-match",
+        searched: false,
         signatures: Vec::new(),
         problems: Vec::new(),
     };
@@ -420,14 +458,35 @@ fn check_final(
         ));
         return out;
     };
+    if !could_finalize {
+        out.problems.push(Problem::new(
+            Code::S7002,
+            "This sealed file could not have been finalized: it has a failure, or not everybody signed. Do not believe the signature page",
+        ));
+        return out;
+    }
     let mut from = container.pdf.len() + marker_len;
+    // Without the engine the end of the finalized part is not known, so the
+    // attached sealed file is searched too.
+    let mut attached = attach.then_some(sealed);
     match (engine_age(&engine, options.renderer), options.renderer) {
         (EngineAge::Same, Some(renderer)) => {
-            let made = FinalizePlan::of(container, sealed, &engine, attach).make(renderer);
+            let made = FinalizePlan::of(container, sealed, &engine, attach)
+                .and_then(|plan| plan.make(renderer));
             match made {
-                Ok(made) if made == file => out.answer = "matches",
+                Ok(made) if made == file => {
+                    // The page names people whose logins are not confirmed.
+                    out.answer = if all_confirmed {
+                        "matches"
+                    } else {
+                        "not-confirmed"
+                    };
+                    out.searched = true;
+                    return out;
+                }
                 Ok(made) if file.starts_with(&made) => {
                     from = made.len();
+                    attached = None;
                     out.answer = "not-confirmed";
                     out.problems.push(Problem::new(
                         Code::S7005,
@@ -439,6 +498,8 @@ fn check_final(
                     return out;
                 }
                 Err(problem) => {
+                    // Nothing was compared.
+                    out.answer = "not-checked";
                     out.problems.push(problem);
                     return out;
                 }
@@ -453,10 +514,8 @@ fn check_final(
                 .push(engine_problem(&engine, age, Code::S7004, own));
         }
     }
-    if out.answer == "matches" {
-        return out;
-    }
-    out.signatures = pdf::find_signatures(file, from, options.roots, options.now);
+    out.searched = true;
+    out.signatures = pdf::find_signatures(file, from, attached, options.roots, options.now);
     if out.signatures.len() > pdf::MAX_PDF_SIGNATURES {
         out.signatures.truncate(pdf::MAX_PDF_SIGNATURES);
         out.problems.push(Problem::new(
@@ -495,68 +554,100 @@ fn check_final(
     out
 }
 
-/// A signature with what the trusted list says about it.
-struct Judged<'a> {
-    name: &'a str,
-    checked: &'a Checked,
-    login: Result<Login, Problem>,
-    stamp_confirmed: bool,
+fn stamp_confirmed(one: &Counted, roots: &Roots) -> bool {
+    let file = &one.checked.file;
+    file.timestamp.as_ref().is_some_and(|stamp| {
+        cms::check_timestamp(stamp, &file.stamped_hash(), &roots.timestamp).is_ok_and(|r| r.1)
+    })
 }
 
 fn person_report(
     overview: &Overview,
-    judged: &[Judged],
+    roots: &Roots,
     signer: Option<usize>,
     person: &Person,
 ) -> PersonReport {
     let state = overview.state(signer);
     // If there are both, the rejection is the one to show.
     let show_sign = state == State::Signed;
-    let shown = judged
-        .iter()
-        .filter(|j| {
-            j.checked.signer == signer && (j.checked.record.decision == Decision::Sign) == show_sign
-        })
-        .min_by_key(|j| (j.login.is_err(), j.checked.token.time(), j.name));
+    let one = overview
+        .by(signer)
+        .filter(|c| (c.checked.record.decision == Decision::Sign) == show_sign)
+        .min_by_key(|c| (c.checked.token.time(), &c.name));
     PersonReport {
         person: person.clone(),
         state,
-        reason: shown.and_then(|j| match &j.checked.record.decision {
+        reason: one.and_then(|c| match &c.checked.record.decision {
             Decision::Reject(reason) => Some(reason.clone()),
             Decision::Sign => None,
         }),
-        time: shown.and_then(|j| j.checked.token.time()),
-        login: shown.map(|j| j.login.clone()),
-        timestamp: shown.and_then(|j| j.checked.stamped.map(|t| (j.stamp_confirmed, t))),
+        time: one.and_then(|c| c.checked.token.time()),
+        login: match one {
+            Some(c) => c.login.clone().map(Ok),
+            None => overview.claim(signer).map(|u| Err(u.problem.clone())),
+        },
+        timestamp: one.and_then(|c| c.checked.stamped.map(|t| (stamp_confirmed(c, roots), t))),
     }
 }
 
-/// Whether one of the other files is a newer version of this one.
-fn newer(container: &Container, options: &VerifyOptions) -> &'static str {
-    let hash = container.statement_hash();
-    let mut answer = "none-supplied";
-    for bytes in options.others {
-        let Ok(other) = Container::open(bytes) else {
-            continue;
-        };
-        if other.statement.previous.as_ref() != Some(&hash) {
-            continue;
+/// Whether one of the other files is a newer version of this one, and notes
+/// about files that could be one but could not be read or linked.
+fn newer(container: &Container, options: &VerifyOptions) -> (&'static str, Vec<String>) {
+    let own = container.statement_hash();
+    let mut notes = Vec::new();
+    let mut others = Vec::new();
+    for (name, bytes) in options.others {
+        let name = shown(name);
+        match Container::open(bytes) {
+            Ok(other) => others.push((name, other.statement_hash(), other)),
+            Err(problem) => notes.push(format!(
+                "{name} could not be read, so it may be a newer version. {problem}"
+            )),
         }
-        let (a, b) = (&container.statement.author, &other.statement.author);
-        let confirmed = other.check_hashes().is_empty()
-            && same_email(&a.email, &b.email)
-            && a.provider == b.provider
-            && Overview::of(&other).by(None).any(|(_, c)| {
-                c.token
-                    .confirm(b, options.trusted, options.keys, options.now)
-                    .is_ok()
-            });
-        if confirmed {
-            return "supplied";
-        }
-        answer = "not-confirmed";
     }
-    answer
+    // Everything that names this version, or names one that does.
+    let mut linked = vec![own.clone()];
+    let mut at = 0;
+    while let Some(hash) = linked.get(at).cloned() {
+        for (_, other_hash, other) in &others {
+            if other.statement.previous.as_ref() == Some(&hash) && !linked.contains(other_hash) {
+                linked.push(other_hash.clone());
+            }
+        }
+        at += 1;
+    }
+    let mut supplied = false;
+    let author = &container.statement.author;
+    for (name, hash, other) in others.iter().filter(|o| o.1 != own) {
+        let b = &other.statement.author;
+        let same_author = same_email(&author.email, &b.email) && author.provider == b.provider;
+        if linked.contains(hash) {
+            let confirmed = same_author
+                && other.check_hashes().is_empty()
+                && Overview::confirmed(other, options).state(None) == State::Signed;
+            supplied |= confirmed;
+            if !confirmed {
+                notes.push(format!(
+                    "{name} names this version as an earlier one, but it is not confirmed that the same author signed it"
+                ));
+            }
+        } else if same_author
+            && other.statement.document_version > container.statement.document_version
+        {
+            notes.push(format!(
+                "{name} is version {} of a document of the same author, but nothing links it to this one. Supply the versions between them too",
+                other.statement.document_version
+            ));
+        }
+    }
+    let answer = if supplied {
+        "supplied"
+    } else if notes.is_empty() {
+        "none-supplied"
+    } else {
+        "not-confirmed"
+    };
+    (answer, notes)
 }
 
 /// Checks a sealed file, and the final PDF if there is one.
@@ -576,8 +667,15 @@ pub fn verify(sealed: &[u8], options: &VerifyOptions) -> Report {
                 },
                 sealed: None,
                 pdf_signatures: Vec::new(),
-                newer_version: "none-supplied",
-            }
+                pdf_signatures_checked: false,
+                // Nothing can be compared with a file that cannot be read.
+                newer_version: if options.others.is_empty() {
+                    "none-supplied"
+                } else {
+                    "not-confirmed"
+                },
+                newer_notes: Vec::new(),
+            };
         }
     };
     let statement = &container.statement;
@@ -590,44 +688,22 @@ pub fn verify(sealed: &[u8], options: &VerifyOptions) -> Report {
     problems.extend(pdf_problem);
 
     let overview = Overview::of(&container);
+    let all_claimed = overview.is_complete(&container);
+    let overview = overview.confirm(&container, options);
     problems.extend(overview.broken.iter().cloned());
-    let judged: Vec<Judged> = overview
-        .good
-        .iter()
-        .map(|(name, checked)| Judged {
-            name,
-            checked,
-            login: checked
-                .token
-                .confirm(
-                    checked.person(statement),
-                    options.trusted,
-                    options.keys,
-                    options.now,
-                )
-                .map_err(|p| p.at(file_name(name))),
-            stamp_confirmed: checked.file.timestamp.as_ref().is_some_and(|stamp| {
-                cms::check_timestamp(
-                    stamp,
-                    &checked.file.stamped_hash(),
-                    &options.roots.timestamp,
-                )
-                .is_ok_and(|r| r.1)
-            }),
-        })
-        .collect();
-    for j in &judged {
-        problems.extend(j.login.as_ref().err().cloned());
-        if j.checked.stamped.is_some() && !j.stamp_confirmed {
+    problems.extend(overview.unconfirmed.iter().map(|u| u.problem.clone()));
+    for one in &overview.good {
+        if one.checked.stamped.is_some() && !stamp_confirmed(one, options.roots) {
             problems.push(
                 Problem::new(
                     Code::S4009,
                     "The time stamp does not lead to a root certificate that you supplied",
                 )
-                .at(file_name(j.name)),
+                .at(file_name(&one.name)),
             );
         }
     }
+    let could_finalize = all_claimed && !problems.iter().any(|p| stops_finalize(p.code));
     problems.extend(overview.problems(&container));
 
     if let Some(email) = options.expect_author {
@@ -661,31 +737,36 @@ pub fn verify(sealed: &[u8], options: &VerifyOptions) -> Report {
             sealed,
             file,
             document.profile == "released",
+            could_finalize,
+            overview.unconfirmed.is_empty(),
             options,
         )
     });
-    let (final_pdf, pdf_signatures) = match final_report {
-        None => ("none-supplied", Vec::new()),
+    let (final_pdf, pdf_signatures, pdf_signatures_checked) = match final_report {
+        None => ("none-supplied", Vec::new(), false),
         Some(report) => {
             problems.extend(report.problems);
-            (report.answer, report.signatures)
+            (report.answer, report.signatures, report.searched)
         }
     };
-    let author = person_report(&overview, &judged, None, &statement.author);
+    let (newer_version, newer_notes) = newer(&container, options);
+    let author = person_report(&overview, options.roots, None, &statement.author);
     let signers: Vec<PersonReport> = statement
         .signers
         .iter()
         .enumerate()
-        .map(|(i, person)| person_report(&overview, &judged, Some(i), person))
+        .map(|(i, person)| person_report(&overview, options.roots, Some(i), person))
         .collect();
     Report {
         problems,
-        complete: author.state == State::Signed && signers.iter().all(|s| s.state == State::Signed),
+        complete: overview.is_complete(&container),
         content_unchanged,
         pdf_matches_source,
         final_pdf,
-        newer_version: newer(&container, options),
+        newer_version,
+        newer_notes,
         pdf_signatures,
+        pdf_signatures_checked,
         sealed: Some(SealedReport {
             statement: container.statement_hash(),
             title: statement.title.clone(),
@@ -696,6 +777,17 @@ pub fn verify(sealed: &[u8], options: &VerifyOptions) -> Report {
             theme: (statement.theme.clone(), document.theme),
             author,
             signers,
+            unconfirmed: overview
+                .unconfirmed
+                .iter()
+                .map(|u| UnconfirmedReport {
+                    file: file_name(&u.name),
+                    role: u.checked.record.role,
+                    person: u.checked.person(statement).clone(),
+                    decision: u.checked.record.decision.name(),
+                    code: u.problem.code,
+                })
+                .collect(),
             unused_attachments: document.unused,
         }),
     }
@@ -738,6 +830,10 @@ impl PersonReport {
             ),
             ("vouched-by", opt(details.map(|d| d.vouched_by.as_str()))),
             ("source", opt(details.map(|d| d.source.as_str()))),
+            (
+                "key-source",
+                opt(details.map(|d| d.key_source.name()).as_deref()),
+            ),
             ("timestamp", stamp),
         ] {
             members.push((name.to_string(), value));
@@ -784,7 +880,8 @@ impl Report {
         (signed, signers.len())
     }
 
-    /// Confirmed logins, and people who made a decision.
+    /// People with a confirmed login, and people with any unbroken signature
+    /// that claims to be from them.
     pub fn logins(&self) -> (usize, usize) {
         (
             self.people().filter(|p| p.is_confirmed()).count(),
@@ -800,8 +897,15 @@ impl Report {
             .collect()
     }
 
-    /// Whether the final PDF holds a certified (PSrE) signature.
+    /// Whether the final PDF holds a certified (PSrE) signature: `no`,
+    /// `confirmed`, `not-confirmed`, `not-checked` or `none-supplied`.
     pub fn certified(&self) -> &'static str {
+        if self.final_pdf == "none-supplied" {
+            return "none-supplied";
+        }
+        if !self.pdf_signatures_checked {
+            return "not-checked";
+        }
         let mut found = self
             .pdf_signatures
             .iter()
@@ -833,6 +937,20 @@ impl Report {
                     ("issuer", opt(p.issuer.as_deref())),
                     ("time", opt(p.time.map(time::to_text).as_deref())),
                     ("covers-whole-file", Json::Bool(p.covers_whole_file)),
+                ])
+            })
+            .collect();
+        let unconfirmed = s
+            .iter()
+            .flat_map(|s| &s.unconfirmed)
+            .map(|u| {
+                object([
+                    ("file", Json::str(&u.file)),
+                    ("role", Json::str(u.role.name())),
+                    ("email", Json::str(&u.person.email)),
+                    ("provider", Json::str(&u.person.provider)),
+                    ("decision", Json::str(u.decision)),
+                    ("login-code", Json::str(u.code.id())),
                 ])
             })
             .collect();
@@ -899,11 +1017,13 @@ impl Report {
                 "rejected",
                 texts(&self.emails(&[State::Rejected, State::Both])),
             ),
+            ("unconfirmed", Json::Array(unconfirmed)),
             ("logins-confirmed", Json::num(confirmed)),
             ("logins", Json::num(logins)),
             ("certified", Json::str(self.certified())),
             ("pdf-signatures", Json::Array(pdf_signatures)),
             ("newer-version", Json::str(self.newer_version)),
+            ("newer-version-notes", texts(&self.newer_notes)),
             (
                 "unused-attachments",
                 texts(s.map_or(&[][..], |s| &s.unused_attachments)),
@@ -963,7 +1083,7 @@ impl Report {
                     format!("{signed} of {required} (missing: {})", missing.join(", "))
                 },
             );
-            for signer in s.signers.iter().filter(|s| s.state != State::Missing) {
+            for signer in s.signers.iter().filter(|s| s.login.is_some()) {
                 lines.push((format!("  {}", signer.person.email), signer.line()));
             }
             let mut add = |label: &str, value: String| lines.push((format!("{label}:"), value));
@@ -974,9 +1094,27 @@ impl Report {
                     "none in this copy",
                 ),
             );
+            if !s.unconfirmed.is_empty() {
+                let claims = s
+                    .unconfirmed
+                    .iter()
+                    .map(|u| format!("{} ({})", u.person.email, u.decision))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                add(
+                    "Not counted",
+                    format!("unconfirmed signatures claiming to be from {claims}"),
+                );
+            }
             let (confirmed, logins) = self.logins();
             add("Logins confirmed", format!("{confirmed} of {logins}"));
-            add("Certified (PSrE)", words(self.certified()));
+            add(
+                "Certified (PSrE)",
+                match self.certified() {
+                    "none-supplied" => "no final PDF supplied".into(),
+                    other => words(other),
+                },
+            );
             add("Newer version", words(self.newer_version));
             if !s.unused_attachments.is_empty() {
                 add("Not named in text", s.unused_attachments.join(", "));
@@ -985,7 +1123,10 @@ impl Report {
         let width = lines.iter().map(|l| l.0.chars().count()).max().unwrap_or(0) + 1;
         let mut out = String::new();
         for (label, value) in lines {
-            out.push_str(&format!("{label:width$}{value}\n"));
+            out.push_str(&format!("{:width$}{}\n", shown(&label), shown(&value)));
+        }
+        for note in &self.newer_notes {
+            out.push_str(&format!("note: {}\n", shown(note)));
         }
         for problem in &self.problems {
             out.push_str(&format!("{}: {problem}\n", problem.code.outcome().name()));
@@ -998,23 +1139,40 @@ impl Report {
 
 impl PersonReport {
     fn line(&self) -> String {
+        let provider = &self.person.provider;
+        let login = match &self.login {
+            None => return "has not signed".into(),
+            Some(Err(problem)) => {
+                return format!(
+                    "no confirmed signature. One claims to be from this person, login not confirmed ({}) at {provider}",
+                    problem.code.id()
+                )
+            }
+            Some(Ok(login)) => format!(
+                "login confirmed by {provider} ({}; app {}, {}; {})",
+                login.vouched_by,
+                login.registration,
+                login.source,
+                login.key_source.shown()
+            ),
+        };
         let decision = match self.state {
-            State::Signed => "",
+            State::Signed | State::Missing => "",
             State::Rejected => "rejected, ",
             State::Both => "signed and rejected, ",
-            State::Missing => return "has not signed".into(),
-        };
-        let login = match &self.login {
-            Some(Ok(login)) => format!(
-                "login confirmed ({}; app {}, {})",
-                login.vouched_by, login.registration, login.source
-            ),
-            Some(Err(problem)) => format!("login not confirmed ({})", problem.code.id()),
-            None => String::new(),
         };
         let time = self.time.map_or(String::new(), |t| {
             format!(", time in the login token {}", time::to_text(t))
         });
-        format!("{decision}{login}{time}")
+        let stamp = match self.timestamp {
+            None => ", no time stamp".into(),
+            Some((true, t)) => format!(", time stamp confirmed {}", time::to_text(t)),
+            Some((false, _)) => ", time stamp not confirmed".into(),
+        };
+        let reason = self
+            .reason
+            .as_ref()
+            .map_or(String::new(), |r| format!(", reason: {r}"));
+        format!("{decision}{login}{time}{stamp}{reason}")
     }
 }

@@ -1,6 +1,7 @@
 //! The statement: what everyone signs (SEAL section 3).
 
 use crate::bytes::{is_issuer, is_safe_text, is_sha256, is_token_text, same_email, sha256_hex};
+use crate::container::is_content_name;
 use crate::error::{fail, Code, Problem, Result};
 use crate::form::{self, object, opt, Reader};
 use tegas_core::json::Json;
@@ -236,6 +237,12 @@ impl Statement {
     /// The rules of section 3 that need no other file.
     pub(crate) fn check(&self) -> Result<()> {
         let bad = |why: String| fail(Code::S2003, why);
+        if let Some(f) = self.files.iter().find(|f| !is_content_name(&f.name)) {
+            return bad(format!(
+                "`files` lists a name that a sealed file cannot hold: `{}`",
+                f.name
+            ));
+        }
         if let Some(f) = self.files.iter().find(|f| !is_sha256(&f.sha256)) {
             return bad(format!("The hash of `{}` is not a SHA-256", f.name));
         }
