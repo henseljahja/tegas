@@ -1,0 +1,19 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {#one}
+
+| Test {id} |
+|-----------|
+| UAT-01    |
+
+## B {#one}
+
+| Bug {id} |
+|----------|
+| UAT-01   |
+
+The [one]{ref} is [one]{term}.

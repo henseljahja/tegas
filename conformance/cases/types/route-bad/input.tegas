@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[orders]{route}
+
+[/orders/]{route}
+
+[`/orders/{}`]{route}
+
+[`/a/{x}/{x}`]{route}
+
+[`/a/x{y}`]{route}
+
+[/a?b=1]{route}

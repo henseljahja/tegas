@@ -1,0 +1,42 @@
+---
+format: 1
+profile: sprint@1.0
+title: Sprint 12 report
+lang: en
+team: Shop
+sprint: 12
+period: 2026-11-30/2026-12-11
+---
+
+## Goal
+
+A customer can return an order without calling us.
+
+## Items
+
+| ID {id}          | Story                              | Points {count sum} | Status {enum:item-status} | Reason                                           |
+|------------------|------------------------------------|--------------------|---------------------------|--------------------------------------------------|
+| SHOP-201         | Ask for a return on the order page | 5                  | done                      |                                                  |
+| SHOP-202         | Print the return label             | 3                  | done                      |                                                  |
+| SHOP-207         | Pay the money back to the card     | 8                  | not-done                  | The provider's test system was down for two days |
+| SHOP-210         | Clean up old test data             | 1                  | dropped                   | No longer needed after [SHOP-202]{ref}           |
+| [Planned]{total} |                                    | 17                 |                           |                                                  |
+
+8 of 17 points were done.
+
+## Review
+
+- The label page was well received.
+- Support wants to see the reason for a return in the list.
+
+## Next steps
+
+1. Finish [SHOP-207]{ref}.
+
+2. Add the reason to the list.
+
+3. Measure how many people use the page:
+
+   ```sql
+   select count(*) from returns where created_at >= date '2026-12-14';
+   ```

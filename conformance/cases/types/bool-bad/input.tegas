@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[yes]{bool}
+
+[True]{bool}
+
+[1]{bool}

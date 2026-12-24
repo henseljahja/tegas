@@ -1,0 +1,36 @@
+---
+format: 1
+profile: deliverable@1.0
+title: Test
+client: Client Example
+project: Shop
+version: 1.0
+date: 2026-12-24
+---
+
+## Summary
+
+Done.
+
+## Deliverables
+
+| ID {id} | Name | Status {enum:delivery-status} |
+|---------|------|-------------------------------|
+| D-1     | Shop | partial                       |
+
+## Acceptance
+
+Both sides agree.
+
+## Cost
+
+| Item {text}    | Qty {count} | Unit price {money} | Amount {money sum} |
+|----------------|-------------|--------------------|--------------------|
+| A              | 2           | IDR 250            | IDR 500            |
+| [Total]{total} |             |                    | IDR 500            |
+
+## Signers
+
+| Name {text}  | Organisation {text} | Email {email}       |
+|--------------|---------------------|---------------------|
+| Rina Example | Client Example      | rina@client.example |

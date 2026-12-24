@@ -1,0 +1,67 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "secret-ref",
+          "raw": "env:DB_PASSWORD",
+          "value": "env:DB_PASSWORD"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "secret-ref",
+          "raw": "file:/run/secrets/db",
+          "value": "file:/run/secrets/db"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "secret-ref",
+          "raw": "vault:kv/shop/db#password",
+          "value": "vault:kv/shop/db#password"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "secret-ref",
+          "raw": "k8s:web-db/password",
+          "value": "k8s:web-db/password"
+        }
+      ]
+    }
+  ]
+}

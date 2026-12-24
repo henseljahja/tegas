@@ -1,0 +1,3 @@
+# The hashes cover the exact bytes.
+*.json -text
+SHA256SUMS -text

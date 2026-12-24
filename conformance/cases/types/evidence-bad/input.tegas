@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[../a.png]{evidence}
+
+[/a.png]{evidence}
+
+[a b.png]{evidence}
+
+[.hidden]{evidence}
+
+[a.]{evidence}
+
+[a//b]{evidence}

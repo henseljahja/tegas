@@ -1,0 +1,42 @@
+---
+format: 1
+profile: record@1.0
+title: Use the database as our job queue
+lang: en
+date: 2026-07-15
+owner: Budi Contoh
+status: accepted
+---
+
+## Context
+
+We need to send about [2000]{count} emails a day. Today they are sent while the user waits. That takes up to [6s]{duration}.
+
+We already run one database. We do not run a message broker.
+
+## Options
+
+| Option                | For                | Against                          |
+|-----------------------|--------------------|----------------------------------|
+| Table in the database | Nothing new to run | Not made for very high load      |
+| Message broker        | Made for this      | One more system to run and patch |
+| Hosted queue          | No work for us     | Data leaves our network          |
+
+## Decision
+
+We use a table in the database. A worker reads it like this:
+
+```sql
+select id, payload
+from jobs
+where done_at is null
+order by id
+for update skip locked
+limit 10;
+```
+
+## Consequences
+
+- Emails are sent within a minute. That is fine for us.
+- If we pass [100000]{count} jobs a day, we look at this again.
+- The clean-up runs each night: [`30 2 * * *`]{cron}.

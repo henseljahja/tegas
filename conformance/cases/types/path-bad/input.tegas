@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[/var/log/]{path}
+
+[../secret]{path}
+
+[/a//b]{path}
+
+[./a]{path}
+
+[/a/./b]{path}

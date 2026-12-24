@@ -1,0 +1,25 @@
+---
+format: 1
+profile: uat@1.0
+title: Test
+client: Client Example
+project: Shop
+version: 1.0
+date: 2026-12-24
+---
+
+## Summary
+
+All tests ran.
+
+## Results
+
+| No {id #id} | Skenario {#scenario} | Harapan {#expected} | Kenyataan {#actual} | Hasil {enum:result #result} | Bukti {evidence list optional #evidence} |
+|-------------|----------------------|---------------------|---------------------|-----------------------------|------------------------------------------|
+| UAT-01      | Log in               | Home page           | Home page           | pass                        | a.png                                    |
+
+## Signers
+
+| Name {text}  | Organisation {text} | Email {email}       |
+|--------------|---------------------|---------------------|
+| Rina Example | Client Example      | rina@client.example |

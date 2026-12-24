@@ -1,0 +1,67 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "date",
+          "raw": "2026-12-31",
+          "value": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "date",
+          "raw": "2028-02-29",
+          "value": "2028-02-29"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "date",
+          "raw": "0001-01-01",
+          "value": "0001-01-01"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "date",
+          "raw": "9999-12-31",
+          "value": "9999-12-31"
+        }
+      ]
+    }
+  ]
+}

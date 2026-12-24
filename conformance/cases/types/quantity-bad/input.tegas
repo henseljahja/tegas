@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[12.5kg]{quantity}
+
+[12,5 kg]{quantity}
+
+[3 boxes]{quantity}
+
+[3 KG]{quantity}
+
+[kg]{quantity}

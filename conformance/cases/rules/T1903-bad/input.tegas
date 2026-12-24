@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type  | Presence | Limits       |
+|-------|-------|----------|--------------|
+| a     | count | required | max 9; min 1 |
+| b     | count | required | min 9; max 1 |
+| c     | count | required | max-length 3 |
+| d     | count | required | about 3      |
+| e     | text  | required | `pattern [a` |

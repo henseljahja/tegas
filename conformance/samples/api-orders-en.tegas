@@ -1,0 +1,143 @@
+---
+format: 1
+profile: api@1.0
+title: Orders API
+lang: en
+owner: Shop team
+date: 2026-12-01
+---
+
+## About this API {api}
+
+| Key     | Value                       |
+|---------|-----------------------------|
+| version | 1.3.0                       |
+| server  | https://api.shop.example/v1 |
+| summary | Make and read orders        |
+
+## How to log in
+
+Send an access key in the header `Authorization`. Ask the shop team for a key.
+
+## createOrder {operation}
+
+Makes one order. Send the same `Idempotency-Key` again if you got no answer. You will not get a second order.
+
+| Key     | Value                                  |
+|---------|----------------------------------------|
+| method  | POST                                   |
+| path    | /orders                                |
+| summary | Make an order                          |
+| auth    | access key with the right orders:write |
+
+### Parameters {parameters}
+
+| Name            | In     | Type | Presence | Limits | Note                     |
+|-----------------|--------|------|----------|--------|--------------------------|
+| Idempotency-Key | header | uuid | required |        | A new one for each order |
+
+### Body {request}
+
+| Media type       | Type            | Presence |
+|------------------|-----------------|----------|
+| application/json | record:NewOrder | required |
+
+### Answers {responses}
+
+| Status | Media type       | Type         | Note          |
+|--------|------------------|--------------|---------------|
+| 201    | application/json | record:Order | The new order |
+
+### Errors {errors}
+
+| Status | Code            | Type           | Note                    |
+|--------|-----------------|----------------|-------------------------|
+| 409    | key-used-before | record:Problem | Same key, other content |
+| 422    | bad-order       | record:Problem |                         |
+
+## listOrders {operation}
+
+| Key    | Value   |
+|--------|---------|
+| method | GET     |
+| path   | /orders |
+
+### Parameters {parameters}
+
+| Name   | In    | Type             | Presence | Limits         | Note                         |
+|--------|-------|------------------|----------|----------------|------------------------------|
+| status | query | enum:OrderStatus | optional |                | Only orders with this status |
+| limit  | query | count            | optional | min 1; max 100 |                              |
+
+### Answers {responses}
+
+| Status | Media type       | Type              |
+|--------|------------------|-------------------|
+| 200    | application/json | record:Order list |
+
+## deleteOrder {operation}
+
+| Key        | Value                |
+|------------|----------------------|
+| method     | DELETE               |
+| path       | `/orders/{order-id}` |
+| deprecated | true                 |
+
+### Parameters {parameters}
+
+| Name     | In   | Type | Presence |
+|----------|------|------|----------|
+| order-id | path | id   | required |
+
+### Answers {responses}
+
+| Status | Media type | Type | Note    |
+|--------|------------|------|---------|
+| 204    |            |      | Deleted |
+
+### Errors {errors}
+
+| Status | Code            | Type           |
+|--------|-----------------|----------------|
+| 404    | order-not-found | record:Problem |
+
+## OrderStatus {enum}
+
+| Value | Note                |
+|-------|---------------------|
+| open  | Waiting for payment |
+| paid  |                     |
+| sent  |                     |
+
+## NewOrder {record}
+
+| Field    | Type             | Presence          | Limits                     | Default | Note           |
+|----------|------------------|-------------------|----------------------------|---------|----------------|
+| lines    | record:Line list | required          | min-items 1; max-items 200 |         |                |
+| currency | currency         | optional          |                            | IDR     |                |
+| note     | text             | optional nullable | max-length 500             |         | For the driver |
+
+## Order {record}
+
+| Field   | Type             | Presence | Note     |
+|---------|------------------|----------|----------|
+| id      | id               | required |          |
+| status  | enum:OrderStatus | required |          |
+| lines   | record:Line list | required |          |
+| total   | money            | required | With tax |
+| created | datetime         | required |          |
+| labels  | text map         | optional | Free use |
+
+## Line {record}
+
+| Field | Type  | Presence | Limits                        |
+|-------|-------|----------|-------------------------------|
+| sku   | text  | required | `pattern ^[A-Z]{3}-[0-9]{4}$` |
+| qty   | count | required | min 1                         |
+
+## Problem {record}
+
+| Field   | Type | Presence |
+|---------|------|----------|
+| code    | id   | required |
+| message | text | required |

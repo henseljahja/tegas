@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[2026-12-31]{date}
+
+[2028-02-29]{date}
+
+[0001-01-01]{date}
+
+[9999-12-31]{date}

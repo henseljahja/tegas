@@ -1,0 +1,36 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| a   | count | 1     |
+| a   | count | 2     |
+
+### b {map}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| x   | count | 1     |
+
+### b {map}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| y   | count | 1     |
+
+### a {map}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| x   | count | 1     |
+
+### c {list}
+
+| k {text} | "k" {text #k2} |
+|----------|----------------|
+| 1        | 2              |

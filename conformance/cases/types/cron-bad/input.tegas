@@ -1,0 +1,23 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[@daily]{cron}
+
+[`0 7 * *`]{cron}
+
+[`0 7 * * MON`]{cron}
+
+[`60 7 * * *`]{cron}
+
+[`0 7 * * 7`]{cron}
+
+[`00 7 * * *`]{cron}
+
+[`*/0 * * * *`]{cron}
+
+[`5-1 * * * *`]{cron}
+
+[`5/10 * * * *`]{cron}

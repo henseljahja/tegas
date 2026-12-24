@@ -1,0 +1,5 @@
+{
+  "about": "A byte order mark, CRLF, a separate accent, spaces at the end and no last line feed, all in one file.",
+  "spec": "3",
+  "format": "changed"
+}

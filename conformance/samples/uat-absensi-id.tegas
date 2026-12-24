@@ -1,0 +1,46 @@
+---
+format: 1
+profile: uat@1.0
+title: UAT aplikasi absensi
+lang: id
+client: PT Contoh Maju
+vendor: PT Vendor Contoh
+project: Absensi karyawan
+version: 2.0
+date: 2026-10-30
+---
+
+## Ringkasan {#summary}
+
+Semua skenario utama lulus. Satu skenario belum diuji karena mesin sidik jari belum dipasang.
+
+## Lingkungan
+
+Pengujian memakai data buatan. Tidak ada data karyawan asli.
+
+1. Server uji: `uat.absensi.vendor.example`
+2. Jumlah akun uji: [25]{count}
+3. Jam server: WIB
+
+## Hasil pengujian {#results}
+
+| No {id #id} | Skenario {#scenario}                         | Harapan {#expected}           | Kenyataan {#actual}           | Hasil {enum:result #result} | Bukti {evidence list optional #evidence} |
+|-------------|----------------------------------------------|-------------------------------|-------------------------------|-----------------------------|------------------------------------------|
+| ABS-01      | Karyawan absen masuk pukul [08:00]{time}     | Tercatat tepat waktu          | Tercatat tepat waktu          | pass                        | masuk.png                                |
+| ABS-02      | Karyawan mengajukan izin                     | Atasan mendapat pemberitahuan | Atasan mendapat pemberitahuan | pass                        | izin.png                                 |
+| ABS-03      | Atasan menolak izin                          | Alasan wajib diisi            | Alasan wajib diisi            | pass                        | izin-tolak.png                           |
+| ABS-04      | Admin mengunduh rekap bulan [2026-09]{month} | Berkas terunduh               | Berkas terunduh               | pass                        | rekap.png, rekap.log                     |
+| ABS-05      | Absen dengan sidik jari                      | Tercatat                      | Belum diuji                   | not-run                     |                                          |
+
+## Catatan
+
+- Rekap untuk lebih dari 1.000 karyawan belum diuji.
+- Pengujian [ABS-05]{ref} dijadwalkan ulang pada [2026-11-13]{date}.
+
+## Penanda tangan {#signers}
+
+| Nama {text #name} | Perusahaan {text #organisation} | Jabatan        | Email {email}             |
+|-------------------|---------------------------------|----------------|---------------------------|
+| Sari Contoh       | PT Contoh Maju                  | Manajer SDM    | sari@contohmaju.example   |
+| Dewi Contoh       | PT Contoh Maju                  | Staf TI        | dewi@contohmaju.example   |
+| Agus Contoh       | PT Vendor Contoh                | Manajer proyek | agus@vendorcontoh.example |

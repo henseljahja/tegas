@@ -1,0 +1,9 @@
+{
+  "about": "Files in the list, one in a folder.",
+  "spec": "9",
+  "attachments": [
+    "a.png",
+    "logs/b.txt"
+  ],
+  "format": "unchanged"
+}

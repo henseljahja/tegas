@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[9:30]{time}
+
+[24:00]{time}
+
+[09:30:00]{time}
+
+[09:60]{time}
+
+[9 AM]{time}

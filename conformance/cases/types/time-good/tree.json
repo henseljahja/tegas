@@ -1,0 +1,56 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "time",
+          "raw": "09:30",
+          "value": "09:30"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "time",
+          "raw": "00:00",
+          "value": "00:00"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "time",
+          "raw": "23:59:59",
+          "value": "23:59:59"
+        }
+      ]
+    }
+  ]
+}

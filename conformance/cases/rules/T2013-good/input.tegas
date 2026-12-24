@@ -1,0 +1,51 @@
+---
+format: 1
+profile: contract@1.0
+title: Test
+number: 001/2026
+date: 2026-12-24
+effective-date: 2027-01-01
+value: IDR 300
+---
+
+## Parties
+
+| Name {text}    | Role   | Address | Representative |
+|----------------|--------|---------|----------------|
+| Client Example | Client | Jakarta | Rina Example   |
+| Vendor Example | Vendor | Bandung | Budi Example   |
+
+## Definitions
+
+[Work]{term} is the new shop.
+
+## Scope
+
+The Vendor delivers the [Work]{ref}.
+
+## Payment
+
+| Milestone      | Amount {money sum} |
+|----------------|--------------------|
+| Start          | IDR 100            |
+| End            | IDR 200            |
+| [Total]{total} | IDR 300            |
+
+## Term
+
+One year.
+
+## Termination
+
+By letter.
+
+## Disputes
+
+By talks first.
+
+## Signers
+
+| Name {text}  | Organisation {text} | Email {email}       |
+|--------------|---------------------|---------------------|
+| Rina Example | Client Example      | rina@client.example |
+| Budi Example | Vendor Example      | budi@vendor.example |

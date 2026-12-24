@@ -1,0 +1,21 @@
+---
+format: 1
+profile: record@1.0
+title: Test
+date: 2026-12-24
+owner: Rina Example
+status: replaced
+replaced-by: Record 12
+---
+
+## Context
+
+A.
+
+## Decision
+
+B.
+
+## Consequences
+
+C.

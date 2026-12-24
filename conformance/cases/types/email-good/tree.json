@@ -1,0 +1,56 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "email",
+          "raw": "rina@client.example",
+          "value": "rina@client.example"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "email",
+          "raw": "Rina.S+uat@mail.client.example",
+          "value": "Rina.S+uat@mail.client.example"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "email",
+          "raw": "a_b@client.example",
+          "value": "a_b@client.example"
+        }
+      ]
+    }
+  ]
+}

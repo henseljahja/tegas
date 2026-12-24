@@ -1,0 +1,25 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+### a {json}
+
+```json
+{ "x": 1, "x": 2 }
+```
+
+### b {json}
+
+```json
+[1,]
+```
+
+### c {json}
+
+```json
+1 2
+```

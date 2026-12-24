@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[/]{route}
+
+[/orders]{route}
+
+[`/orders/{order-id}`]{route}
+
+[`/a/{b}/c.d/{e_f}`]{route}

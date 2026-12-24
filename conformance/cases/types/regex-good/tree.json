@@ -1,0 +1,78 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "regex",
+          "raw": "^[A-Z]{3}$",
+          "value": "^[A-Z]{3}$"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "regex",
+          "raw": "a|b",
+          "value": "a|b"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "regex",
+          "raw": "\\d+(?:-\\d+)?",
+          "value": "\\d+(?:-\\d+)?"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "regex",
+          "raw": "[^\\s\\-a-f0-9]*",
+          "value": "[^\\s\\-a-f0-9]*"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "regex",
+          "raw": "(a|)b{2,}",
+          "value": "(a|)b{2,}"
+        }
+      ]
+    }
+  ]
+}

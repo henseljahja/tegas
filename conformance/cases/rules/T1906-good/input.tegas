@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type  | Presence | Oneof |
+|-------|-------|----------|-------|
+| a     | text  | optional | x     |
+| b     | count | optional | x     |
+| c     | text  | optional | y     |
+| d     | count | optional | y     |
+| e     | text  | required |       |

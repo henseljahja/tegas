@@ -1,0 +1,120 @@
+[
+  {
+    "title": "Deployment",
+    "key": "deployment",
+    "value": {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "shop",
+        "namespace": "web"
+      },
+      "spec": {
+        "replicas": 3,
+        "selector": {
+          "matchLabels": {
+            "app": "shop"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "shop"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "shop",
+                "image": "registry.example/shop:3.4.0",
+                "resources": {
+                  "requests": {
+                    "cpu": "250m",
+                    "memory": "256Mi"
+                  },
+                  "limits": {
+                    "memory": "512Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/ready",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5
+                },
+                "ports": [
+                  {
+                    "name": "http",
+                    "containerPort": 8080
+                  },
+                  {
+                    "name": "metrics",
+                    "containerPort": 9090
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "DB_HOST",
+                    "value": "db.internal.example"
+                  },
+                  {
+                    "name": "DB_PASSWORD",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "name": "shop-db",
+                        "key": "password"
+                      }
+                    }
+                  }
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "settings",
+                    "mountPath": "/etc/shop",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "settings",
+                "configMap": {
+                  "name": "shop-settings"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "title": "Service",
+    "key": "service",
+    "value": {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "shop",
+        "namespace": "web",
+        "labels": {
+          "app.kubernetes.io/part-of": "shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "shop"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 80,
+            "targetPort": "http"
+          }
+        ]
+      }
+    }
+  }
+]

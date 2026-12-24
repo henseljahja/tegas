@@ -1,0 +1,5 @@
+{
+  "about": "Missing and extra blank lines between blocks. The first difference is line 8: the standard form has a blank line there.",
+  "spec": "10",
+  "format": "changed"
+}

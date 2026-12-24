@@ -1,0 +1,69 @@
+[
+  {
+    "title": "Aplikasi",
+    "key": "aplikasi",
+    "value": {
+      "server": {
+        "host": "0.0.0.0",
+        "port": 8080,
+        "timeout": "30s"
+      },
+      "database": {
+        "url": "postgres://db.absensi.example:5432/absensi",
+        "password": "env:ABSENSI_DB_PASSWORD",
+        "pool": 20
+      },
+      "log": {
+        "level": "info",
+        "maxSize": "100 MB"
+      },
+      "fitur": [
+        "absen",
+        "izin",
+        "rekap"
+      ],
+      "rekap": {
+        "jadwal": "0 1 1 * *",
+        "awalan": ""
+      },
+      "cabang": [],
+      "kantor": [
+        {
+          "kode": "SBY",
+          "nama": "Surabaya",
+          "jaringan": "10.10.0.0/16",
+          "buka": "08:00"
+        },
+        {
+          "kode": "SDA",
+          "nama": "Sidoarjo",
+          "jaringan": "10.11.0.0/16",
+          "buka": "07:30"
+        }
+      ],
+      "email": {
+        "penerima": [
+          "sari@contohmaju.example",
+          "dewi@contohmaju.example"
+        ],
+        "isi": "Yth. Bapak/Ibu,\n\nRekap absensi bulan ini sudah siap.\n"
+      },
+      "aturan": {
+        "hari": [
+          [
+            1,
+            5
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        "jam": [
+          8,
+          4.5
+        ]
+      }
+    }
+  }
+]

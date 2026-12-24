@@ -1,0 +1,73 @@
+# Conformance files
+
+These files test any Tegas program, in any language. They need no Tegas code. The authority is [`../spec/SPEC.md`](../spec/SPEC.md). If a file here disagrees with the spec, the file is wrong. Please report it.
+
+Every expected result was worked out by hand from the spec. None was written by a Tegas program. Afterwards a small throwaway checker, which is not in this repository, was used to find slips. Each difference was settled by reading the spec. The checker and the cases have the same author, so they can share a wrong reading. If you change a result, work it out by hand too.
+
+## Folders
+
+| Folder | Holds |
+|---|---|
+| `cases/rules` | At least one good and one bad case for each rule code |
+| `cases/types` | A good and a bad case for each value type. `term` and `ref` share one |
+| `cases/hard` | Awkward input: odd bytes, escapes, limits, large numbers, nesting |
+| `samples` | Full documents for every profile, in English and Indonesian |
+| `profiles` | Profiles that only the tests use |
+
+In a good case for a rule, that rule is not broken, and nothing else is.
+
+## One case
+
+Each case is a folder:
+
+| File | There | Holds |
+|---|---|---|
+| `case.json` | always | How to run the case |
+| `input.tegas` | always | The input. Read it as bytes |
+| `diagnostics.json` | always | All expected diagnostics. An empty list means none |
+| `formatted.tegas` | if the format changes the file | The exact expected output of `fmt` |
+| `tree.json` | sometimes | The expected tree, as in [`../spec/TREE.md`](../spec/TREE.md) |
+| `data.json` | sometimes | The expected data, as in the last part of `TREE.md` |
+| `model.json` | sometimes | The expected model, SPEC section 13.7 |
+| `baseline.tegas` | sometimes | The older version, for the number check in SPEC section 13.3 |
+
+`case.json`:
+
+| Member | Holds |
+|---|---|
+| `about` | What the case shows |
+| `spec` | The section of the spec it comes from |
+| `attachments` | The names of the attached files. If it is not there, there are none |
+| `format` | `unchanged`: `fmt` gives back the input, byte for byte. `changed`: it gives `formatted.tegas`. `refused`: it gives no output, because of a syntax error |
+| `tree-positions` | Only with `tree.json`. If false, `pos` is left out everywhere and is not compared |
+
+`diagnostics.json` is a list, sorted by line, column and code:
+
+```json
+[
+  {"code": "T1502", "severity": "error", "line": 7, "column": 2, "fix": "meaning"}
+]
+```
+
+Lines and columns count from 1. Columns count Unicode scalar values, in the clean text of SPEC section 2. `fix` is `safe` or `meaning`.
+
+## How to run a case
+
+1. Read `input.tegas` as bytes. Find the profile named in it, first in `conformance/profiles`, then in `profiles`. Give the checker the `attachments`, and the baseline if there is one.
+2. Compare the diagnostics: the same list, with the same five members. Messages are not compared.
+3. Run `fmt` and compare by `format`. If there is output, run `fmt` on it again. The result must be the same bytes.
+4. If there is a `tree.json`, `data.json` or `model.json`, compare it. The order of JSON members does not matter for the tree and the model. It does matter for data. Numbers in data are compared by their exact text, so do not read them as floating point.
+
+A program passes only if it passes every case. A program that skips a part, such as models, should say which cases it skipped.
+
+## Samples
+
+`samples/samples.json` lists each document with its profile, language and attachments. The attachments are only names. The files do not exist. For each sample the expected result is: no diagnostics, and `fmt` gives back the same bytes. Where `data` is given, it names a file with the expected data.
+
+All people, companies, numbers and addresses are made up. Domains end in `.example`.
+
+## Notes for editors
+
+Some files hold CRLF, a byte order mark or hidden characters on purpose. `.gitattributes` keeps Git from changing them. Your editor may still do so.
+
+The files `profiles/bad-kind@1.0.json` and `profiles/bad-member@1.0.json` are wrong on purpose.

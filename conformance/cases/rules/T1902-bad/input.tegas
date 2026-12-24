@@ -1,0 +1,23 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type | Number | Presence |
+|-------|------|--------|----------|
+| a     | text | 1      | required |
+| b     | text | 1      | required |
+| c     | text | 0      | required |
+| d     | text | 19500  | required |
+| e     | text | 3      | required |
+| old   | text | 6      | required |
+
+### Reserved {reserved}
+
+| Number | Name |
+|--------|------|
+| 2 to 4 |      |
+|        | old  |

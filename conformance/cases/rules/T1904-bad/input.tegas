@@ -1,0 +1,45 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Order {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| id    | id   | required |
+| id    | text | required |
+
+## Order {enum}
+
+| Value |
+|-------|
+| a     |
+| a     |
+
+## one {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## two {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |

@@ -1,0 +1,12 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {enum}
+
+| Value | Number |
+|-------|--------|
+| x     | 1      |
+| y     | 2      |

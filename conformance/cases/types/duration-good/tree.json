@@ -1,0 +1,114 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "1h30m",
+          "value": {
+            "nanoseconds": "5400000000000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "45s",
+          "value": {
+            "nanoseconds": "45000000000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "0s",
+          "value": {
+            "nanoseconds": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "250ms",
+          "value": {
+            "nanoseconds": "250000000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "36h",
+          "value": {
+            "nanoseconds": "129600000000000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "1h5s",
+          "value": {
+            "nanoseconds": "3605000000000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "duration",
+          "raw": "1us1ns",
+          "value": {
+            "nanoseconds": "1001"
+          }
+        }
+      ]
+    }
+  ]
+}

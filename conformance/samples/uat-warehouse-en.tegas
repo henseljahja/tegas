@@ -1,0 +1,46 @@
+---
+format: 1
+profile: uat@1.0
+title: Warehouse scanner UAT, round 2
+lang: en
+client: Storage Example Ltd
+project: Scanner rollout
+version: 1.0.4
+date: 2026-12-04
+---
+
+## Summary
+
+Round 2 repeats the tests that failed in round 1. All defects from round 1 are closed.
+
+## Results
+
+### Goods in and out
+
+| ID {id} | Scenario             | Expected                    | Actual                      | Result {enum:result} | Evidence {evidence list optional} | Time {duration} |
+|---------|----------------------|-----------------------------|-----------------------------|----------------------|-----------------------------------|-----------------|
+| WH-01   | Scan a pallet in     | Stock goes up by 1          | Stock goes up by 1          | pass                 | scan-in.png                       | 2s              |
+| WH-02   | Scan a pallet out    | Stock goes down by 1        | Stock goes down by 1        | pass                 | scan-out.png                      | 1s800ms         |
+| WH-03   | Scan with no network | Scan is kept and sent later | Scan is kept and sent later | pass                 | count.png, count.log              | 45s             |
+
+### Labels
+
+| ID {id} | Scenario                 | Expected            | Actual                    | Result {enum:result} | Evidence {evidence list optional} |
+|---------|--------------------------|---------------------|---------------------------|----------------------|-----------------------------------|
+| WH-04   | Print a label on A4      | Code can be scanned | Code can be scanned       | pass                 | labels/label-a4.png               |
+| WH-05   | Print a label on a roll  | Code can be scanned | Code can be scanned       | pass                 | labels/label-roll.png             |
+| WH-06   | Print 500 labels at once | All are printed     | The printer was not there | blocked              |                                   |
+
+## Defects
+
+| ID {id} | Test {ref} | Description                    | Severity {enum:severity} | Status {enum:defect-status} | Closed {date optional} |
+|---------|------------|--------------------------------|--------------------------|-----------------------------|------------------------|
+| D-11    | WH-03      | Offline scans were lost        | critical                 | closed                      | 2026-11-27             |
+| D-12    | WH-05      | Label was cut on the right     | medium                   | closed                      | 2026-11-30             |
+| D-13    | WH-06      | Bulk print has no progress bar | low                      | deferred                    |                        |
+
+## Signers
+
+| Name {text}  | Organisation {text} | Email {email}         |
+|--------------|---------------------|-----------------------|
+| Tomas Sample | Storage Example Ltd | tomas@storage.example |

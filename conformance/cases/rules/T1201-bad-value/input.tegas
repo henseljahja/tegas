@@ -1,0 +1,7 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[`2026-12-31`]{date} [\*/5 \* \* \* \*]{cron}

@@ -1,0 +1,23 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Order {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| id    | id   | required |
+
+## Line {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| id    | id   | required |
+
+## Order {service}
+
+| Method | Request      | Response           |
+|--------|--------------|--------------------|
+| Get    | record:Order | stream record:Line |

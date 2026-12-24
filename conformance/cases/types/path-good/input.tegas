@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[/var/log/app.log]{path}
+
+[config/app.toml]{path}
+
+[/]{path}
+
+[.env]{path}
+
+[My File.txt]{path}
+
+[`/srv/{x}`]{path}

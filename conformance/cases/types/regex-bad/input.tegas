@@ -1,0 +1,23 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[(?=a)]{regex}
+
+[a++]{regex}
+
+[`[z-a]`]{regex}
+
+[`a{3,2}`]{regex}
+
+[(a]{regex}
+
+[`[]`]{regex}
+
+[`(a)\1`]{regex}
+
+[`a*?`]{regex}
+
+[`*a`]{regex}

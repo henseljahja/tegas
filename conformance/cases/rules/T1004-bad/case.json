@@ -1,0 +1,5 @@
+{
+  "about": "The letter e with a separate accent. Line and NFC form differ at column 4. Later columns count in the NFC form.",
+  "spec": "3",
+  "format": "changed"
+}

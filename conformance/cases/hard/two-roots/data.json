@@ -1,0 +1,16 @@
+[
+  {
+    "title": "A",
+    "key": "a",
+    "value": {
+      "x": 1
+    }
+  },
+  {
+    "title": "B",
+    "key": "second",
+    "value": {
+      "y": 2
+    }
+  }
+]

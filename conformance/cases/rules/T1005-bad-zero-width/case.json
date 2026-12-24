@@ -1,0 +1,5 @@
+{
+  "about": "Two hidden characters in one line give one error. A third in a code block also counts.",
+  "spec": "3",
+  "format": "refused"
+}

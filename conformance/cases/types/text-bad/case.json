@@ -1,0 +1,5 @@
+{
+  "about": "A `text` cell cannot hold bold text or a typed value.",
+  "spec": "6.5",
+  "format": "refused"
+}

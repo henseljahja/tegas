@@ -1,0 +1,19 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key      | Type  | Value |
+|----------|-------|-------|
+| app/name | count | 1     |
+| "app"    | count | 1     |
+| a..b     | count | 1     |
+
+### my app {map}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| x   | count | 1     |

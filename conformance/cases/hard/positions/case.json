@@ -1,0 +1,6 @@
+{
+  "about": "Positions of each kind of node, with an emoji, an escape, code in a cell and a nested list.",
+  "spec": "2",
+  "format": "unchanged",
+  "tree-positions": true
+}

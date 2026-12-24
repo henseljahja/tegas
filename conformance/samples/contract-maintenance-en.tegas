@@ -1,0 +1,60 @@
+---
+format: 1
+profile: contract@1.0
+title: Yearly maintenance agreement
+lang: en
+number: M-2027-003
+date: 2026-12-15
+effective-date: 2027-01-01
+value: EUR 14280.40
+---
+
+## Parties
+
+| Name {text}          | Role           | Address                   | Representative |
+|----------------------|----------------|---------------------------|----------------|
+| Storage Example Ltd  | Customer       | 5 Sample Road, Sampletown | Tomas Sample   |
+| Scanner Example GmbH | Supplier       | 6 Sample Road, Sampletown | Greta Sample   |
+| Parts Example Ltd    | Parts supplier | 7 Sample Road, Sampletown | Omar Sample    |
+
+## Definitions
+
+[Devices]{term} are the 40 scanners in the main building.
+
+[Working Hours]{term} are from [08:00]{time} to [17:00]{time}, Monday to Friday.
+
+## Scope
+
+- The Supplier checks all [Devices]{ref} twice a year.
+- The Supplier answers a call within [4h]{duration} during [Working Hours]{ref}.
+- Parts Example Ltd keeps spare parts for the [Devices]{ref} in stock.
+
+## Payment
+
+| Milestone      | Amount {money sum} | Invoice {month} |
+|----------------|--------------------|-----------------|
+| First quarter  | EUR 3570.10        | 2027-01         |
+| Second quarter | EUR 3570.10        | 2027-04         |
+| Third quarter  | EUR 3570.10        | 2027-07         |
+| Fourth quarter | EUR 3570.10        | 2027-10         |
+| [Year]{total}  | EUR 14280.40       |                 |
+
+## Term
+
+The agreement runs for [1 year]{span}. It goes on for another year unless a party ends it.
+
+## Termination
+
+A party ends the agreement by letter, at least [3 months]{span} before the end of the year.
+
+## Disputes
+
+The parties name one neutral person, who proposes a solution within [30 days]{span}.
+
+## Signers
+
+| Name {text}  | Organisation {text}  | Email {email}         |
+|--------------|----------------------|-----------------------|
+| Tomas Sample | Storage Example Ltd  | tomas@storage.example |
+| Greta Sample | Scanner Example GmbH | greta@scanner.example |
+| Omar Sample  | Parts Example Ltd    | omar@parts.example    |

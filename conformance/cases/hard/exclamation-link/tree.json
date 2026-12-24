@@ -1,0 +1,53 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Read this!"
+        },
+        {
+          "kind": "link",
+          "address": "#top",
+          "content": [
+            {
+              "kind": "text",
+              "text": "Top"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "key": "top",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Top"
+        }
+      ]
+    }
+  ]
+}

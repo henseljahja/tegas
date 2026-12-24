@@ -1,0 +1,23 @@
+[
+  {"file": "uat-payment-page-en.tegas", "profile": "uat@1.0", "language": "en", "attachments": ["login.png", "pay-card.png", "pay-transfer.png", "refund.png", "expired.log"]},
+  {"file": "uat-absensi-id.tegas", "profile": "uat@1.0", "language": "id", "attachments": ["masuk.png", "izin.png", "izin-tolak.png", "rekap.png", "rekap.log"]},
+  {"file": "uat-warehouse-en.tegas", "profile": "uat@1.0", "language": "en", "attachments": ["scan-in.png", "scan-out.png", "count.png", "labels/label-a4.png", "labels/label-roll.png", "count.log"]},
+  {"file": "deliverable-website-en.tegas", "profile": "deliverable@1.0", "language": "en", "attachments": ["handover.pdf", "speed.png", "guide.pdf"]},
+  {"file": "deliverable-pelatihan-id.tegas", "profile": "deliverable@1.0", "language": "id", "attachments": ["daftar-hadir.pdf", "modul.pdf", "nilai.pdf"]},
+  {"file": "deliverable-data-migration-en.tegas", "profile": "deliverable@1.0", "language": "en", "attachments": ["counts.csv", "diff.log"]},
+  {"file": "contract-software-en.tegas", "profile": "contract@1.0", "language": "en"},
+  {"file": "contract-pengadaan-id.tegas", "profile": "contract@1.0", "language": "id"},
+  {"file": "contract-maintenance-en.tegas", "profile": "contract@1.0", "language": "en"},
+  {"file": "sprint-shop-en.tegas", "profile": "sprint@1.0", "language": "en"},
+  {"file": "sprint-gudang-id.tegas", "profile": "sprint@1.0", "language": "id"},
+  {"file": "user-guide-invoice-en.tegas", "profile": "user-guide@1.0", "language": "en", "attachments": ["new-invoice.png"]},
+  {"file": "panduan-kasir-id.tegas", "profile": "user-guide@1.0", "language": "id", "attachments": ["layar-kasir.png", "struk.png"]},
+  {"file": "minutes-weekly-en.tegas", "profile": "minutes@1.0", "language": "en"},
+  {"file": "notulen-rapat-id.tegas", "profile": "minutes@1.0", "language": "id"},
+  {"file": "record-queue-en.tegas", "profile": "record@1.0", "language": "en"},
+  {"file": "keputusan-penyimpanan-id.tegas", "profile": "record@1.0", "language": "id"},
+  {"file": "api-orders-en.tegas", "profile": "api@1.0", "language": "en"},
+  {"file": "api-stock-rpc-en.tegas", "profile": "api@1.0", "language": "en"},
+  {"file": "config-web-kubernetes-en.tegas", "profile": "config@1.0", "language": "en", "data": "config-web-kubernetes-en.data.json"},
+  {"file": "config-aplikasi-id.tegas", "profile": "config@1.0", "language": "id", "data": "config-aplikasi-id.data.json"}
+]

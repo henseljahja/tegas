@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[12.5 kg]{quantity}
+
+[40 person-day]{quantity}
+
+[-4 degC]{quantity}

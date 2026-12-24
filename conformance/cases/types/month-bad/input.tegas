@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[Dec 2026]{month}
+
+[2026-13]{month}
+
+[2026-1]{month}
+
+[12-2026]{month}

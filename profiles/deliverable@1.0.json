@@ -1,0 +1,50 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "deliverable",
+  "version": "1.0",
+  "title": "Deliverable handover",
+  "untagged-total": "error",
+  "fields": {
+    "client": "text",
+    "vendor": "text",
+    "project": "text",
+    "version": "version",
+    "date": "date",
+    "contract-number": "text"
+  },
+  "enums": {
+    "delivery-status": ["delivered", "partial", "not-delivered"]
+  },
+  "columns": {
+    "deliverables": {"id": "id", "status": "enum:delivery-status", "evidence": "evidence list"},
+    "cost": {"qty": "count", "unit-price": "money", "amount": "money"},
+    "signers": {"name": "text", "organisation": "text", "email": "email"}
+  },
+  "rules": [
+    {"kind": "required", "field": "client"},
+    {"kind": "required", "field": "project"},
+    {"kind": "required", "field": "version"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "section": "summary"},
+    {"kind": "required", "section": "deliverables"},
+    {"kind": "required", "section": "acceptance"},
+    {"kind": "required", "section": "deliverables", "column": "id"},
+    {"kind": "required", "section": "deliverables", "column": "name"},
+    {"kind": "required", "section": "deliverables", "column": "status"},
+    {"kind": "min-count", "section": "deliverables", "min": 1},
+    {"kind": "required-when", "section": "deliverables", "column": "evidence", "when": {"column": "status", "in": ["delivered"]}},
+    {"kind": "required", "section": "cost", "column": "item"},
+    {"kind": "required", "section": "cost", "column": "qty"},
+    {"kind": "required", "section": "cost", "column": "unit-price"},
+    {"kind": "required", "section": "cost", "column": "amount"},
+    {"kind": "product", "section": "cost", "factors": ["qty", "unit-price"], "result": "amount"},
+    {"kind": "total-required", "section": "cost"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "min-count", "section": "signers", "min": 1},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

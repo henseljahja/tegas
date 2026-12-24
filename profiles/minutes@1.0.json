@@ -1,0 +1,43 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "minutes",
+  "version": "1.0",
+  "title": "Meeting minutes",
+  "untagged-total": "warning",
+  "fields": {
+    "date": "date",
+    "start": "time",
+    "end": "time",
+    "place": "text"
+  },
+  "enums": {
+    "action-status": ["open", "done", "cancelled"]
+  },
+  "columns": {
+    "attendees": {"name": "text", "organisation": "text", "present": "bool"},
+    "decisions": {"id": "id"},
+    "actions": {"id": "id", "due": "date", "status": "enum:action-status"}
+  },
+  "rules": [
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "start"},
+    {"kind": "required", "field": "end"},
+    {"kind": "required", "field": "place"},
+    {"kind": "required", "section": "attendees"},
+    {"kind": "required", "section": "agenda"},
+    {"kind": "required", "section": "decisions"},
+    {"kind": "required", "section": "actions"},
+    {"kind": "required", "section": "attendees", "column": "name"},
+    {"kind": "required", "section": "attendees", "column": "organisation"},
+    {"kind": "required", "section": "attendees", "column": "present"},
+    {"kind": "min-count", "section": "attendees", "min": 1},
+    {"kind": "required", "section": "decisions", "column": "id"},
+    {"kind": "required", "section": "decisions", "column": "decision"},
+    {"kind": "required", "section": "actions", "column": "id"},
+    {"kind": "required", "section": "actions", "column": "action"},
+    {"kind": "required", "section": "actions", "column": "owner"},
+    {"kind": "required", "section": "actions", "column": "due"},
+    {"kind": "required", "section": "actions", "column": "status"}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "blank",
+  "version": "1.0",
+  "title": "Blank, for tests",
+  "untagged-total": "error",
+  "enums": {
+    "result": ["pass", "fail"]
+  },
+  "rules": []
+}

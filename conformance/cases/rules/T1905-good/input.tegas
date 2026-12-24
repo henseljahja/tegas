@@ -1,0 +1,25 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## a {operation}
+
+| Key    | Value     |
+|--------|-----------|
+| method | GET       |
+| path   | `/a/{id}` |
+
+### Parameters {parameters}
+
+| Name | In    | Type | Presence |
+|------|-------|------|----------|
+| id   | path  | id   | required |
+| id   | query | text | optional |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |

@@ -1,0 +1,6 @@
+{
+  "about": "Two spaces in a value are kept only as code.",
+  "spec": "6.5",
+  "format": "unchanged",
+  "tree-positions": false
+}

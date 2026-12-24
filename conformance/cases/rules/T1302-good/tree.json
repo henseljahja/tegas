@@ -1,0 +1,82 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "heading",
+      "level": 2,
+      "key": "work-scope",
+      "id": "work-scope",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Scope"
+        }
+      ]
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "key": "the-fmt-command",
+      "content": [
+        {
+          "kind": "text",
+          "text": "The "
+        },
+        {
+          "kind": "code",
+          "text": "fmt"
+        },
+        {
+          "kind": "text",
+          "text": " command"
+        }
+      ]
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "key": "due-2026-12-31",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Due "
+        },
+        {
+          "kind": "value",
+          "type": "date",
+          "raw": "2026-12-31",
+          "value": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "key": "the-mark",
+      "content": [
+        {
+          "kind": "text",
+          "text": "The mark #"
+        }
+      ]
+    }
+  ]
+}

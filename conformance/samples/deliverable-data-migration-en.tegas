@@ -1,0 +1,47 @@
+---
+format: 1
+profile: deliverable@1.0
+title: Customer data migration
+lang: en
+client: Bank Sample
+project: Core system move
+version: 0.9
+date: 2026-12-11
+---
+
+## Summary
+
+The first of two migration runs is done. The second run is planned for [2027-01-16T22:00:00+07:00]{datetime}.
+
+## Deliverables
+
+| ID {id} | Name                  | Status {enum:delivery-status} | Evidence {evidence list optional} |
+|---------|-----------------------|-------------------------------|-----------------------------------|
+| M-1     | Mapping of all fields | delivered                     | diff.log                          |
+| M-2     | Trial run on a copy   | delivered                     | counts.csv, diff.log              |
+| M-3     | Final run             | not-delivered                 |                                   |
+| M-4     | Roll-back plan        | partial                       |                                   |
+
+## Counts
+
+| Table        | Old system {count sum} | New system {count sum} | Size {size} |
+|--------------|------------------------|------------------------|-------------|
+| `customers`  | 184220                 | 184220                 | 310 MiB     |
+| `accounts`   | 251904                 | 251904                 | 455 MiB     |
+| `addresses`  | 190011                 | 190008                 | 122 MiB     |
+| [All]{total} | 626135                 | 626132                 |             |
+
+Three addresses had no country and were left out. The list is in `diff.log`.
+
+## Acceptance
+
+The counts must be equal, or every difference must be explained in writing. File `counts.csv` has the check value:
+
+[sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08]{hash}
+
+## Signers
+
+| Name {text}  | Organisation {text} | Email {email}      |
+|--------------|---------------------|--------------------|
+| Mira Sample  | Bank Sample         | mira@bank.example  |
+| Jonas Sample | Move Example        | jonas@move.example |

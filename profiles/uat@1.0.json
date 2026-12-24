@@ -1,0 +1,51 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "uat",
+  "version": "1.0",
+  "title": "User acceptance test report",
+  "untagged-total": "error",
+  "fields": {
+    "client": "text",
+    "vendor": "text",
+    "project": "text",
+    "version": "version",
+    "date": "date",
+    "period": "period"
+  },
+  "enums": {
+    "result": ["pass", "fail", "blocked", "not-run"],
+    "severity": ["critical", "high", "medium", "low"],
+    "defect-status": ["open", "fixed", "closed", "deferred"]
+  },
+  "columns": {
+    "results": {"id": "id", "result": "enum:result", "evidence": "evidence list"},
+    "defects": {"id": "id", "test": "ref", "severity": "enum:severity", "status": "enum:defect-status"},
+    "signers": {"name": "text", "organisation": "text", "email": "email"}
+  },
+  "rules": [
+    {"kind": "required", "field": "client"},
+    {"kind": "required", "field": "project"},
+    {"kind": "required", "field": "version"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "section": "summary"},
+    {"kind": "required", "section": "results"},
+    {"kind": "required", "section": "results", "column": "id"},
+    {"kind": "required", "section": "results", "column": "scenario"},
+    {"kind": "required", "section": "results", "column": "expected"},
+    {"kind": "required", "section": "results", "column": "actual"},
+    {"kind": "required", "section": "results", "column": "result"},
+    {"kind": "min-count", "section": "results", "min": 1},
+    {"kind": "required-when", "section": "results", "column": "evidence", "when": {"column": "result", "in": ["pass"]}},
+    {"kind": "required", "section": "defects", "column": "id"},
+    {"kind": "required", "section": "defects", "column": "test"},
+    {"kind": "required", "section": "defects", "column": "severity"},
+    {"kind": "required", "section": "defects", "column": "status"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "min-count", "section": "signers", "min": 1},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

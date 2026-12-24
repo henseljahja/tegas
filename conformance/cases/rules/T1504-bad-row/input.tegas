@@ -1,0 +1,14 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+### env {list}
+
+| name {text} | value {text} |
+|-------------|--------------|
+| LOG_LEVEL   | info         |
+| DB_PASSWORD | example-only |

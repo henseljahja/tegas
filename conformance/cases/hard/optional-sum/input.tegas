@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item         | A {count sum optional} | B {money sum optional} |
+|--------------|------------------------|------------------------|
+| x            | 1                      |                        |
+| y            |                        |                        |
+| [All]{total} | 1                      |                        |

@@ -1,0 +1,25 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## a {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+## b {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /b    |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 200    | text/plain |      |

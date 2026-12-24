@@ -1,0 +1,16 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "db": {
+        "password": "env:DB_PASSWORD"
+      },
+      "tls": {
+        "secretName": "web-tls"
+      },
+      "token_url": "https://login.example/token",
+      "old-token": ""
+    }
+  }
+]

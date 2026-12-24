@@ -1,0 +1,5 @@
+{
+  "about": "A wrong case, a key that is not an explicit id, a key that an explicit id replaces, and a key that two headings share.",
+  "spec": "9",
+  "format": "unchanged"
+}

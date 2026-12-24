@@ -1,0 +1,28 @@
+---
+format: 1
+profile: record@1.0
+title: Simpan berkas di server sendiri
+lang: id
+date: 2025-03-10
+owner: Dewi Contoh
+status: replaced
+replaced-by: Catatan keputusan nomor 9
+---
+
+## Latar belakang {#context}
+
+Berkas pelanggan berukuran sekitar [750 GB]{size} dan bertambah [2.5%]{percent} setiap bulan. Aturan perusahaan meminta data tetap berada di [ID]{country}.
+
+## Keputusan {#decision}
+
+Berkas disimpan di dua server milik sendiri, `10.20.0.11` dan `10.20.0.12`, dalam jaringan [10.20.0.0/24]{cidr}.
+
+## Akibat {#consequences}
+
+1. Tim TI memeriksa cakram setiap minggu.
+2. Cadangan dikirim ke lokasi kedua setiap malam.
+3. Biaya listrik naik.
+
+## Mengapa diganti
+
+Cakram pertama penuh lebih cepat dari perkiraan. Lihat catatan keputusan nomor 9.

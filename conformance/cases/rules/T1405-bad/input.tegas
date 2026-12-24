@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+See ![a](a.png)
+
+![](a.png)
+
+![a](https://client.example/a.png)
+
+![a](a.png) here

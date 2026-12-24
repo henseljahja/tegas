@@ -1,0 +1,15 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "config",
+  "version": "1.0",
+  "title": "Configuration",
+  "untagged-total": "warning",
+  "fields": {
+    "owner": "text",
+    "environment": "text"
+  },
+  "rules": [
+    {"kind": "min-count", "tags": ["data"], "min": 1}
+  ]
+}

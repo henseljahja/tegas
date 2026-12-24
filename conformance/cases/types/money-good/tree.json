@@ -1,0 +1,121 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "IDR 1500000",
+          "value": {
+            "currency": "IDR",
+            "amount": "1500000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "IDR 1500000.50",
+          "value": {
+            "currency": "IDR",
+            "amount": "1500000.5"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "IDR -500000",
+          "value": {
+            "currency": "IDR",
+            "amount": "-500000"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "USD 0",
+          "value": {
+            "currency": "USD",
+            "amount": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "USD -0.05",
+          "value": {
+            "currency": "USD",
+            "amount": "-0.05"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "JPY 900",
+          "value": {
+            "currency": "JPY",
+            "amount": "900"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "money",
+          "raw": "KWD 1.250",
+          "value": {
+            "currency": "KWD",
+            "amount": "1.25"
+          }
+        }
+      ]
+    }
+  ]
+}

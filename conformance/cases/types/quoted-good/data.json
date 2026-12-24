@@ -1,0 +1,13 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "empty": "",
+      "spaces": "  a ",
+      "lines": "a\nb\t\"c\" \\",
+      "hidden": "a​b\u0000",
+      "emoji": "👩‍"
+    }
+  }
+]

@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[11 %]{percent}
+
+[11.0%]{percent}
+
+[0,5%]{percent}
+
+[11]{percent}
+
+[%]{percent}

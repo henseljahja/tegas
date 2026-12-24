@@ -1,0 +1,76 @@
+---
+format: 1
+profile: api@1.0
+title: Stock service
+lang: en
+owner: Warehouse team
+---
+
+## Package {api}
+
+| Key     | Value              |
+|---------|--------------------|
+| version | 2.0.0              |
+| package | warehouse.stock.v2 |
+
+## StockService {service}
+
+| Method      | Request                | Response            | Note                              |
+|-------------|------------------------|---------------------|-----------------------------------|
+| GetStock    | record:GetStockRequest | record:Stock        |                                   |
+| WatchStock  | record:GetStockRequest | stream record:Stock | Sends one message for each change |
+| ImportStock | stream record:Stock    | record:ImportResult |                                   |
+
+## Unit {enum}
+
+| Value         | Number | Note    |
+|---------------|--------|---------|
+| UNIT_UNKNOWN  | 0      | Not set |
+| UNIT_PIECE    | 1      |         |
+| UNIT_KILOGRAM | 2      |         |
+
+### Old values {reserved}
+
+| Number | Name       |
+|--------|------------|
+| 3      | UNIT_DOZEN |
+
+## GetStockRequest {record}
+
+Give the SKU or the bar code, not both.
+
+| Field     | Type | Number | Presence | Oneof | Wire |
+|-----------|------|--------|----------|-------|------|
+| sku       | text | 1      | optional | item  |      |
+| barcode   | text | 2      | optional | item  |      |
+| warehouse | id   | 3      | required |       |      |
+
+## Stock {record}
+
+| Field  | Type              | Number | Presence | Wire   | Note                                    |
+|--------|-------------------|--------|----------|--------|-----------------------------------------|
+| sku    | text              | 1      | required |        |                                         |
+| amount | count             | 2      | required | sint64 | Below zero means sold before it arrived |
+| unit   | enum:Unit         | 5      | required |        |                                         |
+| places | record:Place list | 6      | optional |        |                                         |
+
+### Not used again {reserved}
+
+| Number | Name  | Note             |
+|--------|-------|------------------|
+| 3      | shelf | Moved to `Place` |
+| 4      |       |                  |
+
+## Place {record}
+
+| Field  | Type  | Number | Presence | Wire   |
+|--------|-------|--------|----------|--------|
+| code   | id    | 1      | required |        |
+| amount | count | 2      | required | sint64 |
+
+## ImportResult {record}
+
+| Field    | Type      | Number | Presence | Wire   |
+|----------|-----------|--------|----------|--------|
+| saved    | count     | 1      | required | uint64 |
+| problems | text list | 2      | optional |        |

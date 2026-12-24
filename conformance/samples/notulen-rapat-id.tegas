@@ -1,0 +1,51 @@
+---
+format: 1
+profile: minutes@1.0
+title: Notulen rapat persiapan pindah kantor
+lang: id
+date: 2026-09-02
+start: 13:30
+end: 15:00
+place: Ruang rapat lantai 2
+---
+
+## Peserta {#attendees}
+
+| Nama {text #name} | Bagian {text #organisation} | Hadir {bool #present} |
+|-------------------|-----------------------------|-----------------------|
+| Sari Contoh       | SDM                         | true                  |
+| Dewi Contoh       | TI                          | true                  |
+| Hadi Contoh       | Keuangan                    | true                  |
+| Lestari Contoh    | Umum                        | false                 |
+
+## Agenda
+
+- Jadwal pindah
+- Jaringan di kantor baru
+- Anggaran
+
+## Pembahasan
+
+Dewi menjelaskan bahwa jaringan baru selesai [2 weeks]{span} setelah kabel terpasang. Hadi meminta anggaran dibagi menjadi tiga bagian:
+
+| Bagian             | Anggaran {money sum} |
+|--------------------|----------------------|
+| Kabel dan jaringan | IDR 42000000         |
+| Pengangkutan       | IDR 18500000         |
+| Meja dan kursi     | IDR 65250000         |
+| [Jumlah]{total}    | IDR 125750000        |
+
+## Keputusan {#decisions}
+
+| Kode {id #id} | Keputusan {#decision}                               |
+|---------------|-----------------------------------------------------|
+| K-1           | Pindah pada [2026-10-24/2026-10-25]{period}         |
+| K-2           | Karyawan bekerja dari rumah pada [2026-10-26]{date} |
+
+## Tindak lanjut {#actions}
+
+| Kode {id #id} | Tugas {#action}                    | Penanggung jawab {#owner} | Batas waktu {date #due} | Status {enum:action-status} |
+|---------------|------------------------------------|---------------------------|-------------------------|-----------------------------|
+| T-1           | Memesan kabel                      | Dewi                      | 2026-09-09              | open                        |
+| T-2           | Meminta tiga penawaran jasa angkut | Lestari                   | 2026-09-16              | open                        |
+| T-3           | Mengumumkan [K-2]{ref}             | Sari                      | 2026-10-01              | open                        |

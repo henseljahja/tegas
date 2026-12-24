@@ -1,0 +1,14 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "bad-kind",
+  "version": "1.0",
+  "title": "Wrong on purpose",
+  "untagged-total": "error",
+  "rules": [
+    {
+      "kind": "looks-nice",
+      "section": "summary"
+    }
+  ]
+}

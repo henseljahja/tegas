@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key    | Type   | Value              |
+|--------|--------|--------------------|
+| empty  | quoted | ""                 |
+| spaces | quoted | `"  a "`           |
+| lines  | quoted | `"a\nb\t\"c\" \\"` |
+| hidden | quoted | `"a\u200bb\u0000"` |
+| emoji  | quoted | `"👩\u200d"`        |

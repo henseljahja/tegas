@@ -1,0 +1,60 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "list",
+      "ordered": true,
+      "items": [
+        {
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "content": [
+                {
+                  "kind": "text",
+                  "text": "Run:"
+                }
+              ]
+            },
+            {
+              "kind": "code",
+              "language": "sh",
+              "text": "if x\n  y\n"
+            }
+          ]
+        },
+        {
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "content": [
+                {
+                  "kind": "text",
+                  "text": "Done"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

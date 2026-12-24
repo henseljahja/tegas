@@ -1,0 +1,14 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+See [App]{ref}.
+
+| Key | Type     | Value |
+|-----|----------|-------|
+| a   | term     | x     |
+| b   | evidence | a.png |

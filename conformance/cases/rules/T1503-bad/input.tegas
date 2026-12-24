@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[a]{enum} [a]{text:b} [null]{null}
+
+| A {count sum} | B {text sum} | C {count list sum} | D {text big} |
+|---------------|--------------|--------------------|--------------|
+| 1             | b            | 1                  | d            |

@@ -1,0 +1,22 @@
+---
+format: 1
+profile: user-guide@1.0
+title: App
+product: App
+version: 1.0
+---
+
+## Overview
+
+Text.
+
+## Getting started
+
+Text.
+
+## Troubleshooting
+
+| Item  | Users {count} |
+|-------|---------------|
+| A     | 5             |
+| Total | 5             |

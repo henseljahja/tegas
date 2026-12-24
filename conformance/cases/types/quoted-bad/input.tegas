@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type   | Value      |
+|-----|--------|------------|
+| a   | quoted | x          |
+| b   | quoted | `"\/"`     |
+| c   | quoted | `"\u0041"` |
+| d   | quoted | `"\u200B"` |
+| e   | quoted | `"\x"`     |

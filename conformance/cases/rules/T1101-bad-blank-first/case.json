@@ -1,0 +1,5 @@
+{
+  "about": "A blank line before the front matter. The two lines of dashes are then blocks that are not allowed.",
+  "spec": "4",
+  "format": "refused"
+}

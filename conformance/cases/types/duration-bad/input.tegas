@@ -1,0 +1,23 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[90m]{duration}
+
+[1.5h]{duration}
+
+[1 h]{duration}
+
+[1h0m]{duration}
+
+[30m1h]{duration}
+
+[60s]{duration}
+
+[1d]{duration}
+
+[0m]{duration}
+
+[PT1H]{duration}

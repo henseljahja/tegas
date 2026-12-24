@@ -1,0 +1,17 @@
+{
+  "records": [
+    {
+      "name": "Order",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "name": "id"
+          },
+          "presence": "required",
+          "note": "Nomor pesanan"
+        }
+      ]
+    }
+  ]
+}

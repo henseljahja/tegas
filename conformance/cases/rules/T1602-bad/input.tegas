@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item {text}    | Amount {money sum} |
+|----------------|--------------------|
+| A              | IDR 100            |
+| B              | IDR 200            |
+| [Total]{total} | IDR 400            |

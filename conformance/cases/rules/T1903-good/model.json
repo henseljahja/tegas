@@ -1,0 +1,44 @@
+{
+  "records": [
+    {
+      "name": "A",
+      "fields": [
+        {
+          "name": "a",
+          "type": {
+            "name": "percent"
+          },
+          "presence": "required",
+          "limits": {
+            "min": "-5",
+            "max": "12.5"
+          }
+        },
+        {
+          "name": "b",
+          "type": {
+            "name": "text"
+          },
+          "presence": "required",
+          "limits": {
+            "min-length": "1",
+            "max-length": "9",
+            "pattern": "^[a-z; ]+$"
+          }
+        },
+        {
+          "name": "c",
+          "type": {
+            "name": "text",
+            "list": true
+          },
+          "presence": "required",
+          "limits": {
+            "min-items": "1",
+            "max-items": "3"
+          }
+        }
+      ]
+    }
+  ]
+}

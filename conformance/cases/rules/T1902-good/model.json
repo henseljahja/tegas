@@ -1,0 +1,36 @@
+{
+  "records": [
+    {
+      "name": "A",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "name": "id"
+          },
+          "presence": "required",
+          "number": 1
+        },
+        {
+          "name": "note",
+          "type": {
+            "name": "text"
+          },
+          "presence": "optional",
+          "number": 5
+        }
+      ],
+      "reserved": {
+        "numbers": [
+          [
+            2,
+            4
+          ]
+        ],
+        "names": [
+          "old"
+        ]
+      }
+    }
+  ]
+}

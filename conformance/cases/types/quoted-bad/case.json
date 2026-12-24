@@ -1,0 +1,5 @@
+{
+  "about": "No quotes, a slash that is escaped, an escape that is not needed, upper-case digits, and an unknown escape.",
+  "spec": "7.7",
+  "format": "unchanged"
+}

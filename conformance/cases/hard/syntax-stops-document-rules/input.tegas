@@ -1,0 +1,13 @@
+---
+format: 1
+profile: uat@1.0
+title: Test
+client: Client Example
+project: Shop
+version: 1.0
+date: 2026-12-24
+---
+
+a * b
+
+[x]{ref} [x]{date}

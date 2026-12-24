@@ -1,0 +1,52 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "contract",
+  "version": "1.0",
+  "title": "Contract",
+  "untagged-total": "error",
+  "fields": {
+    "number": "text",
+    "date": "date",
+    "effective-date": "date",
+    "end-date": "date",
+    "value": "money",
+    "governing-law": "country"
+  },
+  "columns": {
+    "parties": {"name": "text", "npwp": "npwp"},
+    "payment": {"amount": "money", "share": "percent"},
+    "signers": {"name": "text", "organisation": "text", "email": "email"}
+  },
+  "rules": [
+    {"kind": "required", "field": "number"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "effective-date"},
+    {"kind": "required", "section": "parties"},
+    {"kind": "required", "section": "definitions"},
+    {"kind": "required", "section": "scope"},
+    {"kind": "required", "section": "payment"},
+    {"kind": "required", "section": "term"},
+    {"kind": "required", "section": "termination"},
+    {"kind": "required", "section": "disputes"},
+    {"kind": "required", "section": "parties", "column": "name"},
+    {"kind": "required", "section": "parties", "column": "role"},
+    {"kind": "required", "section": "parties", "column": "address"},
+    {"kind": "required", "section": "parties", "column": "representative"},
+    {"kind": "min-count", "section": "parties", "min": 2},
+    {"kind": "unique", "section": "parties", "column": "name"},
+    {"kind": "min-count", "type": "term", "min": 1},
+    {"kind": "required", "section": "payment", "column": "milestone"},
+    {"kind": "required", "section": "payment", "column": "amount"},
+    {"kind": "min-count", "section": "payment", "min": 1},
+    {"kind": "total-required", "section": "payment"},
+    {"kind": "total-equals", "section": "payment", "column": "amount", "field": "value"},
+    {"kind": "required", "field": "value"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "min-count", "section": "signers", "min": 2},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

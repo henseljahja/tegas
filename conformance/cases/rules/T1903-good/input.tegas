@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type      | Presence | Limits                                           |
+|-------|-----------|----------|--------------------------------------------------|
+| a     | percent   | required | min -5; max 12.5                                 |
+| b     | text      | required | `min-length 1; max-length 9; pattern ^[a-z; ]+$` |
+| c     | text list | required | min-items 1; max-items 3                         |

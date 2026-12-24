@@ -1,0 +1,6 @@
+{
+  "about": "A value with a backtick cannot be code, so it keeps its backslash.",
+  "spec": "6.5",
+  "format": "unchanged",
+  "tree-positions": false
+}

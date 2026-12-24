@@ -1,0 +1,11 @@
+{
+  "about": "Right values of the type `evidence`.",
+  "spec": "7",
+  "attachments": [
+    "uat-01.png",
+    "logs/run_1/out.txt",
+    "_a"
+  ],
+  "format": "unchanged",
+  "tree-positions": false
+}

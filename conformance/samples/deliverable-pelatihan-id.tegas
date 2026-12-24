@@ -1,0 +1,45 @@
+---
+format: 1
+profile: deliverable@1.0
+title: Serah terima pelatihan
+lang: id
+client: Dinas Contoh
+vendor: CV Belajar Contoh
+project: Pelatihan pelayanan publik
+version: 1.0
+date: 2026-08-21
+---
+
+## Ringkasan {#summary}
+
+Pelatihan berjalan selama tiga hari, [2026-08-18/2026-08-20]{period}, dengan [36]{count} peserta.
+
+## Hasil pekerjaan {#deliverables}
+
+| Kode {id #id} | Hasil {#name}         | Status {enum:delivery-status} | Bukti {evidence list optional #evidence} |
+|---------------|-----------------------|-------------------------------|------------------------------------------|
+| HP-1          | Modul pelatihan       | delivered                     | modul.pdf                                |
+| HP-2          | Pelaksanaan pelatihan | delivered                     | daftar-hadir.pdf                         |
+| HP-3          | Hasil ujian akhir     | delivered                     | nilai.pdf                                |
+
+## Kriteria penerimaan {#acceptance}
+
+- Kehadiran peserta paling sedikit [80%]{percent}.
+- Setiap peserta menerima modul cetak.
+- Nilai ujian diserahkan paling lambat [7 working days]{span} setelah hari terakhir.
+
+## Biaya {#cost}
+
+| Uraian {text #item}          | Jumlah {count #qty} | Harga satuan {money #unit-price} | Total harga {money sum #amount} |
+|------------------------------|---------------------|----------------------------------|---------------------------------|
+| Pelatih, per hari            | 3                   | IDR 4500000                      | IDR 13500000                    |
+| Modul cetak                  | 36                  | IDR 85000                        | IDR 3060000                     |
+| Konsumsi, per orang per hari | 108                 | IDR 62500                        | IDR 6750000                     |
+| [Jumlah seluruhnya]{total}   |                     |                                  | IDR 23310000                    |
+
+## Penanda tangan {#signers}
+
+| Nama {text #name} | Lembaga {text #organisation} | Email {email}           |
+|-------------------|------------------------------|-------------------------|
+| Wayan Contoh      | Dinas Contoh                 | wayan@dinas.example     |
+| Lestari Contoh    | CV Belajar Contoh            | lestari@belajar.example |

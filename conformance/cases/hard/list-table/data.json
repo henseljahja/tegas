@@ -1,0 +1,23 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "srv": [
+        {
+          "name": "a",
+          "net": {
+            "port": 80
+          },
+          "tags": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "name": "b"
+        }
+      ]
+    }
+  }
+]

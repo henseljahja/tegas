@@ -1,0 +1,67 @@
+---
+format: 1
+profile: contract@1.0
+title: Perjanjian pengadaan perangkat kantor
+lang: id
+number: 221/PKS/CM/XI/2026
+date: 2026-11-23
+effective-date: 2026-12-01
+end-date: 2027-02-28
+value: IDR 183150000
+governing-law: ID
+---
+
+## Para pihak {#parties}
+
+| Nama {text #name}   | Sebagai {#role} | Alamat {#address}        | Diwakili oleh {#representative} | NPWP {npwp}      |
+|---------------------|-----------------|--------------------------|---------------------------------|------------------|
+| PT Contoh Maju      | Pembeli         | Jalan Contoh 1, Surabaya | Sari Contoh, Direktur           | 0012345678901000 |
+| CV Perangkat Contoh | Penjual         | Jalan Contoh 2, Sidoarjo | Hadi Contoh, Direktur           | 0098765432109000 |
+
+## Definisi {#definitions}
+
+1. [Barang]{term} adalah perangkat yang disebut dalam [Lingkup pekerjaan](#scope).
+2. [Berita Acara]{term} adalah surat serah terima yang ditandatangani kedua pihak.
+
+## Lingkup pekerjaan {#scope}
+
+| Barang          | Jumlah {quantity} | Harga satuan {money} |
+|-----------------|-------------------|----------------------|
+| Laptop 14 inci  | 10 unit           | IDR 12500000         |
+| Monitor 24 inci | 10 unit           | IDR 2750000          |
+| Pemasangan      | 1 lot             | IDR 12500000         |
+
+Penjual mengirim [Barang]{ref} ke alamat Pembeli paling lambat [45 days]{span} setelah perjanjian berlaku.
+
+## Pembayaran {#payment}
+
+| Tahap {#milestone}        | Nilai {money sum #amount} | Syarat                             |
+|---------------------------|---------------------------|------------------------------------|
+| Uang muka                 | IDR 49500000              | Perjanjian ditandatangani          |
+| Pelunasan                 | IDR 115500000             | [Berita Acara]{ref} ditandatangani |
+| [Sebelum pajak]{subtotal} | IDR 165000000             |                                    |
+| PPN 11%                   | IDR 18150000              | Bersama pelunasan                  |
+| [Jumlah]{total}           | IDR 183150000             |                                    |
+
+## Jangka waktu {#term}
+
+Perjanjian berlaku pada [2026-12-01/2027-02-28]{period}.
+
+## Garansi
+
+Garansi [Barang]{ref} adalah [2 years]{span} sejak tanggal [Berita Acara]{ref}.
+
+## Pengakhiran {#termination}
+
+Pembeli dapat mengakhiri perjanjian bila pengiriman terlambat lebih dari [30 days]{span}. Uang muka dikembalikan penuh.
+
+## Penyelesaian sengketa {#disputes}
+
+Kedua pihak bermusyawarah lebih dulu. Bila tidak tercapai mufakat, sengketa dibawa ke pengadilan negeri di Surabaya.
+
+## Penanda tangan {#signers}
+
+| Nama {text #name} | Perusahaan {text #organisation} | Email {email}           |
+|-------------------|---------------------------------|-------------------------|
+| Sari Contoh       | PT Contoh Maju                  | sari@contohmaju.example |
+| Hadi Contoh       | CV Perangkat Contoh             | hadi@perangkat.example  |

@@ -1,0 +1,10 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item           | Note | Cost {money sum} | Qty {count sum} |
+|----------------|------|------------------|-----------------|
+| A              | x    | IDR 100          | 1               |
+| [Total]{total} | all  |                  | 1               |

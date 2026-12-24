@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item {text}    | Cost {money sum} | Weight {quantity sum} |
+|----------------|------------------|-----------------------|
+| A              | IDR 100          | 1.5 kg                |
+| B              | IDR 200          | 2 kg                  |
+| [Total]{total} | IDR 300          | 3.5 kg                |

@@ -1,0 +1,100 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "https://client.example/a?b=1",
+          "value": "https://client.example/a?b=1"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "https://client.example",
+          "value": "https://client.example"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "https://client.example/",
+          "value": "https://client.example/"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "postgres://db.example:5432/app",
+          "value": "postgres://db.example:5432/app"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "http://web:8080/a%20b",
+          "value": "http://web:8080/a%20b"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "http://10.0.0.1/",
+          "value": "http://10.0.0.1/"
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "url",
+          "raw": "https://[2001:db8::1]:8443/x",
+          "value": "https://[2001:db8::1]:8443/x"
+        }
+      ]
+    }
+  ]
+}

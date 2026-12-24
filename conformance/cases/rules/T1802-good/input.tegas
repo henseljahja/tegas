@@ -1,0 +1,25 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+### srv {item}
+
+| Key  | Type | Value |
+|------|------|-------|
+| name | text | a     |
+
+#### log {map}
+
+| Key | Type | Value |
+|-----|------|-------|
+| on  | bool | true  |
+
+### srv {item}
+
+| Key  | Type | Value |
+|------|------|-------|
+| name | text | b     |

@@ -1,0 +1,19 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "srv": [
+        {
+          "name": "a",
+          "log": {
+            "on": true
+          }
+        },
+        {
+          "name": "b"
+        }
+      ]
+    }
+  }
+]

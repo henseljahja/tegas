@@ -1,0 +1,19 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type | Number | Presence |
+|-------|------|--------|----------|
+| id    | id   | 1      | required |
+| note  | text | 5      | optional |
+
+### Reserved {reserved}
+
+| Number | Name |
+|--------|------|
+| 2 to 4 |      |
+|        | old  |

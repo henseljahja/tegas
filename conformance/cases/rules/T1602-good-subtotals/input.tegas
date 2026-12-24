@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item {text}            | Amount {money sum} |
+|------------------------|--------------------|
+| A                      | IDR 100            |
+| B                      | IDR 200            |
+| [Subtotal 1]{subtotal} | IDR 300            |
+| C                      | IDR 50             |
+| [Subtotal 2]{subtotal} | IDR 50             |
+| PPN 11%                | IDR 38.50          |
+| [Total]{total}         | IDR 388.50         |

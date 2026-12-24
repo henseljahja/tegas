@@ -1,0 +1,78 @@
+---
+format: 1
+profile: user-guide@1.0
+title: Invoice app, user guide
+lang: en
+product: Invoice app
+version: 3.4
+date: 2026-12-10
+support: help@vendor.example
+---
+
+## Overview
+
+The Invoice app makes, sends and tracks invoices. You need a browser and an account.
+
+## Getting started
+
+1. Open [the app](https://app.vendor.example).
+2. Log in with your work email.
+3. Choose **Settings**, then **Company**, and fill in:
+   - the name of your company
+   - your tax number
+   - your bank account
+4. Choose **Save**.
+
+## Make an invoice
+
+![The page for a new invoice](new-invoice.png)
+
+1. Choose **New invoice**.
+2. Pick a customer. If the customer is new, choose **Add**.
+3. Add one line for each product.
+4. Check the total and choose **Send**.
+
+The customer gets an email with a PDF. The status goes from *Draft* to *Sent*.
+
+### What the statuses mean
+
+| Status | Meaning                                     |
+|--------|---------------------------------------------|
+| Draft  | Only you can see it                         |
+| Sent   | The customer has it                         |
+| Paid   | The money is there                          |
+| Late   | Not paid [14 days]{span} after the due date |
+
+### Keyboard
+
+| Keys         | Action      |
+|--------------|-------------|
+| `N`          | New invoice |
+| `/`          | Search      |
+| `Ctrl` + `S` | Save        |
+
+## Import from a file
+
+The file has one invoice on each line:
+
+```csv
+customer,due,amount
+C-001,2027-01-31,IDR 1500000
+```
+
+The file can be up to [20 MB]{size}.
+
+## Troubleshooting
+
+### I cannot log in
+
+- Check that Caps Lock is off.
+- Choose **Forgot password**. The email comes within [5m]{duration}.
+
+### The total looks wrong
+
+Look at the discount of each line. A discount of `10` means 10%, not 10 in your currency.
+
+### Something else
+
+Write to [help@vendor.example](mailto:help@vendor.example). Send the invoice number, never your password.

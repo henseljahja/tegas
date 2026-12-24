@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[hunter-example]{secret-ref}
+
+[env:db]{secret-ref}
+
+[file:secrets/db]{secret-ref}
+
+[vault:kv/shop]{secret-ref}
+
+[k8s:password]{secret-ref}
+
+[ENV:DB]{secret-ref}

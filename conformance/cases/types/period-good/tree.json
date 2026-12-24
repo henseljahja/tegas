@@ -1,0 +1,51 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "period",
+          "raw": "2026-01-01/2026-03-31",
+          "value": {
+            "from": "2026-01-01",
+            "to": "2026-03-31"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "period",
+          "raw": "2026-01-01/2026-01-01",
+          "value": {
+            "from": "2026-01-01",
+            "to": "2026-01-01"
+          }
+        }
+      ]
+    }
+  ]
+}

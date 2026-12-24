@@ -1,0 +1,27 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type |
+|-------|------|
+| id    | id   |
+
+## B {record}
+
+Text.
+
+## C {record}
+
+| Field | Type | Presence | Size |
+|-------|------|----------|------|
+| id    | id   | required | 1    |
+
+## d {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |

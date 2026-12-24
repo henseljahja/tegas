@@ -1,0 +1,19 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[IDR 1500000]{money}
+
+[IDR 1500000.50]{money}
+
+[IDR -500000]{money}
+
+[USD 0]{money}
+
+[USD -0.05]{money}
+
+[JPY 900]{money}
+
+[KWD 1.250]{money}

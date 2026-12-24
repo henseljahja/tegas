@@ -1,0 +1,14 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key                       | Type  | Value |
+|---------------------------|-------|-------|
+| labels."app.example/name" | text  | web   |
+| `_id`                     | count | 1     |
+| a-b.c_d                   | count | 2     |
+| ""                        | count | 3     |

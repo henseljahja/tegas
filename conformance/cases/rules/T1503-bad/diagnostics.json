@@ -1,0 +1,9 @@
+[
+  {"code": "T1503", "severity": "error", "line": 7, "column": 5, "fix": "meaning"},
+  {"code": "T1503", "severity": "error", "line": 7, "column": 15, "fix": "meaning"},
+  {"code": "T1503", "severity": "error", "line": 7, "column": 30, "fix": "meaning"},
+  {"code": "T1503", "severity": "error", "line": 9, "column": 6, "fix": "meaning"},
+  {"code": "T1503", "severity": "error", "line": 9, "column": 22, "fix": "meaning"},
+  {"code": "T1503", "severity": "error", "line": 9, "column": 37, "fix": "meaning"},
+  {"code": "T1503", "severity": "error", "line": 9, "column": 58, "fix": "meaning"}
+]

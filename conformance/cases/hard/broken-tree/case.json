@@ -1,0 +1,6 @@
+{
+  "about": "A broken block keeps its source in the tree. The blocks around it are read.",
+  "spec": "2",
+  "format": "refused",
+  "tree-positions": false
+}

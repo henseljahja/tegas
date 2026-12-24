@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[`^[A-Z]{3}$`]{regex}
+
+[a|b]{regex}
+
+[`\d+(?:-\d+)?`]{regex}
+
+[`[^\s\-a-f0-9]*`]{regex}
+
+[`(a|)b{2,}`]{regex}

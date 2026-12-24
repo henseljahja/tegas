@@ -1,0 +1,5 @@
+{
+  "about": "A line in the code block has less indentation than the item.",
+  "spec": "5.5",
+  "format": "refused"
+}

@@ -1,0 +1,54 @@
+---
+format: 1
+profile: user-guide@1.0
+title: Panduan aplikasi kasir
+lang: id
+product: Kasir Contoh
+version: 1.8
+---
+
+## Tentang aplikasi {#overview}
+
+Kasir Contoh mencatat penjualan di toko. Aplikasi tetap berjalan tanpa internet dan mengirim data saat internet kembali.
+
+## Memulai {#getting-started}
+
+1. Nyalakan tablet.
+2. Buka aplikasi **Kasir**.
+3. Masukkan nomor kasir dan PIN.
+
+![Layar utama kasir](layar-kasir.png)
+
+## Menjual barang
+
+1. Pindai kode batang, atau ketik nama barang.
+2. Ubah jumlah bila perlu.
+3. Pilih **Bayar**.
+4. Pilih cara bayar:
+   - tunai
+   - kartu
+   - kode QR
+5. Berikan struk kepada pembeli.
+
+![Contoh struk](struk.png)
+
+## Menutup kasir
+
+Hitung uang tunai, lalu isi angkanya. Contoh perhitungan:
+
+| Uraian                | Nilai {money sum} |
+|-----------------------|-------------------|
+| Uang awal             | IDR 500000        |
+| Penjualan tunai       | IDR 3275000       |
+| Pengeluaran kecil     | IDR -120000       |
+| [Uang di laci]{total} | IDR 3655000       |
+
+## Masalah umum {#troubleshooting}
+
+| Masalah                 | Cara mengatasi                                  |
+|-------------------------|-------------------------------------------------|
+| Pemindai tidak menyala  | Cabut kabel, tunggu 10 detik, pasang lagi       |
+| Struk tidak keluar      | Periksa kertas. Sisi mengilap menghadap ke atas |
+| Muncul `Belum terkirim` | Periksa internet. Data tetap aman di tablet     |
+
+Bila masih bermasalah, telepon [+6281200000000]{phone}.

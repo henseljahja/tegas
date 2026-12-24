@@ -1,0 +1,33 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "sprint",
+  "version": "1.0",
+  "title": "Sprint report",
+  "untagged-total": "error",
+  "fields": {
+    "team": "text",
+    "sprint": "count",
+    "period": "period"
+  },
+  "enums": {
+    "item-status": ["done", "not-done", "dropped"]
+  },
+  "columns": {
+    "items": {"id": "id", "points": "count", "status": "enum:item-status"}
+  },
+  "rules": [
+    {"kind": "required", "field": "team"},
+    {"kind": "required", "field": "sprint"},
+    {"kind": "required", "field": "period"},
+    {"kind": "required", "section": "goal"},
+    {"kind": "required", "section": "items"},
+    {"kind": "required", "section": "items", "column": "id"},
+    {"kind": "required", "section": "items", "column": "story"},
+    {"kind": "required", "section": "items", "column": "points"},
+    {"kind": "required", "section": "items", "column": "status"},
+    {"kind": "min-count", "section": "items", "min": 1},
+    {"kind": "total-required", "section": "items"},
+    {"kind": "required-when", "section": "items", "column": "reason", "when": {"column": "status", "in": ["not-done", "dropped"]}}
+  ]
+}

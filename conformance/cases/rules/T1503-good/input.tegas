@@ -1,0 +1,9 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| N | A {count sum optional} | B {id list optional #refs} |
+|---|------------------------|----------------------------|
+| x | 1                      | a, b                       |

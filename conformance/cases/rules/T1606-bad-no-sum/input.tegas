@@ -1,0 +1,10 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item         | Qty {count} |
+|--------------|-------------|
+| A            | 1           |
+| [All]{total} |             |

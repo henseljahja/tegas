@@ -1,0 +1,5 @@
+{
+  "about": "A text with line breaks. Without `trim` the last line feed is kept.",
+  "spec": "12.3",
+  "format": "unchanged"
+}

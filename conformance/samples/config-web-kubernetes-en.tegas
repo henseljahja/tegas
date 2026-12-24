@@ -1,0 +1,81 @@
+---
+format: 1
+profile: config@1.0
+title: Shop on Kubernetes
+lang: en
+owner: Shop team
+environment: production
+---
+
+## Purpose
+
+Two parts: a deployment and a service. Passwords live in the secret `shop-db`, which is not in this file.
+
+## Deployment {data}
+
+| Key                               | Type  | Value      | Note                    |
+|-----------------------------------|-------|------------|-------------------------|
+| apiVersion                        | text  | apps/v1    |                         |
+| kind                              | text  | Deployment |                         |
+| metadata.name                     | text  | shop       |                         |
+| metadata.namespace                | text  | web        |                         |
+| spec.replicas                     | count | 3          | Two are enough at night |
+| spec.selector.matchLabels.app     | text  | shop       |                         |
+| spec.template.metadata.labels.app | text  | shop       | Same as in the selector |
+
+### spec.template.spec.containers {item}
+
+| Key                          | Type  | Value                       |
+|------------------------------|-------|-----------------------------|
+| name                         | text  | shop                        |
+| image                        | text  | registry.example/shop:3.4.0 |
+| resources.requests.cpu       | text  | 250m                        |
+| resources.requests.memory    | text  | 256Mi                       |
+| resources.limits.memory      | text  | 512Mi                       |
+| readinessProbe.httpGet.path  | path  | /ready                      |
+| readinessProbe.httpGet.port  | port  | 8080                        |
+| readinessProbe.periodSeconds | count | 5                           |
+
+#### ports {list}
+
+| name {text} | containerPort {port} |
+|-------------|----------------------|
+| http        | 8080                 |
+| metrics     | 9090                 |
+
+#### env {list}
+
+| name {text} | value {text optional} | valueFrom.secretKeyRef.name {text optional} | valueFrom.secretKeyRef.key {text optional} | Why                           |
+|-------------|-----------------------|---------------------------------------------|--------------------------------------------|-------------------------------|
+| DB_HOST     | db.internal.example   |                                             |                                            |                               |
+| DB_PASSWORD |                       | shop-db                                     | password                                   | Changed every [90 days]{span} |
+
+#### volumeMounts {list}
+
+| name {text} | mountPath {path} | readOnly {bool} |
+|-------------|------------------|-----------------|
+| settings    | /etc/shop        | true            |
+
+### spec.template.spec.volumes {item}
+
+| Key            | Type | Value         |
+|----------------|------|---------------|
+| name           | text | settings      |
+| configMap.name | text | shop-settings |
+
+## Service {data}
+
+| Key                                         | Type | Value   |
+|---------------------------------------------|------|---------|
+| apiVersion                                  | text | v1      |
+| kind                                        | text | Service |
+| metadata.name                               | text | shop    |
+| metadata.namespace                          | text | web     |
+| metadata.labels."app.kubernetes.io/part-of" | text | shop    |
+| spec.selector.app                           | text | shop    |
+
+### spec.ports {list}
+
+| name {text} | port {port} | targetPort {text} |
+|-------------|-------------|-------------------|
+| http        | 80          | http              |

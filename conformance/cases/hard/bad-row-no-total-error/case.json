@@ -1,0 +1,5 @@
+{
+  "about": "A wrong amount is reported once. The total is then not compared.",
+  "spec": "8.2",
+  "format": "unchanged"
+}

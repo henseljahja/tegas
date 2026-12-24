@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {data}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| x   | count | 1     |
+
+## B {data #second}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| y   | count | 2     |

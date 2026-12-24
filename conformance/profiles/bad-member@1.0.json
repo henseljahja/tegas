@@ -1,0 +1,10 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "bad-member",
+  "version": "1.0",
+  "title": "Wrong on purpose",
+  "untagged-total": "error",
+  "colour": "red",
+  "rules": []
+}

@@ -1,0 +1,14 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key            | Type       | Value                       |
+|----------------|------------|-----------------------------|
+| db.password    | secret-ref | env:DB_PASSWORD             |
+| tls.secretName | text       | web-tls                     |
+| token_url      | url        | https://login.example/token |
+| old-token      | quoted     | ""                          |

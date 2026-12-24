@@ -1,0 +1,79 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "span",
+          "raw": "30 days",
+          "value": {
+            "number": "30",
+            "unit": "day"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "span",
+          "raw": "1 month",
+          "value": {
+            "number": "1",
+            "unit": "month"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "span",
+          "raw": "14 working days",
+          "value": {
+            "number": "14",
+            "unit": "working day"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "span",
+          "raw": "2 years",
+          "value": {
+            "number": "2",
+            "unit": "year"
+          }
+        }
+      ]
+    }
+  ]
+}

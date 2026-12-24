@@ -1,0 +1,9 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Price {money} | Price per day {money} |
+|---------------|-----------------------|
+| IDR 100       | IDR 10                |

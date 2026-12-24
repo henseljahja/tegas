@@ -1,0 +1,10 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Uraian {text}   | Biaya {money sum #cost} |
+|-----------------|-------------------------|
+| Pengujian       | IDR 1250000             |
+| [Jumlah]{total} | IDR 1250000             |

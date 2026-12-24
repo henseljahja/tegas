@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Order {record}
+
+| Kolom {#field} | Tipe {#type} | Wajib {#presence} | Catatan {#note} |
+|----------------|--------------|-------------------|-----------------|
+| id             | id           | required          | Nomor *pesanan* |

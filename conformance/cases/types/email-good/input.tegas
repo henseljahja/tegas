@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[rina@client.example]{email}
+
+[Rina.S+uat@mail.client.example]{email}
+
+[a_b@client.example]{email}

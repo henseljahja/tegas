@@ -1,0 +1,26 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key     | Type  | Value |
+|---------|-------|-------|
+| db      | text  | a     |
+| db.port | port  | 5432  |
+| e       | empty | map   |
+| e.x     | count | 1     |
+
+### l {list}
+
+| x {count} |
+|-----------|
+| 1         |
+
+### l {item}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| x   | count | 2     |

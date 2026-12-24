@@ -1,0 +1,5 @@
+{
+  "about": "The byte E9 alone is not UTF-8. The column counts characters before it.",
+  "spec": "3",
+  "format": "refused"
+}

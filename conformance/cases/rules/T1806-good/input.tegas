@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+### rules {json}
+
+```json
+{ "a": [[1, 2], "x", { "b": null }], "n": 1.50 }
+```

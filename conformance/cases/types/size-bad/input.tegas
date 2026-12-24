@@ -1,0 +1,21 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[512MiB]{size}
+
+[0.5 GiB]{size}
+
+[512 mb]{size}
+
+[1024 KiB]{size}
+
+[1000 MB]{size}
+
+[2000 B]{size}
+
+[2048 B]{size}
+
+[0 kB]{size}

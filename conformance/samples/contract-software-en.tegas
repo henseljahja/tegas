@@ -1,0 +1,72 @@
+---
+format: 1
+profile: contract@1.0
+title: Software development agreement
+lang: en
+number: 014/VE/2026
+date: 2026-12-01
+effective-date: 2027-01-04
+end-date: 2027-06-30
+value: USD 48000
+governing-law: ID
+---
+
+## Parties
+
+| Name {text}        | Role   | Address                  | Representative        | Email {email}       |
+|--------------------|--------|--------------------------|-----------------------|---------------------|
+| Client Example Ltd | Client | 1 Sample Street, Jakarta | Rina Contoh, Director | rina@client.example |
+| Vendor Example Ltd | Vendor | 2 Sample Street, Bandung | Budi Contoh, Director | budi@vendor.example |
+
+## Definitions
+
+In this agreement:
+
+- [Services]{term} means the work listed in [Scope](#scope).
+- [Software]{term} means the program and its source code made under this agreement.
+- [Acceptance]{term} means a test report signed by both parties.
+
+## Scope
+
+1. The Vendor designs, builds and tests the [Software]{ref}.
+2. The Vendor hosts a test version for the whole term.
+3. The Client gives access to its test data within [10 working days]{span} from the start.
+
+The following is not part of the [Services]{ref}:
+
+- hosting after the end date,
+- translation of texts.
+
+## Payment
+
+| Milestone        | Share {percent sum} | Amount {money sum} | Due                             |
+|------------------|---------------------|--------------------|---------------------------------|
+| Signed agreement | 20%                 | USD 9600           | 14 days after signing           |
+| First version    | 30%                 | USD 14400          | 14 days after [Acceptance]{ref} |
+| Final version    | 50%                 | USD 24000          | 14 days after [Acceptance]{ref} |
+| [Total]{total}   | 100%                | USD 48000          |                                 |
+
+Amounts are without tax.
+
+## Term
+
+The agreement runs from [2027-01-04]{date} to [2027-06-30]{date}. It ends by itself.
+
+## Termination
+
+Either party may end the agreement with a notice of [30 days]{span}. The Client pays for the [Services]{ref} done until that day.
+
+## Confidentiality
+
+Each party keeps the other party's information secret for [3 years]{span} after the end.
+
+## Disputes
+
+The parties first talk for [30 days]{span}. If they do not agree, a court in Jakarta decides.
+
+## Signers
+
+| Name {text} | Organisation {text} | Email {email}       |
+|-------------|---------------------|---------------------|
+| Rina Contoh | Client Example Ltd  | rina@client.example |
+| Budi Contoh | Vendor Example Ltd  | budi@vendor.example |

@@ -1,0 +1,6 @@
+{
+  "about": "A code block in an item. Its content loses only the indentation of the item.",
+  "spec": "5.5",
+  "format": "unchanged",
+  "tree-positions": false
+}

@@ -1,0 +1,21 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[client.example]{url}
+
+[https://Client.example]{url}
+
+[https://user:pw@client.example]{url}
+
+[https://client.example:443]{url}
+
+[https://client.example/a b]{url}
+
+[https://client.example/%2f]{url}
+
+[HTTPS://client.example]{url}
+
+[https://10.0.0.999/]{url}

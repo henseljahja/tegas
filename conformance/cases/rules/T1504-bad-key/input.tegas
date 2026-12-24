@@ -1,0 +1,20 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key                | Type   | Value          |
+|--------------------|--------|----------------|
+| db.password        | text   | example-only   |
+| apiKey             | text   | example-only   |
+| PGPASSWORD         | quoted | "example only" |
+| auth.client-secret | text   | example-only   |
+
+### refresh_token {string}
+
+```
+example-only
+```

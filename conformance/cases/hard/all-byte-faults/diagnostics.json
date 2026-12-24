@@ -1,0 +1,7 @@
+[
+  {"code": "T1002", "severity": "warning", "line": 1, "column": 1, "fix": "safe"},
+  {"code": "T1003", "severity": "warning", "line": 1, "column": 4, "fix": "safe"},
+  {"code": "T1004", "severity": "warning", "line": 7, "column": 4, "fix": "safe"},
+  {"code": "T1006", "severity": "warning", "line": 7, "column": 5, "fix": "safe"},
+  {"code": "T1007", "severity": "warning", "line": 9, "column": 5, "fix": "safe"}
+]

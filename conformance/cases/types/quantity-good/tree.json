@@ -1,0 +1,65 @@
+{
+  "tree": 1,
+  "format": 1,
+  "front": [
+    {
+      "key": "format",
+      "raw": "1",
+      "value": "1"
+    },
+    {
+      "key": "profile",
+      "raw": "blank@1.0",
+      "value": "blank@1.0"
+    },
+    {
+      "key": "title",
+      "raw": "Test",
+      "value": "Test"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "quantity",
+          "raw": "12.5 kg",
+          "value": {
+            "number": "12.5",
+            "unit": "kg"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "quantity",
+          "raw": "40 person-day",
+          "value": {
+            "number": "40",
+            "unit": "person-day"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "content": [
+        {
+          "kind": "value",
+          "type": "quantity",
+          "raw": "-4 degC",
+          "value": {
+            "number": "-4",
+            "unit": "degC"
+          }
+        }
+      ]
+    }
+  ]
+}

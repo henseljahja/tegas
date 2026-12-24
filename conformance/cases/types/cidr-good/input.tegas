@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[10.0.0.0/8]{cidr}
+
+[0.0.0.0/0]{cidr}
+
+[10.0.0.1/32]{cidr}
+
+[2001:db8::/32]{cidr}

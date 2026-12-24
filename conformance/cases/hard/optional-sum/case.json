@@ -1,0 +1,5 @@
+{
+  "about": "Blank cells are left out of a sum. A sum of only blank cells is blank.",
+  "spec": "8.2",
+  "format": "unchanged"
+}

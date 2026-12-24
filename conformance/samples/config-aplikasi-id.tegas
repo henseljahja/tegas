@@ -1,0 +1,63 @@
+---
+format: 1
+profile: config@1.0
+title: Pengaturan aplikasi absensi
+lang: id
+owner: Dewi Contoh
+environment: uji
+---
+
+## Penjelasan
+
+Pengaturan ini untuk server uji. Kata sandi tidak ditulis di sini, hanya letaknya.
+
+## Aplikasi {data}
+
+| Key               | Type       | Value                                      | Note              |
+|-------------------|------------|--------------------------------------------|-------------------|
+| server.host       | ip         | 0.0.0.0                                    |                   |
+| server.port       | port       | 8080                                       |                   |
+| server.timeout    | duration   | 30s                                        |                   |
+| database.url      | url        | postgres://db.absensi.example:5432/absensi |                   |
+| database.password | secret-ref | env:ABSENSI_DB_PASSWORD                    | Diisi oleh tim TI |
+| database.pool     | count      | 20                                         |                   |
+| log.level         | enum:Level | info                                       |                   |
+| log.maxSize       | size       | 100 MB                                     |                   |
+| fitur             | text list  | absen, izin, rekap                         |                   |
+| rekap.jadwal      | cron       | `0 1 1 * *`                                | Setiap tanggal 1  |
+| rekap.awalan      | quoted     | ""                                         | Sengaja kosong    |
+| cabang            | empty      | list                                       | Belum ada cabang  |
+
+### kantor {list}
+
+| kode {text} | nama {text} | jaringan {cidr} | buka {time} | Catatan      |
+|-------------|-------------|-----------------|-------------|--------------|
+| SBY         | Surabaya    | 10.10.0.0/16    | 08:00       | Kantor pusat |
+| SDA         | Sidoarjo    | 10.11.0.0/16    | 07:30       | Gudang       |
+
+### email.penerima {values:email}
+
+- sari@contohmaju.example
+- dewi@contohmaju.example
+
+### email.isi {string}
+
+```text
+Yth. Bapak/Ibu,
+
+Rekap absensi bulan ini sudah siap.
+```
+
+### aturan {json}
+
+```json
+{ "hari": [[1, 5], [6, 6]], "jam": [8, 4.5] }
+```
+
+## Level {enum}
+
+| Value | Note                   |
+|-------|------------------------|
+| debug | Hanya untuk pengembang |
+| info  |                        |
+| error |                        |

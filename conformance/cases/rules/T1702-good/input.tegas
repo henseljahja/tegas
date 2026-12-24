@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Scope
+
+| Need {id} |
+|-----------|
+| REQ-1     |
+
+[Work]{term} is [REQ-1]{ref}. See [Work]{ref}, [pay]{ref}, [Scope](#scope) and [Pay](#pay).
+
+## Payment {#pay}

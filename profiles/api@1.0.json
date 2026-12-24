@@ -1,0 +1,16 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "api",
+  "version": "1.0",
+  "title": "API description",
+  "untagged-total": "warning",
+  "fields": {
+    "owner": "text",
+    "date": "date"
+  },
+  "rules": [
+    {"kind": "min-count", "tags": ["api"], "min": 1},
+    {"kind": "min-count", "tags": ["operation", "service"], "min": 1}
+  ]
+}

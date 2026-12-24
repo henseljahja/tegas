@@ -1,0 +1,26 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "record",
+  "version": "1.0",
+  "title": "Decision record",
+  "untagged-total": "warning",
+  "fields": {
+    "date": "date",
+    "owner": "text",
+    "status": "enum:record-status",
+    "replaced-by": "text"
+  },
+  "enums": {
+    "record-status": ["proposed", "accepted", "rejected", "replaced"]
+  },
+  "rules": [
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "owner"},
+    {"kind": "required", "field": "status"},
+    {"kind": "required-when", "field": "replaced-by", "when": {"field": "status", "in": ["replaced"]}},
+    {"kind": "required", "section": "context"},
+    {"kind": "required", "section": "decision"},
+    {"kind": "required", "section": "consequences"}
+  ]
+}

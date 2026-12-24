@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Scope {#work}
+
+## Notes
+
+## Notes
+
+| Need {id} |
+|-----------|
+| REQ-1     |
+
+[req-1]{ref} [notes]{ref} [a](#scope) [b](#notes)

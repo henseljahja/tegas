@@ -1,0 +1,21 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "user-guide",
+  "version": "1.0",
+  "title": "User guide",
+  "untagged-total": "warning",
+  "fields": {
+    "product": "text",
+    "version": "version",
+    "date": "date",
+    "support": "email"
+  },
+  "rules": [
+    {"kind": "required", "field": "product"},
+    {"kind": "required", "field": "version"},
+    {"kind": "required", "section": "overview"},
+    {"kind": "required", "section": "getting-started"},
+    {"kind": "required", "section": "troubleshooting"}
+  ]
+}

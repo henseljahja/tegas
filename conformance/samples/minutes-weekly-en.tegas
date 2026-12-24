@@ -1,0 +1,46 @@
+---
+format: 1
+profile: minutes@1.0
+title: Weekly project meeting
+lang: en
+date: 2026-12-07
+start: 10:00
+end: 10:45
+place: Online
+---
+
+## Attendees
+
+| Name {text} | Organisation {text} | Present {bool} |
+|-------------|---------------------|----------------|
+| Rina Contoh | Client Example      | true           |
+| Budi Contoh | Vendor Example      | true           |
+| Mira Sample | Bank Sample         | false          |
+
+## Agenda
+
+1. Status of the tests
+2. Date of the launch
+3. Any other business
+
+## Notes
+
+The tests are done except for one. Budi showed the new error page. Rina asked for a shorter text:
+
+- old: "An unexpected condition was encountered"
+- new: "Your card has expired. Use another card."
+
+## Decisions
+
+| ID {id} | Decision                            |
+|---------|-------------------------------------|
+| DEC-1   | The launch is on [2027-01-11]{date} |
+| DEC-2   | There is no sale in the first week  |
+
+## Actions
+
+| ID {id} | Action                                   | Owner {text} | Due {date} | Status {enum:action-status} |
+|---------|------------------------------------------|--------------|------------|-----------------------------|
+| ACT-1   | Change the text on the error page        | Budi         | 2026-12-11 | open                        |
+| ACT-2   | Tell the support team about [DEC-1]{ref} | Rina         | 2026-12-14 | open                        |
+| ACT-3   | Send last week's notes to Mira           | Budi         | 2026-12-07 | done                        |

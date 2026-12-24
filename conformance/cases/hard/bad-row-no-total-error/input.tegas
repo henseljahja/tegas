@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| Item         | Cost {money sum} |
+|--------------|------------------|
+| a            | IDR 1.000        |
+| b            | IDR 5            |
+| [All]{total} | IDR 1005         |

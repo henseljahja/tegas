@@ -1,0 +1,5 @@
+{
+  "about": "The same key twice, a map opened twice, a map over a value, and the same column path twice.",
+  "spec": "12.3",
+  "format": "unchanged"
+}

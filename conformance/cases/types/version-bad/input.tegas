@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[v1.0]{version}
+
+[1]{version}
+
+[1.02]{version}
+
+[1.0-rc.1]{version}
+
+[1.0.0-01]{version}
+
+[1.0.0.0]{version}

@@ -1,0 +1,9 @@
+{
+  "about": "An image with an escaped mark in its description.",
+  "spec": "5.3",
+  "attachments": [
+    "shots/one.png"
+  ],
+  "format": "unchanged",
+  "tree-positions": false
+}
