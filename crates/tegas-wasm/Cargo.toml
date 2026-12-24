@@ -26,3 +26,8 @@ lopdf = { version = "=0.48.0", default-features = false }
 wasm-bindgen = "=0.2.130"
 js-sys = "0.3"
 
+
+[dev-dependencies]
+# The tests act as the browser key and as a login provider.
+ed25519-dalek = { version = "3", default-features = false }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }

@@ -13,6 +13,11 @@ test.afterEach(() => expect(failures).toEqual([]));
 
 const source = (page: Page) => page.getByRole("textbox", { name: "Document text" });
 
+async function loadTemplate(page: Page, label: string): Promise<void> {
+  await page.getByLabel("Start from a template").selectOption({ label });
+  await page.getByRole("button", { name: "Load template" }).click();
+}
+
 test("without a registration the page says so, in both languages", async ({ page }, info) => {
   await page.goto("/");
   await expect(page.getByText("No login registration is set up on this page.")).toBeVisible();
@@ -45,7 +50,7 @@ test("an in-app browser is told to open Safari or Chrome", async ({ browser }, i
 
 test("the editor checks, fixes, previews and exports", async ({ page }, info) => {
   await page.goto("/editor.html");
-  await page.getByLabel("Start from a template").selectOption({ label: "api-orders-en" });
+  await loadTemplate(page, "api-orders-en");
   await expect(page.getByText("No problems found.").first()).toBeVisible();
 
   await source(page).fill((await source(page).inputValue()).replace("---\n\n", "---\n\n\n"));
@@ -89,7 +94,7 @@ test("the editor checks, fixes, previews and exports", async ({ page }, info) =>
 
 test("a config section exports, a loss is named, and a sealed file is read-only", async ({ page }) => {
   await page.goto("/editor.html");
-  await page.getByLabel("Start from a template").selectOption({ label: "config-aplikasi-id" });
+  await loadTemplate(page, "config-aplikasi-id");
   await page.getByRole("tab", { name: "Export" }).click();
   const block = page.getByLabel("Block");
   const config = async () =>
@@ -125,7 +130,7 @@ test("every template opens without errors", async ({ page }) => {
   const names = (await template.locator("option").allInnerTexts()).slice(1);
   expect(names.length).toBeGreaterThan(8);
   for (const name of names) {
-    await template.selectOption({ label: name });
+    await loadTemplate(page, name);
     await expect(source(page)).not.toHaveValue("");
     // Some examples name evidence files, which the user attaches. Nothing else is wrong.
     await page.getByRole("tab", { name: "Problems" }).click();

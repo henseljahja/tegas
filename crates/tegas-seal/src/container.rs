@@ -305,6 +305,16 @@ impl Container {
         &self.source
     }
 
+    /// The name and the bytes of the profile that the author sealed with.
+    pub fn profile(&self) -> (&str, &[u8]) {
+        (&self.profile.0, &self.profile.1)
+    }
+
+    /// The name and the bytes of the theme.
+    pub fn theme(&self) -> (&str, &[u8]) {
+        (&self.theme.0, &self.theme.1)
+    }
+
     pub fn attachments(&self) -> &BTreeMap<String, Vec<u8>> {
         &self.attachments
     }

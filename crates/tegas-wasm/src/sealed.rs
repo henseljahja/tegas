@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::wasm_bindgen;
 use tegas_core::json::Json;
 use tegas_seal::{
     Container, Decision, Entry, KeyList, PendingSignature, Person, Problem, ProviderKind,
-    Randomness, Role, SignRequest, Source, TrustedList, VerifyOptions,
+    Randomness, Record, Role, SignRequest, Source, TrustedList, VerifyOptions,
 };
 
 use crate::error;
@@ -170,7 +170,8 @@ pub fn keys_observe(list: &str, issuer: &str, key_set: &[u8], now: f64) -> Resul
     utf8(list.to_bytes())
 }
 
-/// What a sealed file holds. The states are claims: only `verify` counts.
+/// What a sealed file holds. The states are claims: only `verify` counts. The
+/// states of the profile, the theme and the rules need no login list.
 #[wasm_bindgen]
 pub fn open(sealed: &[u8]) -> Result<String, String> {
     let status = tegas_seal::status(sealed).map_err(problem)?;
@@ -186,8 +187,31 @@ pub fn open(sealed: &[u8]) -> Result<String, String> {
         .iter()
         .map(|(name, bytes)| object(vec![("name", text(name)), ("size", Json::num(bytes.len()))]))
         .collect();
+    let lists = Lists::read("", "")?;
+    let report = tegas_seal::verify(sealed, &VerifyOptions::new(&lists.trusted, &lists.keys, 0));
+    let checked = report
+        .sealed
+        .ok_or_else(|| error(None, "The sealed file cannot be read."))?;
+    let source = tegas_core::check(container.source(), &tegas_core::Options::default());
+    let language = source.document.as_ref().and_then(|d| d.front_value("lang"));
     Ok(object(vec![
         ("statement", text(&status.statement)),
+        (
+            "profile",
+            object(vec![
+                ("id", text(&checked.profile.0)),
+                ("state", text(checked.profile.1)),
+                ("rules", text(checked.profile.2)),
+            ]),
+        ),
+        (
+            "theme",
+            object(vec![
+                ("id", text(&checked.theme.0)),
+                ("state", text(checked.theme.1)),
+            ]),
+        ),
+        ("lang", language.map_or(Json::Null, text)),
         ("title", text(&status.title)),
         ("version", Json::num(statement.document_version as usize)),
         ("author", row(&status.author)),
@@ -214,6 +238,30 @@ pub fn sealed_file(sealed: &[u8], name: &str) -> Result<Vec<u8>, String> {
     bytes
         .map(<[u8]>::to_vec)
         .ok_or_else(|| error(None, "The sealed file has no such file."))
+}
+
+/// The sealed source as one HTML page, for those who cannot see the PDF. It is
+/// read with the profile and the theme in the file, also if they are the
+/// author's own.
+#[wasm_bindgen]
+pub fn text_view(sealed: &[u8]) -> Result<String, String> {
+    let container = Container::open(sealed).map_err(problem)?;
+    let names: Vec<String> = container.attachments().keys().cloned().collect();
+    let (profile_id, profile) = container.profile();
+    let profiles = |id: &str| (id == profile_id).then(|| profile.to_vec());
+    let report = tegas_core::check(
+        container.source(),
+        &tegas_core::Options {
+            profiles: &profiles,
+            attachments: &names,
+            baseline: None,
+        },
+    );
+    let (theme_id, theme) = container.theme();
+    let theme =
+        tegas_theme::Theme::parse(theme_id, theme).map_err(|e| error(None, &e.to_string()))?;
+    tegas_render::render_html(&report, &theme, container.attachments())
+        .map_err(|e| error(None, &e.to_string()))
 }
 
 /// The answer of `verify`, with `exit-code`. Keys and lists are the caller's.
@@ -245,6 +293,9 @@ pub struct Login {
     pub pending: String,
     /// JSON list of texts to show before the login.
     pub warnings: String,
+    /// The record that the key will sign, as JSON: `role`, `decision`,
+    /// `reason`. Show it before the login.
+    pub record: String,
 }
 
 /// Runs every check of SEAL section 5 and gives the login request. `random` is
@@ -293,7 +344,16 @@ pub fn prepare(
     .map_err(problem)?;
     let warnings = prepared.warnings.iter().map(|p| text(&p.to_string()));
     let pending = utf8(prepared.pending.to_secret_bytes().to_vec())?;
+    // Read back from the bytes that are signed, not from the request.
+    let signed = prepared.pending.signing_bytes();
+    let start = signed
+        .iter()
+        .position(|&b| b == b'{')
+        .unwrap_or(signed.len());
+    Record::parse(&signed[start..]).map_err(problem)?;
+    let record = utf8(signed[start..].to_vec())?;
     Ok(Login {
+        record,
         address: prepared.login.address(endpoint, redirect),
         pending,
         warnings: Json::Array(warnings.collect()).to_compact(),
@@ -353,21 +413,26 @@ pub struct Merge {
     pub sealed: Vec<u8>,
     /// JSON list of texts: the signatures that were left out, and why.
     pub left_out: String,
+    /// If false, the states of the merged file are only claims.
+    pub logins_checked: bool,
 }
 
 /// Joins copies of one sealed file. With lists that hold entries, signatures
 /// whose login is not confirmed are left out.
 #[wasm_bindgen]
 pub fn merge(copies: Array, trusted: &str, keys: &str, now: f64) -> Result<Merge, String> {
-    let lists = Lists::read(trusted, keys)?;
     let copies: Vec<Vec<u8>> = copies
         .iter()
         .map(|c| Uint8Array::new(&c).to_vec())
         .collect();
     let copies: Vec<&[u8]> = copies.iter().map(Vec::as_slice).collect();
+    join(&copies, &Lists::read(trusted, keys)?, now)
+}
+
+fn join(copies: &[&[u8]], lists: &Lists, now: f64) -> Result<Merge, String> {
     let options = lists.options(now);
     let checked = !lists.trusted.entries().is_empty() && !lists.keys.keys().is_empty();
-    let merged = tegas_seal::merge(&copies, checked.then_some(&options)).map_err(problem)?;
+    let merged = tegas_seal::merge(copies, checked.then_some(&options)).map_err(problem)?;
     let left_out = merged
         .left_out
         .iter()
@@ -376,6 +441,7 @@ pub fn merge(copies: Array, trusted: &str, keys: &str, now: f64) -> Result<Merge
     Ok(Merge {
         sealed: merged.sealed,
         left_out: Json::Array(left_out).to_compact(),
+        logins_checked: merged.status.logins_checked,
     })
 }
 
@@ -467,4 +533,147 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    macro_rules! file {
+        ($path:literal) => {
+            include_bytes!(concat!("../../../conformance/seal/", $path))
+        };
+    }
+
+    const TRUSTED: &str = include_str!("../../../conformance/seal/common/trusted.json");
+    const KEYS: &str = include_str!("../../../conformance/seal/common/keys.json");
+    /// 2026-12-24T10:00:00Z, the time of the shared cases.
+    const NOW: f64 = 1_798_106_400.0;
+
+    #[test]
+    fn open_says_what_the_profile_theme_and_language_are() {
+        let opened = open(file!("cases/rules-fail/sealed.tegasx")).unwrap();
+        let json = tegas_core::json::parse(&opened, 8).unwrap();
+        let get = |of: &str, key: &str| {
+            json.get(of)
+                .and_then(|v| v.get(key))
+                .and_then(Json::as_str)
+                .map(String::from)
+        };
+        assert_eq!(get("profile", "id").as_deref(), Some("site-note@1.0"));
+        assert_eq!(get("profile", "state").as_deref(), Some("custom"));
+        assert_eq!(get("theme", "state").as_deref(), Some("released"));
+        assert!(json.get("lang").is_some());
+    }
+
+    #[test]
+    fn merge_says_whether_the_logins_were_checked() {
+        let copy: &[u8] = file!("cases/forged-everybody/sealed.tegasx");
+        let without = join(&[copy], &Lists::read("", "").unwrap(), NOW).unwrap();
+        assert!(!without.logins_checked);
+        assert_eq!(without.left_out, "[]");
+        let with = join(&[copy], &Lists::read(TRUSTED, KEYS).unwrap(), NOW).unwrap();
+        assert!(with.logins_checked);
+        assert!(with.left_out.contains("S5007"), "{}", with.left_out);
+    }
+
+    #[test]
+    fn a_sealed_file_is_read_as_text_with_its_own_profile() {
+        let html = text_view(file!("cases/complete/sealed.tegasx")).unwrap();
+        assert!(
+            html.contains("<html lang=") && html.contains("Result</h2>"),
+            "{html}"
+        );
+    }
+
+    /// The path of the page: the platform holds the key and signs.
+    #[test]
+    fn a_held_key_signs_and_the_record_says_what_will_be_signed() {
+        use ed25519_dalek::Signer as _;
+
+        const ISSUER: &str = "https://login.client.example/realms/staff";
+        let provider = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
+        let point = provider.verifying_key().to_sec1_point(false);
+        let jwks = format!(
+            r#"{{"keys":[{{"kty":"EC","crv":"P-256","kid":"held","x":"{}","y":"{}"}}]}}"#,
+            b64(&point.as_bytes()[1..33]),
+            b64(&point.as_bytes()[33..]),
+        );
+        let trusted =
+            trust_register("", "oidc", ISSUER, None, "app", "client.example", "sub").unwrap();
+        let keys = keys_observe("", ISSUER, jwks.as_bytes(), NOW).unwrap();
+        let held = ed25519_dalek::SigningKey::from_bytes(&[9; 32]);
+        let sealed: &[u8] = file!("cases/incomplete/sealed.tegasx");
+
+        let login = prepare(
+            sealed,
+            &trusted,
+            &keys,
+            NOW,
+            false,
+            "budi@client.example",
+            Some("The total is wrong".into()),
+            held.verifying_key().as_bytes(),
+            &[3; 96],
+            "https://login.client.example/auth",
+            "https://sign.client.example/",
+        )
+        .unwrap();
+        let record = tegas_core::json::parse(&login.record, 4).unwrap();
+        let get = |key: &str| record.get(key).and_then(Json::as_str);
+        assert_eq!(get("role"), Some("signer"));
+        assert_eq!(get("decision"), Some("reject"));
+        assert_eq!(get("reason"), Some("The total is wrong"));
+
+        let nonce = login.address.split("nonce=").nth(1).unwrap();
+        let nonce = nonce.split('&').next().unwrap();
+        let claims = format!(
+            r#"{{"iss":"{ISSUER}","aud":"app","nonce":"{nonce}","sub":"b1","email":"budi@client.example","email_verified":true,"iat":{NOW},"exp":{}}}"#,
+            NOW + 600.0
+        );
+        let body = format!(
+            "{}.{}",
+            b64(br#"{"alg":"ES256","kid":"held"}"#),
+            b64(claims.as_bytes())
+        );
+        let proof: p256::ecdsa::Signature = provider.sign(body.as_bytes());
+        let token = format!("{body}.{}", b64(&proof.to_bytes()));
+        let signature = held
+            .sign(&signing_bytes(&login.pending).unwrap())
+            .to_bytes();
+        let signed = complete(
+            sealed,
+            &login.pending,
+            &token,
+            &signature,
+            &trusted,
+            &keys,
+            NOW,
+        )
+        .unwrap();
+
+        let report = verify(&signed, &trusted, &keys, NOW, None).unwrap();
+        assert!(
+            report.contains(r#""rejected":["budi@client.example"]"#),
+            "{report}"
+        );
+        assert!(
+            report.contains(r#""reason":"The total is wrong""#),
+            "{report}"
+        );
+    }
+
+    fn b64(bytes: &[u8]) -> String {
+        const ABC: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        let mut out = String::new();
+        for chunk in bytes.chunks(3) {
+            let mut three = [0; 3];
+            three[..chunk.len()].copy_from_slice(chunk);
+            let all = u32::from_be_bytes([0, three[0], three[1], three[2]]);
+            for i in 0..=chunk.len() {
+                out.push(ABC[(all >> (18 - 6 * i) & 63) as usize] as char);
+            }
+        }
+        out
+    }
 }

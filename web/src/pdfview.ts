@@ -1,9 +1,10 @@
 /** Shows the pages of a PDF as pictures. pdf.js runs no script of a PDF here:
  * only the page content is drawn, without links, forms or actions. */
 import workerAddress from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { h, t, why } from "./ui.ts";
+import { h, t, tWhy, why } from "./ui.ts";
 
-export async function showPdf(target: HTMLElement, bytes: Uint8Array): Promise<void> {
+/** `lang` is the language of the document, empty if it is not known. */
+export async function showPdf(target: HTMLElement, bytes: Uint8Array, lang: string): Promise<void> {
   try {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = workerAddress;
@@ -23,11 +24,11 @@ export async function showPdf(target: HTMLElement, bytes: Uint8Array): Promise<v
       const text = content.items.map((i) => ("str" in i ? i.str + (i.hasEOL ? "\n" : "") : "")).join("");
       const label = t("page", { page: number, pages: document_.numPages });
       target.append(
-        h("section", { "aria-label": label }, canvas, h("div", { class: "sr" }, text), h("p", {}, label)),
+        h("section", { "aria-label": label }, canvas, h("div", { class: "sr", lang }, text), h("p", {}, label)),
       );
     }
     await task.destroy();
   } catch (error) {
-    target.append(h("p", { role: "alert" }, t("pdfFailed", { why: why(error) })));
+    target.append(h("p", { role: "alert" }, tWhy("pdfFailed", why(error))));
   }
 }

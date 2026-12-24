@@ -82,6 +82,107 @@ export function fileInput(
   return input;
 }
 
+/** A message that is already in the language of the page. `field` is the control
+ * that it is about. */
+export class Say extends Error {
+  field: HTMLElement | undefined;
+  constructor(message: string, field?: HTMLElement) {
+    super(message);
+    this.field = field;
+  }
+}
+
+/** Text of the engine, which is English only. */
+export function english(text: string): HTMLSpanElement {
+  return h("span", { lang: "en" }, text);
+}
+
+/** A text of the page with an engine message in its `{why}` place. */
+export function tWhy(key: Key, message: string, values: Record<string, string> = {}): HTMLSpanElement {
+  const [before, after] = t(key, { ...values, why: "\u0000" }).split("\u0000");
+  return h("span", {}, before, english(message), after);
+}
+
+/** Ties an error to its field, until the field changes. */
+export function invalid(control: HTMLElement, message: HTMLElement): void {
+  const described = control.getAttribute("aria-describedby");
+  message.id ||= `f${++next}`;
+  control.setAttribute("aria-invalid", "true");
+  control.setAttribute("aria-describedby", described ? `${described} ${message.id}` : message.id);
+  const clear = () => {
+    control.removeAttribute("aria-invalid");
+    if (described) control.setAttribute("aria-describedby", described);
+    else control.removeAttribute("aria-describedby");
+  };
+  control.addEventListener("input", clear, { once: true });
+  control.addEventListener("change", clear, { once: true });
+  control.focus();
+}
+
+/** One run of a slow action. */
+export interface Run {
+  /** False once the inputs changed. The run then has nothing to say. */
+  current(): boolean;
+  progress(text: string): void;
+  show(...nodes: (Node | null)[]): void;
+}
+
+/** The place for the answer of an action of `source`. The status line is there
+ * before it gets text, so that a screen reader reads it. The button stays in the
+ * focus order while its action runs. */
+export function outputArea(source?: HTMLButtonElement) {
+  const status = h("p", { role: "status", class: "status" });
+  const body = h("div", { class: "stack" });
+  let number = 0;
+  let busy = false;
+  const rest = () => {
+    busy = false;
+    status.textContent = "";
+    source?.removeAttribute("aria-disabled");
+  };
+  const show = (...nodes: (Node | null)[]) => {
+    status.textContent = "";
+    body.replaceChildren(...nodes.filter((n): n is Node => n !== null));
+  };
+  /** Drops the answer and any run that is still going. */
+  const reset = () => {
+    number += 1;
+    rest();
+    body.replaceChildren();
+  };
+  const fail = (error: unknown) => {
+    const message = error instanceof Say ? error.message : english(why(error));
+    const box = alertBox("bad", h("p", {}, `${t("failed")}: `, message));
+    show(box);
+    if (error instanceof Say && error.field) invalid(error.field, box);
+  };
+  const act = async (task: (run: Run) => Promise<void>): Promise<void> => {
+    if (busy) return;
+    reset();
+    busy = true;
+    source?.setAttribute("aria-disabled", "true");
+    const mine = number;
+    const current = () => mine === number;
+    status.textContent = t("working");
+    try {
+      await task({
+        current,
+        progress: (text) => {
+          if (current()) status.textContent = text;
+        },
+        show: (...nodes) => {
+          if (current()) show(...nodes);
+        },
+      });
+    } catch (error) {
+      if (current()) fail(error);
+    } finally {
+      if (current()) rest();
+    }
+  };
+  return { root: h("div", { class: "output" }, status, body), act, show, fail, reset };
+}
+
 export function alertBox(kind: "info" | "warn" | "bad" | "good", ...children: Child[]): HTMLDivElement {
   return h("div", { class: `alert ${kind}`, role: kind === "bad" ? "alert" : "status" }, ...children);
 }
@@ -104,6 +205,11 @@ export function save(name: string, bytes: Uint8Array | string, type = "applicati
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Names the page in the tab and in the list of a screen reader. */
+export function setTitle(heading: string): void {
+  document.title = `${heading} · Tegas`;
+}
+
 function applyTheme(theme: string): void {
   if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
@@ -124,7 +230,7 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
       options: [string, string][],
       changed: (value: string) => void,
     ) => {
-      const select = h("select", { "aria-label": t(label) });
+      const select = h("select", { "aria-label": t(label), "data-pref": label });
       for (const [value, text] of options) select.append(h("option", { value }, text));
       select.value = current;
       select.addEventListener("change", () => changed(select.value));
@@ -132,6 +238,8 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
     };
     const link = (name: "sign" | "editor", href: string, label: Key) =>
       h("a", { href, ...(page === name ? { "aria-current": "page" } : {}) }, t(label));
+    // The header is made again, so the focus is given back.
+    const focused = header.querySelector<HTMLElement>("select:focus")?.dataset.pref;
     header.replaceChildren(
       h("span", { class: "brand" }, "Tegas"),
       h("nav", {}, link("sign", "./index.html", "navSign"), link("editor", "./editor.html", "navEdit")),
@@ -155,6 +263,7 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
       ),
       h("p", { class: "banner" }, t("preview")),
     );
+    if (focused) header.querySelector<HTMLElement>(`[data-pref="${focused}"]`)!.focus();
     draw(main);
   };
   paint();

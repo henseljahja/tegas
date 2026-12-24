@@ -2,7 +2,7 @@
 
 One static web app with two pages, and no server of ours.
 
-- `index.html`, the signing page: open a `.tegasx` file, read it, sign or reject, merge copies, see who is missing, verify, seal and finalize.
+- `index.html`, the signing page: open a `.tegasx` file, read it (as pages or as text), sign or reject, merge copies, see who is missing, verify, seal and finalize.
 - `editor.html`, the editor: write `.tegas` text with live checks, apply safe fixes, preview it, and export one block.
 
 **Signatures are previews. Do not use them for real sign-offs.**
@@ -21,7 +21,9 @@ npm run hashes  # prints the SHA-256 of every released file
 
 ## Host it
 
-Copy `dist/` to any HTTPS web host. Signing needs HTTPS (or `localhost`).
+Copy `dist/` to an HTTPS web host. Signing needs HTTPS (or `localhost`).
+
+**Give the page its own host name, with nothing else on it**, such as `https://sign.client.example/`. Do not put it under a path of a host that serves other pages, such as `https://user.pages.example/tegas/`. A browser shares its storage between all pages of one host name. Another page there could read a sealed file while its login is open and use the waiting key. It could also add a company or a provider key of its own, and then this page would show a forged login as confirmed.
 
 **No login registration is built in.** As shipped, people can read, check and edit files, but **nobody can sign**, and the page says so. Change `tegas-settings.json` beside the page:
 
@@ -37,9 +39,11 @@ Copy `dist/` to any HTTPS web host. Signing needs HTTPS (or `localhost`).
 - `registrations`: `kind` is `google`, `entra` or `oidc`. `entra` also needs `tenant`. `domain` is the email domain that this login may vouch for (`*` only for Google). Optional: `user-id-claim`.
 - `company-domains`: the page fetches `https://DOMAIN/.well-known/tegas-company.json` ([format](../spec/SEAL.md)). That server must send `Access-Control-Allow-Origin` for your page.
 
+A browser keeps what a company file gave the first time. A changed file is refused (S6004) until the user removes that domain on the home page and the page is loaded again.
+
 At the provider, register an app used only for Tegas signing, with the exact address of `index.html` as people open it (such as `https://sign.client.example/`) as redirect address. Google uses the ID token flow. The others use the code flow with PKCE as a public client, so the token address must allow requests from a web page (Entra: register a single-page application).
 
-Send these headers:
+Send these headers. The first one stops another site from showing the page in a frame. Only a header can say that, not the page itself.
 
 ```text
 Content-Security-Policy: frame-ancestors 'none'
@@ -55,7 +59,7 @@ Signers must trust whoever hosts the page. Published hashes help the host check 
 
 Only these requests: `tegas-settings.json` from your host, company files, the discovery document and keys of providers in the trusted list, and the login itself (with the token request). No file is uploaded. No analytics.
 
-The browser keeps the language, theme, added company domains and provider keys. During a login it also keeps the file and a signing key that cannot be read out. Both are deleted when the login comes back. A login that never comes back is deleted on a later visit, after one hour.
+The browser keeps the language, theme, added company domains, the entries from company files and provider keys. During a login it also keeps the file and a signing key that cannot be read out. Both are deleted when the login comes back. A login that never comes back is deleted on a later visit, after one hour.
 
 ## Test
 

@@ -42,13 +42,18 @@ main:focus { outline: none; }
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.secondary:hover, .btn.quiet:hover { background: var(--surface-2); }
 .btn.quiet { border-color: transparent; color: var(--link); padding: 0 12px; }
-.btn:disabled { opacity: .55; cursor: default; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: default; }
+.status:empty { margin: 0; }
+[aria-invalid="true"] { outline: 2px solid var(--danger); }
+td .hint, .reason { white-space: pre-wrap; }
+.trusted { padding-left: 20px; }
+#trusted-title { margin-top: 24px; }
 
 .field { margin: 0 0 16px; min-width: 0; }
 .field > label, fieldset legend { display: block; font-weight: 600; margin-bottom: 4px; }
 fieldset { border: 0; padding: 0; margin: 0 0 16px; }
 .choice { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; margin-right: 24px; }
-.choice input { width: 20px; height: 20px; accent-color: var(--accent); }
+.choice input { width: 20px; height: 20px; accent-color: var(--signal); }
 .hint { font-size: 14px; color: var(--ink-3); margin: 4px 0 0; }
 input:not([type="radio"], [type="checkbox"]), select, textarea {
   min-height: 44px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--ink-3); border-radius: var(--r-md);
@@ -79,7 +84,7 @@ th, td { padding: 10px 8px; border-bottom: 1px solid var(--hair-2); vertical-ali
 .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
 .state.signed::before { background: var(--success); }
 .state.rejected::before, .state.both::before { background: var(--danger); }
-dl.facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; margin: 0 0 12px; }
+dl.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin: 0 0 12px; }
 dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 
 .pages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--hair); margin-bottom: 4px; background: white; }
@@ -107,7 +112,7 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--signal); }
 .problems { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
 .problems li { border-bottom: 1px solid var(--hair-2); padding: 8px 0; }
-.problems .jump { background: none; border: 0; padding: 0; min-height: 44px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; width: 100%; }
+.problems .jump { outline-offset: -2px; background: none; border: 0; padding: 0; min-height: 44px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; width: 100%; }
 .problems .error b { color: var(--danger-ink); }
 .problems .warning b { color: var(--warning-ink); }
 .preview { max-height: 60vh; overflow: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: white; color: black; }

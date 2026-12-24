@@ -1,12 +1,17 @@
 /** The signing page. */
 import { loginAnswer, type LoginAnswer } from "./answer.ts";
 import { inAppBrowser } from "./inapp.ts";
-import { addCompany, endpoints, exchange, lists, providerOf, refreshKeys } from "./lists.ts";
+import {
+  addCompany, addedDomains, endpoints, exchange, lists, providerOf, refreshKeys, removeCompany, type Trusted,
+} from "./lists.ts";
 import { showPdf } from "./pdfview.ts";
 import { parsePerson } from "./people.ts";
+import { previewHost } from "./preview.ts";
 import * as store from "./store.ts";
 import type { Key } from "./i18n.ts";
-import { alertBox, button, field, fileInput, frame, h, save, t, why } from "./ui.ts";
+import {
+  alertBox, button, english, field, fileInput, frame, h, invalid, outputArea, Say, save, setTitle, t, why, type Run,
+} from "./ui.ts";
 import { core, engine } from "./wasm.ts";
 
 /** The compressed size of the engine that a phone downloads. */
@@ -19,7 +24,23 @@ interface PersonRow {
   state: "signed" | "rejected" | "both" | "missing";
 }
 
-interface Opened {
+/** A person in the answer of `verify`. */
+interface Checked extends PersonRow {
+  reason: string | null;
+  login: "confirmed" | "not-confirmed" | null;
+  source: string | null;
+  "key-source": string | null;
+  timestamp: { state: string; time: string } | null;
+}
+
+/** The states of the profile, the rules and the theme of a sealed file. */
+interface Form {
+  profile: { id: string; state: string; rules: string };
+  theme: { id: string; state: string };
+}
+
+interface Opened extends Form {
+  lang: string | null;
   statement: string;
   title: string;
   version: number;
@@ -29,13 +50,13 @@ interface Opened {
   attachments: { name: string; size: number }[];
 }
 
-interface Report {
+interface Report extends Form {
   "exit-code": number;
   "content-unchanged": string;
   "pdf-matches-source": string;
   "final-pdf": string;
-  author: PersonRow | null;
-  signers: PersonRow[];
+  author: Checked | null;
+  signers: Checked[];
   signed: number;
   required: number;
   missing: string[];
@@ -51,38 +72,27 @@ type View =
   | { kind: "home" }
   | { kind: "file"; file: File_ }
   | { kind: "done"; file: File_; reject: boolean }
-  | { kind: "merged"; file: File_; leftOut: string[] }
+  | { kind: "merged"; file: File_; leftOut: string[]; checked: boolean; failures: Node[] }
   | { kind: "seal" };
 
 let view: View = { kind: "home" };
-/** An error to show on top of the next view. */
-let notice: string | undefined;
-let main: HTMLElement;
-
-function go(next: View, error?: string): void {
-  view = next;
-  notice = error;
-  draw();
-  main.focus();
-  window.scrollTo(0, 0);
+interface Notice {
+  kind: "bad" | "good";
+  content: Node | string;
 }
 
-/** Runs a slow action: the button is off, and a failure shows under it. */
-async function act(
-  source: HTMLButtonElement | null,
-  output: HTMLElement,
-  run: (progress: (text: string) => void) => Promise<void>,
-): Promise<void> {
-  if (source) source.disabled = true;
-  const progress = (text: string) => output.replaceChildren(h("p", { role: "status" }, text));
-  progress(t("working"));
-  try {
-    await run(progress);
-  } catch (error) {
-    output.replaceChildren(alertBox("bad", h("p", {}, `${t("failed")}: ${why(error)}`)));
-  } finally {
-    if (source) source.disabled = false;
-  }
+/** What to show on top of the next view. */
+let notice: Notice | undefined;
+let main: HTMLElement;
+/** Set when the view changes, not when it is only drawn again. */
+let moveFocus = false;
+
+function go(next: View, message?: Notice): void {
+  view = next;
+  notice = message;
+  moveFocus = true;
+  draw();
+  window.scrollTo(0, 0);
 }
 
 function withEngine(progress: (text: string) => void) {
@@ -97,14 +107,29 @@ const stateText: Record<PersonRow["state"], Key> = {
   missing: "missing",
 };
 
-function peopleTable(author: PersonRow, signers: PersonRow[]): HTMLElement {
-  const row = (p: PersonRow, role: Key) =>
+function peopleTable(author: PersonRow | Checked, signers: (PersonRow | Checked)[], lang = ""): HTMLElement {
+  const details = (p: PersonRow | Checked): (Node | null)[] => {
+    if (!("login" in p)) return [];
+    if (p.login === "not-confirmed") return [h("small", {}, t("unconfirmed"))];
+    return [
+      p.source ? h("small", {}, t("loginDetail", { source: p.source, key: p["key-source"] ?? "" })) : null,
+      p.timestamp
+        ? h("small", {}, t(p.timestamp.state === "confirmed" ? "stampConfirmed" : "stampOpen", { time: p.timestamp.time }))
+        : null,
+    ];
+  };
+  const row = (p: PersonRow | Checked, role: Key) =>
     h(
       "tr",
       {},
-      h("td", {}, p.name, h("small", {}, p.email)),
+      h("td", {}, p.name, h("small", {}, p.email), ...details(p)),
       h("td", {}, t(role)),
-      h("td", {}, h("span", { class: `state ${p.state}` }, t(stateText[p.state]))),
+      h(
+        "td",
+        {},
+        h("span", { class: `state ${p.state}` }, t(stateText[p.state])),
+        "reason" in p && p.reason ? h("small", { class: "reason", lang }, p.reason) : null,
+      ),
     );
   return h(
     "div",
@@ -119,7 +144,25 @@ function peopleTable(author: PersonRow, signers: PersonRow[]): HTMLElement {
   );
 }
 
-function list(items: string[]): HTMLElement {
+/** The profile and the theme that the author sealed with, and their states. */
+function formFacts(form: Form): Node[] {
+  const state = (value: string) => t(value as Key);
+  const fact = (label: Key, value: string) => [h("dt", {}, t(label)), h("dd", {}, value)];
+  return [
+    h(
+      "dl",
+      { class: "facts" },
+      ...fact("profile", `${form.profile.id}: ${state(form.profile.state)}`),
+      ...fact("rules", form.profile.rules === "not-checked" ? t("notChecked") : state(form.profile.rules)),
+      ...fact("docTheme", `${form.theme.id}: ${state(form.theme.state)}`),
+    ),
+    ...(form.profile.state === "custom"
+      ? [alertBox("warn", h("p", {}, t("customProfile", { id: form.profile.id })))]
+      : []),
+  ];
+}
+
+function list(items: (Node | string)[]): HTMLElement {
   return h("ul", {}, ...items.map((i) => h("li", {}, i)));
 }
 
@@ -127,55 +170,93 @@ async function readFiles(files: File[]): Promise<File_[]> {
   return Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
 }
 
-async function openFile(file: File_, output: HTMLElement): Promise<void> {
-  await act(null, output, async () => {
-    (await core()).open(file.bytes);
-    go({ kind: "file", file });
-  });
+async function openFile(file: File_, run: Run): Promise<void> {
+  (await core()).open(file.bytes);
+  if (run.current()) go({ kind: "file", file });
+}
+
+/** The logins that this browser trusts, with a button to forget those that
+ * came from a company file. */
+function trustedList(entries: Trusted[]): Node[] {
+  const remove = (domain: string) =>
+    button(t("remove", { domain }), "quiet", () => {
+      removeCompany(domain);
+      go({ kind: "home" }, { kind: "good", content: t("removed", { domain }) });
+    });
+  const rows = entries.flatMap((entry) =>
+    entry.domains.map((domain) => {
+      const company = entry.source.kind === "company-file";
+      return h(
+        "li",
+        {},
+        `${domain}: ${entry.issuer} (${t(company ? "fromCompany" : "fromSettings")}) `,
+        company ? remove(domain) : null,
+      );
+    }),
+  );
+  const loaded = new Set(entries.flatMap((e) => e.domains));
+  for (const domain of addedDomains().filter((d) => !loaded.has(d))) {
+    rows.push(h("li", {}, `${domain}: ${t("notLoaded")} `, remove(domain)));
+  }
+  if (!rows.length) return [];
+  const id = "trusted-title";
+  return [h("h2", { id }, t("trustedTitle")), h("ul", { class: "trusted", "aria-labelledby": id }, ...rows)];
 }
 
 function home(): Node[] {
-  const output = h("div", {});
+  const output = outputArea();
   const setup = h("div", { class: "stack" });
-  void lists().then(({ entries, failures }) => {
+  const trusted = h("div", {});
+  void lists().then(({ entries, shown, failures }) => {
     setup.append(
       ...(entries.length ? [] : [alertBox("warn", h("p", {}, t("noRegistration")))]),
-      ...failures.map((f) => alertBox("warn", h("p", {}, f))),
+      ...failures.map((f) => alertBox("bad", h("p", {}, f))),
     );
+    trusted.append(...trustedList(shown));
   });
 
   const domain = h("input", { type: "text", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
-  const companyOut = h("div", {});
   const addButton = button(t("add"), "secondary", () => {
     const value = domain.value.trim().toLowerCase();
     if (!value) return domain.focus();
-    void act(addButton, companyOut, async () => {
-      await addCompany(value);
-      go({ kind: "home" });
+    void companyOut.act(async () => {
+      try {
+        await addCompany(value);
+      } catch (error) {
+        throw new Say(why(error), domain);
+      }
+      go({ kind: "home" }, { kind: "good", content: t("companyAdded", { domain: value }) });
     });
   });
+  const companyOut = outputArea(addButton);
 
   const openInput = fileInput(".tegasx", (files) => {
-    void readFiles(files).then(([file]) => openFile(file!, output));
+    void output.act(async (run) => {
+      const [file] = await readFiles(files);
+      await openFile(file!, run);
+    });
   });
   const mergeInput = fileInput(
     ".tegasx",
     (files) => {
-      void act(null, output, async () => {
+      void output.act(async (run) => {
         const copies = await readFiles(files);
         const tegas = await core();
-        const { trusted } = await lists();
+        const { trusted, failures: listFailures } = await lists();
         const people = copies.flatMap((c) => {
           const o = JSON.parse(tegas.open(c.bytes)) as Opened;
           return [o.author, ...o.signers].map((p) => p.provider);
         });
-        const { keys } = await refreshKeys(people);
+        const { keys, failures } = await refreshKeys(people);
         const merged = tegas.merge(copies.map((c) => c.bytes), trusted, keys, Date.now() / 1000);
         const name = copies[0]!.name.replace(/\.tegasx$/i, "") + ".merged.tegasx";
+        if (!run.current()) return;
         go({
           kind: "merged",
           file: { name, bytes: merged.sealed },
           leftOut: JSON.parse(merged.left_out) as string[],
+          checked: merged.logins_checked,
+          failures: [...listFailures, ...failures],
         });
       });
     },
@@ -191,14 +272,24 @@ function home(): Node[] {
       { class: "card" },
       field(t("openSealed"), openInput),
       field(t("openMerge"), mergeInput, t("mergeHint")),
-      output,
-      button(t("newRound"), "secondary", () => go({ kind: "seal" })),
+      output.root,
+      button(t("newRound"), "secondary", () => {
+        sealForm = undefined;
+        go({ kind: "seal" });
+      }),
     ),
-    h("div", { class: "card" }, field(t("addCompany"), domain, t("addCompanyHint")), addButton, companyOut),
+    h(
+      "div",
+      { class: "card" },
+      field(t("addCompany"), domain, t("addCompanyHint")),
+      addButton,
+      companyOut.root,
+      trusted,
+    ),
   ];
 }
 
-function reportView(report: Report): Node[] {
+function reportView(report: Report, finalName: string | undefined, lang: string): Node[] {
   const answers: Record<string, Key> = {
     yes: "yes",
     no: "no",
@@ -224,35 +315,51 @@ function reportView(report: Report): Node[] {
       ...fact("pdfMatches", report["pdf-matches-source"]),
       ...fact("finalPdf", report["final-pdf"]),
     ),
-    ...(report.author ? [peopleTable(report.author, report.signers)] : []),
+    ...(finalName === undefined ? [] : [h("p", {}, t("checkedPdf", { name: finalName }))]),
+    // A file that cannot be read has no profile.
+    ...(report.author ? [...formFacts(report), peopleTable(report.author, report.signers, lang)] : []),
     h("p", { class: "hint" }, `${t("checked")} ${t("factsNote")}`),
     ...(report.problems.length
-      ? [h("h3", {}, t("problems")), list(report.problems.map((p) => p.message.startsWith(p.code) ? p.message : `${p.code} ${p.message}`)), h("p", { class: "hint" }, t("englishNote"))]
+      ? [
+          h("h3", {}, t("problems")),
+          list(report.problems.map((p) => english(p.message.startsWith(p.code) ? p.message : `${p.code} ${p.message}`))),
+          h("p", { class: "hint" }, t("englishNote")),
+        ]
       : []),
   ];
 }
 
 function checkCard(file: File_, opened: Opened): HTMLElement {
-  const output = h("div", { class: "stack", "aria-live": "polite" });
-  let finalPdf: Uint8Array | undefined;
-  const pdfInput = fileInput(".pdf", (files) => void readFiles(files).then(([f]) => (finalPdf = f!.bytes)));
-  // The input is cleared after reading, so the name is shown beside it.
-  const chosen = h("p", { class: "hint" });
-  pdfInput.addEventListener("change", () => (chosen.textContent = pdfInput.files?.[0]?.name ?? chosen.textContent), {
-    capture: true,
-  });
-
+  let finalPdf: File_ | undefined;
   const check = button(t("checkSignatures"), "secondary", () => {
-    void act(check, output, async (progress) => {
-      const tegas = await withEngine(progress);
+    void output.act(async (run) => {
+      const supplied = finalPdf;
+      const tegas = await withEngine(run.progress);
       const { trusted } = await lists();
       const { keys, failures } = await refreshKeys([opened.author, ...opened.signers].map((p) => p.provider));
       const now = Date.now() / 1000;
-      const report = JSON.parse(tegas.verify(file.bytes, trusted, keys, now, finalPdf?.slice())) as Report;
-      output.replaceChildren(...failures.map((f) => alertBox("warn", h("p", {}, f))), ...reportView(report));
+      const report = JSON.parse(tegas.verify(file.bytes, trusted, keys, now, supplied?.bytes.slice())) as Report;
+      if (!run.current()) return;
       const complete = report.signed === report.required && report.author?.state === "signed";
-      if (complete) output.append(finalizeRow(file, trusted, keys));
+      const shown = reportView(report, supplied?.name, opened.lang ?? "") as HTMLElement[];
+      run.show(
+        ...failures.map((f) => alertBox("warn", h("p", {}, f))),
+        ...shown,
+        complete ? finalizeRow(file, trusted, keys) : null,
+      );
+      shown[0]!.tabIndex = -1;
+      shown[0]!.focus();
     });
+  });
+  const output = outputArea(check);
+  // The input is cleared after reading, so the name is shown beside it.
+  const chosen = h("p", { class: "hint" });
+  const pdfInput = fileInput(".pdf", (files) => {
+    // An earlier answer was not about this file.
+    output.reset();
+    chosen.textContent = files[0]!.name;
+    finalPdf = undefined;
+    void readFiles(files).then(([f]) => (finalPdf = f));
   });
   return h(
     "div",
@@ -261,47 +368,57 @@ function checkCard(file: File_, opened: Opened): HTMLElement {
     field(t("finalPdfOptional"), pdfInput),
     chosen,
     check,
-    output,
+    output.root,
   );
 }
 
 function finalizeRow(file: File_, trusted: string, keys: string): HTMLElement {
   const attach = h("input", { type: "checkbox" });
-  const output = h("div", {});
   const make = button(t("finalize"), "secondary", () => {
-    void act(make, output, async (progress) => {
-      const tegas = await withEngine(progress);
+    void output.act(async (run) => {
+      const tegas = await withEngine(run.progress);
       const pdf = tegas.finalize(file.bytes, trusted, keys, Date.now() / 1000, attach.checked);
       const name = file.name.replace(/\.tegasx$/, "") + ".final.pdf";
-      output.replaceChildren(button(t("savePdf"), "secondary", () => save(name, pdf, "application/pdf")));
+      if (!run.current()) return;
+      const saveButton = button(t("savePdf"), "secondary", () => save(name, pdf, "application/pdf"));
+      run.show(saveButton);
+      saveButton.focus();
     });
   });
-  return h("div", {}, h("label", { class: "choice" }, attach, t("attachSealed")), h("div", {}, make), output);
+  const output = outputArea(make);
+  // The made PDF no longer fits the box.
+  attach.addEventListener("change", output.reset);
+  return h("div", {}, h("label", { class: "choice" }, attach, t("attachSealed")), h("div", {}, make), output.root);
 }
+
+/** What was typed in the sign panel, kept when the page is drawn again. */
+let draft: { statement: string; who: number; reject: boolean; reason: string } | undefined;
 
 /** The panel to sign or reject. */
 function signCard(file: File_, opened: Opened): HTMLElement {
-  const card = h("div", { class: "card" }, h("h2", {}, t("signTitle")));
-  const open = [
-    ...(opened.author.state === "missing" ? [{ person: opened.author, author: true }] : []),
-    // A signer cannot sign before the author.
-    ...(opened.author.state === "missing"
-      ? []
-      : opened.signers.filter((p) => p.state === "missing").map((person) => ({ person, author: false }))),
+  // Nobody can sign before the author. A claim in someone's name stops nobody:
+  // anyone can make one, and `prepare` looks at confirmed logins (SEAL 5).
+  const people = [
+    { person: opened.author, author: true },
+    ...(opened.author.state === "missing" ? [] : opened.signers.map((person) => ({ person, author: false }))),
   ];
-  if (!open.length) {
-    card.append(h("p", {}, t("nothingToSign")));
-    return card;
+  const waiting = people.findIndex((one) => one.person.state === "missing");
+  if (draft?.statement !== opened.statement) {
+    draft = { statement: opened.statement, who: Math.max(waiting, 0), reject: false, reason: "" };
   }
+  const kept = draft;
   const who = h("select", {});
-  open.forEach((one, i) => who.append(h("option", { value: String(i) }, `${one.person.name} <${one.person.email}>`)));
-  const reason = h("textarea", { rows: "3", maxlength: "2000" });
+  people.forEach(({ person }, i) => {
+    const claim = person.state === "missing" ? "" : `, ${t("claimed", { state: t(stateText[person.state]) })}`;
+    who.append(h("option", { value: String(i) }, `${person.name} <${person.email}>${claim}`));
+  });
+  who.value = String(kept.who);
+  const reason = h("textarea", { rows: "3", maxlength: "2000", required: true });
+  reason.value = kept.reason;
   const reasonField = field(t("reason"), reason);
-  reasonField.hidden = true;
   const radio = (value: string, label: Key) => {
     const input = h("input", { type: "radio", name: "decision", value });
-    input.checked = value === "sign";
-    input.addEventListener("change", () => (reasonField.hidden = value === "sign"));
+    input.checked = (value === "reject") === kept.reject;
     return h("label", { class: "choice" }, input, t(label));
   };
   const decision = h(
@@ -311,50 +428,60 @@ function signCard(file: File_, opened: Opened): HTMLElement {
     radio("sign", "decisionSign"),
     radio("reject", "decisionReject"),
   );
-  const output = h("div", { class: "stack" });
-  const actions = h("div", {});
+  const rejectBox = decision.querySelector<HTMLInputElement>("input[value=reject]")!;
+  /** An author cannot reject. */
+  const fields = () => {
+    const author = people[Number(who.value)]!.author;
+    decision.hidden = author;
+    reasonField.hidden = author || !rejectBox.checked;
+  };
+  fields();
 
-  const isReject = () => decision.querySelector<HTMLInputElement>("input[value=reject]")!.checked;
   const start = button(t("checkAndContinue"), "primary", () => {
-    const { person, author } = open[Number(who.value)]!;
-    const reject = isReject() && !author;
+    const { person, author } = people[Number(who.value)]!;
+    const reject = rejectBox.checked && !author;
     if (reject && !reason.value.trim()) {
-      output.replaceChildren(alertBox("bad", h("p", {}, t("reasonNeeded"))));
-      return reason.focus();
+      const box = alertBox("bad", h("p", {}, t("reasonNeeded")));
+      output.show(box);
+      return invalid(reason, box);
     }
-    void act(start, output, async (progress) => {
+    const given = reject ? reason.value.trim() : undefined;
+    void output.act(async (run) => {
       let key: CryptoKeyPair;
       try {
         key = (await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"])) as CryptoKeyPair;
       } catch {
-        throw new Error(t("oldBrowser"));
+        throw new Say(t("oldBrowser"));
       }
       const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", key.publicKey));
       // Without the engine (a phone short of memory), `prepare` warns that the
       // PDF could not be compared, as SEAL section 5 asks.
-      const tegas = await withEngine(progress).catch(() => core());
+      const tegas = await withEngine(run.progress).catch(() => core());
       const { trusted, entries } = await lists();
       const { keys, failures } = await refreshKeys([opened.author, ...opened.signers].map((p) => p.provider));
       // An unknown provider is not contacted. `prepare` then says what is missing.
       const known = entries.some((e) => e.issuer === person.provider);
       const found = known ? await endpoints(person.provider) : undefined;
       const redirect = location.origin + location.pathname;
+      // The choice changed while this run was waiting.
+      if (!run.current()) return;
       const login = tegas.prepare(
-        file.bytes, trusted, keys, Date.now() / 1000, author, person.email,
-        reject ? reason.value.trim() : undefined,
+        file.bytes, trusted, keys, Date.now() / 1000, author, person.email, given,
         publicKey, crypto.getRandomValues(new Uint8Array(96)),
         found?.authorization ?? "https://unknown.invalid/", redirect,
       );
-      const warnings = [...failures, ...(JSON.parse(login.warnings) as string[])];
-      const agree = h("input", { type: "checkbox" });
-      const agreeOut = h("div", {});
+      // What the key will sign, not what the controls say.
+      const record = JSON.parse(login.record) as { role: Key; decision: string; reason: string | null };
+      const warnings = [...failures, ...(JSON.parse(login.warnings) as string[]).map(english)];
+      const agree = h("input", { type: "checkbox", required: true });
       const host = new URL(person.provider).host;
       const goButton = button(t("logIn", { host }), "primary", () => {
         if (warnings.length && !agree.checked) {
-          agreeOut.replaceChildren(alertBox("bad", h("p", {}, t("understoodNeeded"))));
-          return agree.focus();
+          const box = alertBox("bad", h("p", {}, t("understoodNeeded")));
+          agreeOut.show(box);
+          return invalid(agree, box);
         }
-        void act(goButton, agreeOut, async () => {
+        void agreeOut.act(async () => {
           const state = new URL(login.address).searchParams.get("state")!;
           await store.put(state, {
             sealed: file.bytes,
@@ -363,45 +490,93 @@ function signCard(file: File_, opened: Opened): HTMLElement {
             key: key.privateKey,
             issuer: person.provider,
             redirect,
-            reject,
+            reject: record.decision === "reject",
             saved: Date.now(),
           });
           location.assign(login.address);
         });
       });
+      const agreeOut = outputArea(goButton);
+      const fact = (label: Key, value: string) => [h("dt", {}, t(label)), h("dd", {}, value)];
+      const heading = h(
+        "h3",
+        { id: "before-login", tabindex: "-1" },
+        t(warnings.length ? "warnings" : "beforeLogin"),
+      );
       // A changed choice needs a new check.
       start.hidden = true;
-      output.replaceChildren(
-        ...(warnings.length
-          ? [
-              alertBox("warn", h("p", {}, h("strong", {}, t("warnings"))), list(warnings)),
-              h("label", { class: "choice" }, agree, t("understood")),
-            ]
-          : []),
-        h("p", { class: "hint" }, t("loginNote")),
-        goButton,
-        agreeOut,
+      run.show(
+        h(
+          "div",
+          { class: "stack", role: "group", "aria-labelledby": heading.id },
+          heading,
+          h(
+            "dl",
+            { class: "facts" },
+            ...fact("person", `${person.name} <${person.email}>`),
+            ...fact("role", t(record.role)),
+            ...fact("decision", t(record.decision === "reject" ? "decisionReject" : "decisionSign")),
+          ),
+          record.reason === null
+            ? null
+            : h("p", { class: "reason" }, `${t("reason")}: `, h("span", { lang: opened.lang ?? "" }, record.reason)),
+          ...formFacts(opened),
+          warnings.length ? alertBox("warn", list(warnings)) : null,
+          warnings.length ? h("label", { class: "choice" }, agree, t("understood")) : null,
+          h("p", { class: "hint" }, t("loginNote")),
+          goButton,
+          agreeOut.root,
+        ),
       );
+      heading.focus();
     });
   });
+  const output = outputArea(start);
   const again = () => {
+    Object.assign(kept, { who: Number(who.value), reject: rejectBox.checked, reason: reason.value });
+    fields();
     start.hidden = false;
-    output.replaceChildren();
+    output.reset();
   };
   who.addEventListener("change", again);
   decision.addEventListener("change", again);
   reason.addEventListener("input", again);
 
-  actions.append(start);
-  card.append(
+  return h(
+    "div",
+    { class: "card" },
+    h("h2", {}, t("signTitle")),
     h("p", {}, t("readFirst")),
-    ...(opened.author.state === "missing" ? [h("p", {}, t("authorFirst"))] : []),
+    opened.author.state === "missing" ? h("p", {}, t("authorFirst")) : null,
+    waiting < 0 ? h("p", {}, `${t("nothingToSign")} ${t("claimsCanSign")}`) : null,
     field(t("signAs"), who),
-    ...(open[0]!.author ? [] : [decision, reasonField]),
-    actions,
-    output,
+    decision,
+    reasonField,
+    h("div", {}, start),
+    output.root,
   );
-  return card;
+}
+
+/** The document as headings, lists and tables, for those who cannot see the
+ * pages. */
+function textView(file: File_): Node[] {
+  let shown = false;
+  const toggle = button(
+    t("readText"),
+    "secondary",
+    () => {
+      shown = !shown;
+      toggle.setAttribute("aria-expanded", String(shown));
+      if (!shown) return output.reset();
+      void output.act(async (run) => {
+        const html = (await core()).text_view(file.bytes);
+        run.show(h("p", { class: "hint" }, t("textNote")), previewHost(html, t("textView")));
+      });
+    },
+    { "aria-expanded": "false" },
+  );
+  const output = outputArea(toggle);
+  return [toggle, output.root];
 }
 
 function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] {
@@ -409,12 +584,12 @@ function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] 
   const pages = h("div", { class: "pages" });
   const signedCount = opened.signers.filter((p) => p.state === "signed").length;
   const missing = opened.signers.filter((p) => p.state === "missing").map((p) => p.name);
-  queueMicrotask(() => void showPdf(pages, tegas.sealed_file(file.bytes, "document.pdf")));
+  queueMicrotask(() => void showPdf(pages, tegas.sealed_file(file.bytes, "document.pdf"), opened.lang ?? ""));
   return [
     h(
       "div",
       { class: "row spread" },
-      h("h1", {}, opened.title),
+      h("h1", opened.lang ? { lang: opened.lang } : {}, opened.title),
       button(t("close"), "quiet", () => go({ kind: "home" })),
     ),
     h("p", { class: "hint" }, `${file.name} · ${t("versionLine", { version: opened.version })}`),
@@ -428,7 +603,7 @@ function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] 
       h("p", { class: "hint" }, t("claims")),
       opened.broken ? alertBox("bad", h("p", {}, t("broken", { count: opened.broken }))) : null,
     ),
-    h("div", { class: "card" }, h("h2", {}, t("document")), pages),
+    h("div", { class: "card" }, h("h2", {}, t("document")), ...textView(file), pages),
     h(
       "div",
       { class: "card" },
@@ -467,35 +642,50 @@ function saveRow(file: File_): HTMLElement {
   );
 }
 
+/** The fields of a new signing round. The same elements are used again when the
+ * page is drawn again, so nothing that was typed or chosen is lost. */
+let sealForm: ReturnType<typeof newSealForm> | undefined;
+
+function newSealForm() {
+  return {
+    source: h("input", { type: "file", accept: ".tegas", required: true }),
+    files: h("input", { type: "file", multiple: true }),
+    author: h("input", { type: "text", autocomplete: "off", required: true }),
+    signers: h("textarea", { rows: "6", spellcheck: "false", required: true }),
+  };
+}
+
 function sealView(): Node[] {
-  const source = h("input", { type: "file", accept: ".tegas" });
-  const files = h("input", { type: "file", multiple: true });
-  const author = h("input", { type: "text", autocomplete: "off" });
-  const signers = h("textarea", { rows: "6", spellcheck: "false" });
-  const output = h("div", {});
+  const { source, files, author, signers } = (sealForm ??= newSealForm());
   const make = button(t("sealButton"), "primary", () => {
-    void act(make, output, async (progress) => {
+    void output.act(async (run) => {
       const chosen = source.files?.[0];
-      if (!chosen) throw new Error(t("chooseSource"));
+      if (!chosen) throw new Say(t("chooseSource"), source);
       const { entries } = await lists();
-      const people = [author.value, ...signers.value.split("\n").filter((l) => l.trim())].map((line) => {
+      const lines = [
+        { line: author.value, from: author },
+        ...signers.value.split("\n").filter((l) => l.trim()).map((line) => ({ line, from: signers })),
+      ];
+      const people = lines.map(({ line, from }) => {
         const person = parsePerson(line);
-        if (!person) throw new Error(t("personWrong", { line }));
+        if (!person) throw new Say(t("personWrong", { line }), from);
         const provider = providerOf(entries, person.email);
-        if (!provider) throw new Error(t("noProvider", { email: person.email }));
+        if (!provider) throw new Say(t("noProvider", { email: person.email }), from);
         return { ...person, provider };
       });
       const attached = await readFiles([...(files.files ?? [])]);
-      const tegas = await withEngine(progress);
+      const tegas = await withEngine(run.progress);
       const sealed = tegas.seal(
         new Uint8Array(await chosen.arrayBuffer()),
         attached.map((f) => f.name),
         attached.map((f) => f.bytes),
         JSON.stringify(people),
       );
+      if (!run.current()) return;
       go({ kind: "file", file: { name: chosen.name.replace(/\.tegas$/, "") + ".tegasx", bytes: sealed } });
     });
   });
+  const output = outputArea(make);
   return [
     h("h1", {}, t("sealTitle")),
     h("p", {}, t("sealLead")),
@@ -507,7 +697,7 @@ function sealView(): Node[] {
       field(t("sealAuthor"), author, t("personHint")),
       field(t("sealSigners"), signers, t("personHint")),
       h("div", { class: "row" }, make, button(t("back"), "quiet", () => go({ kind: "home" }))),
-      output,
+      output.root,
     ),
   ];
 }
@@ -541,9 +731,11 @@ function content(tegas: Awaited<ReturnType<typeof core>>): Node[] {
           "div",
           { class: "card" },
           h("p", {}, h("strong", {}, t("countSigned", { signed, required: opened.signers.length }))),
+          ...current.failures.map((f) => alertBox("warn", h("p", {}, f))),
           peopleTable(opened.author, opened.signers),
+          h("p", { class: "hint" }, t(current.checked ? "checked" : "claims")),
           current.leftOut.length
-            ? alertBox("warn", h("p", {}, t("leftOut")), list(current.leftOut))
+            ? alertBox("warn", h("p", {}, t("leftOut")), list(current.leftOut.map(english)))
             : null,
           saveRow(current.file),
           button(t("openMerged"), "quiet", () => go({ kind: "file", file: current.file })),
@@ -563,23 +755,36 @@ function draw(): void {
           "div",
           { class: "stack" },
           inAppBrowser(navigator.userAgent) ? alertBox("warn", h("p", {}, t("inApp"))) : null,
-          notice ? alertBox("bad", h("p", {}, notice)) : null,
+          notice ? alertBox(notice.kind, h("p", { class: "notice" }, notice.content)) : null,
           ...content(tegas),
         ),
       );
       main.dataset.view = view.kind;
+      const heading = main.querySelector("h1")!;
+      setTitle(heading.textContent ?? "");
+      if (moveFocus) {
+        moveFocus = false;
+        // A message is read before the heading.
+        const target = main.querySelector<HTMLElement>(".notice") ?? heading;
+        target.tabIndex = -1;
+        target.focus();
+      }
     },
-    (error) => main.replaceChildren(alertBox("bad", h("p", {}, why(error)))),
+    (error) => main.replaceChildren(alertBox("bad", h("p", {}, english(why(error))))),
   );
 }
 
 /** Comes back from the provider: exchange, check, sign, and forget the key. */
 async function finish(answer: LoginAnswer): Promise<void> {
   const waiting = await store.take(answer.state);
-  if (!waiting) return go({ kind: "home" }, t("loginLost"));
+  if (!waiting) return go({ kind: "home" }, { kind: "bad", content: t("loginLost") });
   const file = { name: waiting.name, bytes: waiting.sealed };
-  if (answer.error !== null) return go({ kind: "file", file }, t("loginRefused", { code: answer.error }));
-  main.replaceChildren(h("p", { role: "status" }, t("working")));
+  if (answer.error !== null) {
+    return go({ kind: "file", file }, { kind: "bad", content: t("loginRefused", { code: answer.error }) });
+  }
+  const status = h("p", { role: "status" });
+  main.replaceChildren(status);
+  status.textContent = t("working");
   try {
     // Signing after the login needs no PDF engine.
     const tegas = await core();
@@ -608,7 +813,7 @@ async function finish(answer: LoginAnswer): Promise<void> {
     const name = `${waiting.name.replace(/\.tegasx$/i, "")}.${person.replace(/[^A-Za-z0-9_-]/g, "")}.tegasx`;
     go({ kind: "done", file: { name, bytes: sealed }, reject: waiting.reject });
   } catch (error) {
-    go({ kind: "file", file }, `${t("failed")}: ${why(error)}`);
+    go({ kind: "file", file }, { kind: "bad", content: h("span", {}, `${t("failed")}: `, english(why(error))) });
   }
 }
 

@@ -1,7 +1,7 @@
 /** The trusted list and the provider keys of this page. The only network calls
  * of Tegas are here and in the login: company files and provider keys. */
-import { core } from "./wasm.ts";
-import { keep, stored, t, why } from "./ui.ts";
+import { core, type Tegas } from "./wasm.ts";
+import { keep, stored, tWhy, why } from "./ui.ts";
 
 interface Registration {
   kind: string;
@@ -17,12 +17,22 @@ export interface Entry {
   domains: string[];
 }
 
+/** An entry in the JSON of a trusted list (SEAL 7.1). */
+export interface Trusted {
+  issuer: string;
+  "client-ids": string[];
+  domains: string[];
+  source: { kind: string; address: string | null };
+}
+
 export interface Lists {
   /** The trusted list in its JSON form. Empty if there is no entry. */
   trusted: string;
   entries: Entry[];
+  /** The entries of `trusted`, to show. */
+  shown: Trusted[];
   /** What could not be loaded, to show. */
-  failures: string[];
+  failures: Node[];
 }
 
 async function fetchBytes(address: string, init: RequestInit = {}): Promise<Uint8Array> {
@@ -44,15 +54,63 @@ export function addedDomains(): string[] {
 
 let loaded: Promise<Lists> | undefined;
 
+/** The entries that a company file gave, for each domain. They are kept, so
+ * that a changed file is a conflict (SEAL 7.2) and not a new truth. */
+const PINS = "tegas.pins";
+
+function pins(): Record<string, Trusted[]> {
+  try {
+    return JSON.parse(stored(PINS) ?? "{}") as Record<string, Trusted[]>;
+  } catch {
+    return {};
+  }
+}
+
+function entriesOf(list: string): Trusted[] {
+  return list ? (JSON.parse(list) as { entries: Trusted[] }).entries : [];
+}
+
+/** The list with the kept entries of a domain. */
+function withPinned(tegas: Tegas, list: string, pinned: Trusted[]): string {
+  const next = JSON.stringify({ "trusted-list-version": 1, entries: [...entriesOf(list), ...pinned] });
+  tegas.trust_entries(next); // Throws if the module does not accept the list.
+  return next;
+}
+
+/** Fetches the file of `domain`, adds it to `list` and keeps its entries. */
 async function companyFile(list: string, domain: string): Promise<string> {
   const tegas = await core();
-  const file = await fetchBytes(tegas.company_file_address(domain));
-  return tegas.trust_company(list, domain, file, Date.now() / 1000);
+  const address = tegas.company_file_address(domain);
+  const file = await fetchBytes(address);
+  let next: string;
+  try {
+    next = tegas.trust_company(list, domain, file, Date.now() / 1000);
+  } catch (error) {
+    const old = entriesOf(list).filter((e) => e.source.address === address);
+    if (!old.length || !String(error).startsWith('{"code":"S6004"')) throw error;
+    // Show what was trusted and what the file says now.
+    const now = entriesOf(tegas.trust_company("", domain, file, Date.now() / 1000));
+    const name = (entries: Trusted[]) => entries.map((e) => `${e.issuer} (${e["client-ids"].join(", ")})`).join("; ");
+    throw new Changed(`${why(error)} [S6004]`, name(old), name(now));
+  }
+  const mine = entriesOf(next).filter((e) => e.source.address === address);
+  keep(PINS, JSON.stringify({ ...pins(), [domain]: mine }));
+  return next;
+}
+
+class Changed extends Error {
+  old: string;
+  now: string;
+  constructor(message: string, old: string, now: string) {
+    super(message);
+    this.old = old;
+    this.now = now;
+  }
 }
 
 async function build(): Promise<Lists> {
   const tegas = await core();
-  const failures: string[] = [];
+  const failures: Node[] = [];
   let trusted = "";
   let registrations: Registration[] = [];
   let domains: string[] = [];
@@ -64,7 +122,7 @@ async function build(): Promise<Lists> {
     registrations = settings.registrations ?? [];
     domains = settings["company-domains"] ?? [];
   } catch (error) {
-    failures.push(t("settingsFailed", { why: why(error) }));
+    failures.push(tWhy("settingsFailed", why(error)));
   }
   for (const one of registrations) {
     const claim = one["user-id-claim"] ?? (one.kind === "entra" ? "oid" : "sub");
@@ -73,18 +131,23 @@ async function build(): Promise<Lists> {
         trusted, one.kind, one.issuer, one.tenant ?? undefined, one["client-id"], one.domain, claim,
       );
     } catch (error) {
-      failures.push(t("settingsFailed", { why: why(error) }));
+      failures.push(tWhy("settingsFailed", why(error)));
     }
   }
   for (const domain of new Set([...domains, ...addedDomains()])) {
     try {
+      trusted = withPinned(tegas, trusted, pins()[domain] ?? []);
       trusted = await companyFile(trusted, domain);
     } catch (error) {
-      failures.push(t("companyFailed", { domain, why: why(error) }));
+      failures.push(
+        error instanceof Changed
+          ? tWhy("companyChanged", error.message, { domain, old: error.old, now: error.now })
+          : tWhy("companyFailed", why(error), { domain }),
+      );
     }
   }
   const entries = JSON.parse(tegas.trust_entries(trusted)) as Entry[];
-  return { trusted, entries, failures };
+  return { trusted, entries, shown: entriesOf(trusted), failures };
 }
 
 export function lists(): Promise<Lists> {
@@ -95,6 +158,15 @@ export function lists(): Promise<Lists> {
 export async function addCompany(domain: string): Promise<void> {
   await companyFile((await lists()).trusted, domain);
   keep("tegas.domains", [...new Set([...addedDomains(), domain])].join("\n"));
+  loaded = undefined;
+}
+
+/** Forgets a domain that the user added, and what its company file gave. */
+export function removeCompany(domain: string): void {
+  keep("tegas.domains", addedDomains().filter((d) => d !== domain).join("\n"));
+  const kept = pins();
+  delete kept[domain];
+  keep(PINS, JSON.stringify(kept));
   loaded = undefined;
 }
 
@@ -120,18 +192,18 @@ export async function endpoints(issuer: string): Promise<Endpoints> {
 
 /** Looks at the keys of those providers that the trusted list knows, and keeps
  * them, so that a later check still has a key that the provider has dropped. */
-export async function refreshKeys(issuers: string[]): Promise<{ keys: string; failures: string[] }> {
+export async function refreshKeys(issuers: string[]): Promise<{ keys: string; failures: Node[] }> {
   const tegas = await core();
   const known = new Set((await lists()).entries.map((e) => e.issuer));
   let keys = stored("tegas.keys") ?? "";
-  const failures: string[] = [];
+  const failures: Node[] = [];
   for (const issuer of new Set(issuers.filter((i) => known.has(i)))) {
     try {
       const found = await endpoints(issuer);
       const set = await fetchBytes(found.keys);
       keys = tegas.keys_observe(keys, issuer, set, Date.now() / 1000);
     } catch (error) {
-      failures.push(t("keysFailed", { issuer, why: why(error) }));
+      failures.push(tWhy("keysFailed", why(error), { issuer }));
     }
   }
   keep("tegas.keys", keys);

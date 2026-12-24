@@ -1,6 +1,7 @@
 /** The editor: `.tegas` text with live checks, safe fixes, preview and export. */
 import type { Key } from "./i18n.ts";
-import { alertBox, button, field, fileInput, frame, h, save, t, why } from "./ui.ts";
+import { previewHost } from "./preview.ts";
+import { alertBox, button, english, field, fileInput, frame, h, save, setTitle, t, why } from "./ui.ts";
 import { core, type Tegas } from "./wasm.ts";
 
 interface Diagnostic {
@@ -113,8 +114,10 @@ function mayReplace(): boolean {
   return state.readOnly || state.text === state.saved || confirm(t("discard"));
 }
 
-function draw(tegas: Tegas): void {
+/** `focus` is the control to go back to when the editor is drawn again. */
+function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
   main.classList.add("wide");
+  setTitle(t("editorTitle"));
   const messages = h("p", { role: "alert" });
   const gutter = h("div", { class: "gutter", "aria-hidden": "true" });
   const beside = h("div", { class: "beside", "aria-hidden": "true" });
@@ -129,11 +132,14 @@ function draw(tegas: Tegas): void {
   area.value = state.text;
   const summary = h("p", { role: "status" });
   const panel = h("div", { role: "tabpanel", id: "panel" });
+  // The focused button goes away when the fixes are in.
+  let fixed = false;
   const fix = button(t("safeFix"), "primary", () => {
+    fixed = true;
     try {
       replace(tegas.format(new TextEncoder().encode(area.value)));
     } catch (error) {
-      messages.textContent = why(error);
+      messages.replaceChildren(english(why(error)));
     }
   });
   let result: Check = { diagnostics: [], blocks: [], errors: 0 };
@@ -193,13 +199,9 @@ function draw(tegas: Tegas): void {
               "button",
               { type: "button", class: "jump", click: () => goTo(d.line, d.column) },
               h("b", {}, `${t(d.severity)} ${d.code}`),
-              ` · ${t("line", { line: d.line })}: ${d.message}`,
+              ` · ${t("line", { line: d.line })}: `,
+              english(d.message),
             ),
-            d.fix === "safe" && !state.readOnly
-              ? button(t("safeFixLine"), "quiet", () => fix.click(), {
-                  "aria-label": `${t("safeFixLine")} ${d.code} ${t("line", { line: d.line })}`,
-                })
-              : null,
           ),
         ),
       ),
@@ -214,23 +216,9 @@ function draw(tegas: Tegas): void {
       for (const [name, bytes] of state.files) made.attach(name, bytes.slice());
       const html = made.html(new TextEncoder().encode(area.value));
       made.free();
-      // Parsed apart from the page: nothing in it can run. Its style goes in as
-      // a constructed sheet, which the security policy of the page allows.
-      const parsed = new DOMParser().parseFromString(html, "text/html");
-      const css = [...parsed.querySelectorAll("style")].map((s) => s.textContent).join("\n");
-      const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
-      const fonts = new CSSStyleSheet();
-      fonts.replaceSync(faces.join("\n"));
-      document.adoptedStyleSheets = [fonts];
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(css.replace(/@font-face\s*\{[^}]*\}/g, "").replace(/(^|[},\s])(:root|html|body)(?=[\s,{])/g, "$1:host"));
-      const host = h("div", { class: "preview", tabindex: "0", role: "region", "aria-label": t("tabPreview") });
-      const shadow = host.attachShadow({ mode: "open" });
-      shadow.adoptedStyleSheets = [sheet];
-      shadow.append(...parsed.body.childNodes);
-      return [host];
+      return [previewHost(html, t("tabPreview"))];
     } catch (error) {
-      return [alertBox("bad", h("p", {}, why(error)))];
+      return [alertBox("bad", h("p", {}, english(why(error))))];
     }
   }
 
@@ -266,7 +254,7 @@ function draw(tegas: Tegas): void {
         const text = why(error);
         const loss = /allow `([a-z-]+)`/.exec(text)?.[1];
         output.replaceChildren(
-          alertBox("bad", h("p", {}, text), loss ? button(t("exportAnyway"), "secondary", () => run(`${allow}\n${loss}`)) : null),
+          alertBox("bad", h("p", {}, english(text)), loss ? button(t("exportAnyway"), "secondary", () => run(`${allow}\n${loss}`)) : null),
         );
       }
     };
@@ -304,12 +292,18 @@ function draw(tegas: Tegas): void {
   function check(): void {
     result = JSON.parse(tegas.check(new TextEncoder().encode(area.value), names())) as Check;
     const warnings = result.diagnostics.length - result.errors;
-    summary.textContent = result.diagnostics.length
+    const counts = result.diagnostics.length
       ? t("problemCount", { errors: result.errors, warnings })
       : t("noProblems");
+    // Writing the same text again would be read aloud again.
+    if (summary.textContent !== counts) summary.textContent = counts;
+    area.lang = /^---\n(?:(?!---).*\n)*?lang:\s*([A-Za-z-]+)/.exec(area.value)?.[1] ?? "";
+    const inPanel = panel.contains(document.activeElement);
     fix.disabled = state.readOnly || !result.diagnostics.some((d) => d.fix === "safe");
     lines();
     show();
+    if (fixed || inPanel) (panel.querySelector<HTMLElement>(".jump") ?? area).focus();
+    fixed = false;
   }
 
   let timer = 0;
@@ -327,27 +321,28 @@ function draw(tegas: Tegas): void {
   for (const path of Object.keys(samples)) {
     template.append(h("option", { value: path }, path.split("/").pop()!.replace(".tegas", "")));
   }
-  template.addEventListener("change", () => {
+  // A button, not the change of the list: arrow keys change a closed list.
+  const load = button(t("loadTemplate"), "secondary", () => {
     const path = template.value;
     if (!path || !mayReplace()) return void (template.value = "");
     void samples[path]!().then((text) => {
       Object.assign(state, { text, saved: text, readOnly: false, name: path.split("/").pop()! });
       state.files.clear();
-      draw(tegas);
+      draw(tegas, "text");
     });
   });
   const open = fileInput(".tegas,.tegasx", ([file]) => {
     if (!mayReplace()) return;
     openFile(file!).then(
-      () => draw(tegas),
-      (error) => (messages.textContent = why(error)),
+      () => draw(tegas, "open"),
+      (error) => messages.replaceChildren(english(why(error))),
     );
   });
   const attach = fileInput(
     "",
     (files) => {
       void Promise.all(files.map(async (f) => state.files.set(f.name, new Uint8Array(await f.arrayBuffer())))).then(() =>
-        draw(tegas),
+        draw(tegas, "attach"),
       );
     },
     true,
@@ -364,6 +359,7 @@ function draw(tegas: Tegas): void {
         "div",
         { class: "row" },
         field(t("template"), template),
+        load,
         field(t("openFile"), open),
         field(t("attachFiles"), attach, state.files.size ? t("attached", { names: [...state.files.keys()].join(", ") }) : undefined),
       ),
@@ -387,11 +383,15 @@ function draw(tegas: Tegas): void {
     ),
   );
   check();
+  if (focus) ({ text: area, open, attach })[focus].focus();
 }
 
 frame("editor", (element) => {
   main = element;
-  void core().then(draw, (error) => main.replaceChildren(alertBox("bad", h("p", {}, why(error)))));
+  void core().then(
+    (tegas) => draw(tegas),
+    (error) => main.replaceChildren(alertBox("bad", h("p", {}, english(why(error))))),
+  );
 });
 
 window.addEventListener("beforeunload", (event) => {

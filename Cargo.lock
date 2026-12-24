@@ -3539,8 +3539,10 @@ dependencies = [
 name = "tegas-wasm"
 version = "0.1.0"
 dependencies = [
+ "ed25519-dalek",
  "js-sys",
  "lopdf",
+ "p256",
  "sha2",
  "tegas-core",
  "tegas-data",
