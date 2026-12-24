@@ -1,0 +1,50 @@
+---
+format: 1
+profile: record@1.0
+title: Office output check
+date: 2026-12-24
+owner: Example team
+status: accepted
+lang: en
+---
+
+## Context {#context}
+
+Plain, **strong**, *emphasis*, `code` and a [link](https://shop.example/a) to the [decision](#decision). A date [2026-12-31]{date}, a fee [IDR 1250000.50]{money} and a text with `_x0041_` in it.
+
+- First bullet
+- Second bullet
+
+  1. Nested one
+  2. Nested two
+
+1. Step one
+
+2. Step two
+
+   More about step two.
+
+![Two colours in squares](squares.png)
+
+```sh
+if true; then
+	echo "tab and spaces"
+
+fi
+```
+
+## Decision
+
+| Item {text} | Code {text}       | Qty {count} | Price {money} | Share {percent} | Weight {quantity} | Day {date} | At {time} | Done {bool} | Amount {money sum} |
+|-------------|-------------------|-------------|---------------|-----------------|-------------------|------------|-----------|-------------|--------------------|
+| =SUM(A1:A9) | 007               | 1           | IDR 1000000   | 2.5%            | 12.5 kg           | 2026-12-24 | 09:30     | true        | IDR 1000000        |
+| @cmd        | 12345678901234567 | 2           | USD 250.50    | 11%             | 3 pcs             | 1899-12-31 | 23:59:59  | false       | IDR 500000         |
+| [Subtotal]{subtotal} |          |             |               |                 |                   |            |           |             | IDR 1500000        |
+| Extra       | -5                | 3           | IDR 1         | 100%            | 1 m               | 1900-03-01 | 00:00     | true        | IDR 250000         |
+| [Total]{total} |                |             |               |                 |                   |            |           |             | IDR 1750000        |
+
+## Consequences
+
+| Item {text} | Qty {count} |
+|-------------|-------------|
+| a           | 1           |

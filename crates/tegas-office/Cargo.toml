@@ -7,4 +7,11 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-tegas-core = { path = "../tegas-core" }
+tegas-core = { workspace = true }
+tegas-theme = { path = "../tegas-theme" }
+miniz_oxide = "0.9"
+roxmltree = "0.21"
+sha2 = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

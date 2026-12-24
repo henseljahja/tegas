@@ -1,0 +1,106 @@
+//! Every sample document goes to Word and Excel and back.
+//!
+//! Set `TEGAS_OFFICE_OUT` to a directory to keep the files, for the checks
+//! with LibreOffice, python-docx and openpyxl in `tests/interop.sh`.
+
+use std::fs;
+use std::path::PathBuf;
+
+use tegas_office::*;
+
+fn samples() -> Vec<(String, Vec<u8>)> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance/samples");
+    let mut out: Vec<(String, Vec<u8>)> = fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "tegas"))
+        .map(|p| {
+            (
+                p.file_stem().unwrap().to_string_lossy().into_owned(),
+                fs::read(&p).unwrap(),
+            )
+        })
+        .collect();
+    out.sort();
+    out.push((
+        "office-features".into(),
+        include_bytes!("data/features.tegas").to_vec(),
+    ));
+    out
+}
+
+/// The attached files of a sample. Images get a real picture.
+fn files(source: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let document = tegas_core::parse(source).document.unwrap();
+    document
+        .referenced_files()
+        .into_iter()
+        .map(|path| (path, include_bytes!("data/picture.png").to_vec()))
+        .collect()
+}
+
+fn keep(name: &str, bytes: &[u8]) {
+    if let Ok(dir) = std::env::var("TEGAS_OFFICE_OUT") {
+        fs::write(PathBuf::from(dir).join(name), bytes).unwrap();
+    }
+}
+
+fn same(source: &[u8], import: &Import, name: &str) {
+    match &import.source {
+        EmbeddedSource::Match { source: found, .. } => assert_eq!(found, source, "{name}"),
+        other => panic!("{name}: {other:?}"),
+    }
+    assert!(import.needs_confirmation);
+}
+
+#[test]
+fn word_and_excel_round_trip() {
+    for (name, source) in samples() {
+        let files = files(&source);
+        let options = ExportOptions {
+            files: &files,
+            embed_source: true,
+            ..ExportOptions::default()
+        };
+        let word = export_docx(&source, &options).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(word, export_docx(&source, &options).unwrap());
+        keep(&format!("{name}.docx"), &word);
+        let import = import_docx(&word, &ImportOptions::default()).unwrap();
+        same(&source, &import, &name);
+        let draft = tegas_core::parse(import.tegas.as_bytes());
+        let syntax: Vec<_> = draft.diagnostics.iter().filter(|d| d.code < 1500).collect();
+        assert!(syntax.is_empty(), "{name}: {syntax:?}\n{}", import.tegas);
+        keep(&format!("{name}.docx.draft"), import.tegas.as_bytes());
+
+        match export_xlsx(&source, &options) {
+            Ok(excel) => {
+                keep(&format!("{name}.xlsx"), &excel);
+                let import = import_xlsx(&excel, &ImportOptions::default()).unwrap();
+                same(&source, &import, &name);
+                let draft = tegas_core::parse(import.tegas.as_bytes());
+                let syntax: Vec<_> = draft.diagnostics.iter().filter(|d| d.code < 1500).collect();
+                assert!(syntax.is_empty(), "{name}: {syntax:?}\n{}", import.tegas);
+                keep(&format!("{name}.xlsx.draft"), import.tegas.as_bytes());
+            }
+            Err(e) => assert!(e.message.contains("no table"), "{name}: {e}"),
+        }
+    }
+}
+
+#[test]
+fn source_is_not_embedded_unless_asked() {
+    let (_, source) = samples().pop().unwrap();
+    let files = files(&source);
+    let options = ExportOptions {
+        files: &files,
+        ..ExportOptions::default()
+    };
+    let word = export_docx(&source, &options).unwrap();
+    assert!(!zip::open(&word)
+        .unwrap()
+        .parts
+        .keys()
+        .any(|k| k.starts_with("customXml")));
+    let import = import_docx(&word, &ImportOptions::default()).unwrap();
+    assert_eq!(import.source, EmbeddedSource::None);
+}

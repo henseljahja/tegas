@@ -1,0 +1,703 @@
+//! Writing what was read as a draft in Tegas text.
+
+use std::collections::{BTreeMap, HashSet};
+use std::fmt::Write;
+
+use tegas_core::decimal::Decimal;
+use tegas_core::value::{self, TypeName};
+
+use crate::guess::{self, Guessed, APPLY};
+use crate::read_docx::{Block, Docx, Kind, Run};
+use crate::read_xlsx::{Cell, Sheet, Value, Xlsx};
+use crate::{EmbeddedSource, Guess, Import, ImportReport};
+
+#[derive(Default)]
+struct Draft {
+    body: String,
+    report: ImportReport,
+    files: Vec<(String, Vec<u8>)>,
+    level: usize,
+    tables: usize,
+}
+
+/// One line of text that the format can hold.
+fn clean(text: &str) -> String {
+    text.chars()
+        .filter_map(|c| match c {
+            '\t' | '\n' | '\r' | '\u{A0}' | '\u{2000}'..='\u{200A}' | '\u{202F}' => Some(' '),
+            c if value::is_forbidden(c) => None,
+            c => Some(c),
+        })
+        .collect()
+}
+
+/// Escapes for plain text. `fmt` removes those that are not needed.
+fn escape(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if "\\`*[]{}_<>&~!|#".contains(c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Stops the start of a line from being read as a list, rule or heading.
+fn line_start(text: String) -> String {
+    let digits = text.bytes().take_while(u8::is_ascii_digit).count();
+    if digits > 0 && text[digits..].starts_with(['.', ')']) {
+        format!("{}\\{}", &text[..digits], &text[digits..])
+    } else if text.starts_with(['-', '+', '=']) {
+        format!("\\{text}")
+    } else {
+        text
+    }
+}
+
+fn address(link: &str) -> bool {
+    ["https://", "http://", "mailto:"]
+        .iter()
+        .any(|p| link.len() > p.len() && link.starts_with(p))
+        && link
+            .chars()
+            .all(|c| c.is_ascii_graphic() && !"()<>[]{}\\\"|`".contains(c))
+}
+
+impl Draft {
+    fn drop_note(&mut self, what: impl Into<String>) {
+        let what = what.into();
+        if !self.report.dropped.contains(&what) {
+            self.report.dropped.push(what);
+        }
+    }
+
+    /// Runs as inline content of one line.
+    fn inline(&mut self, runs: &[Run], marks: bool) -> String {
+        let mut out = String::new();
+        for (i, run) in runs.iter().enumerate() {
+            let text = clean(&run.text);
+            if run.hidden {
+                self.drop_note("Hidden text was left out");
+                continue;
+            }
+            if run.struck {
+                self.drop_note("Struck-out text was kept without the line through it");
+            }
+            let core = text.trim();
+            if core.is_empty() {
+                out.push_str(&text);
+                continue;
+            }
+            let lead = &text[..text.len() - text.trim_start().len()];
+            let tail = &text[text.trim_end().len()..];
+            let mut inner = escape(core);
+            if run.code {
+                if core.contains('`') {
+                    self.drop_note("A code mark was left out");
+                } else {
+                    inner = format!("`{core}`");
+                }
+            }
+            if marks && (run.bold || run.italic) {
+                // A mark may not touch a letter or digit on the outside.
+                let before = runs[..i].iter().rev().flat_map(|r| r.text.chars().rev());
+                let after = runs[i + 1..].iter().flat_map(|r| r.text.chars());
+                let touches = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '*');
+                let left = lead.is_empty() && touches(before.clone().next());
+                let right = tail.is_empty() && touches(after.clone().next());
+                if left || right || out.ends_with('*') {
+                    self.drop_note("Bold or italic inside a word was left out");
+                } else {
+                    if run.italic {
+                        inner = format!("*{inner}*");
+                    }
+                    if run.bold {
+                        inner = format!("**{inner}**");
+                    }
+                }
+            }
+            if let Some(link) = &run.link {
+                if marks && address(link) {
+                    inner = format!("[{inner}]({link})");
+                } else {
+                    self.drop_note(format!("A link was left out: {link}"));
+                }
+            }
+            let _ = write!(out, "{lead}{inner}{tail}");
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    fn block(&mut self, text: &str) {
+        if !text.is_empty() {
+            self.body.push_str(text);
+            self.body.push_str("\n\n");
+        }
+    }
+
+    fn heading(&mut self, wanted: usize, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let level = wanted.clamp(2, 6).min(self.level.max(1) + 1);
+        if level != wanted {
+            self.drop_note("A heading level was changed to fit the format");
+        }
+        self.level = level;
+        self.block(&format!("{} {text}", "#".repeat(level)));
+    }
+
+    fn guess(&mut self, column: &str, ty: TypeName, confidence: u8, applied: bool, note: &str) {
+        self.report.guesses.push(Guess {
+            table: self.tables,
+            column: column.to_string(),
+            ty: ty.name(),
+            confidence,
+            applied,
+            note: note.to_string(),
+        });
+    }
+
+    /// A table from the header names and the shown text of each row.
+    /// `known` holds a type for columns whose cells carry it, and `marks` the
+    /// rows that are totals, with `true` for the last total.
+    fn table(
+        &mut self,
+        header: &[String],
+        rows: &[Vec<String>],
+        rich: &[Vec<String>],
+        known: &[Option<Guessed>],
+        marks: &BTreeMap<usize, (bool, Vec<usize>)>,
+        lang: Option<&str>,
+    ) {
+        let width = header.len();
+        let mut used = HashSet::new();
+        let mut names = Vec::new();
+        for (i, name) in header.iter().enumerate() {
+            let base = clean(name).split_whitespace().collect::<Vec<_>>().join(" ");
+            let base = if base.is_empty() {
+                format!("Column {}", i + 1)
+            } else {
+                base
+            };
+            let mut name = base.clone();
+            let mut n = 1;
+            // Names must differ also as keys.
+            while !used.insert(match tegas_core::key_of(&name) {
+                key if key.is_empty() => name.clone(),
+                key => key,
+            }) {
+                n += 1;
+                name = format!("{base} {n}");
+            }
+            if name != *header.get(i).map_or("", String::as_str) {
+                self.drop_note(format!("A column was renamed to `{name}`"));
+            }
+            names.push(name);
+        }
+        let mut columns = Vec::new();
+        for (i, name) in names.iter().enumerate() {
+            let cells: Vec<String> = rows
+                .iter()
+                .enumerate()
+                .map(|(r, row)| {
+                    let marker = marks.get(&r).is_some_and(|m| i == 0 || !m.1.contains(&i));
+                    if marker {
+                        String::new()
+                    } else {
+                        row.get(i).cloned().unwrap_or_default()
+                    }
+                })
+                .collect();
+            let found = match known.get(i).and_then(Option::as_ref) {
+                Some(k) => Some(Guessed {
+                    ty: k.ty,
+                    confidence: k.confidence,
+                    values: k
+                        .values
+                        .iter()
+                        .enumerate()
+                        .map(|(r, v)| {
+                            if cells.get(r).is_some_and(String::is_empty) {
+                                String::new()
+                            } else {
+                                v.clone()
+                            }
+                        })
+                        .collect(),
+                    note: k.note,
+                }),
+                None => guess::column(&cells, lang),
+            };
+            // A total row puts its marker in the first column.
+            let found = found.filter(|_| i != 0 || marks.is_empty());
+            let apply = found.as_ref().is_some_and(|f| f.confidence >= APPLY);
+            if let Some(f) = &found {
+                self.guess(name, f.ty, f.confidence, apply, f.note);
+            }
+            columns.push(found.filter(|_| apply));
+        }
+        let mut line = String::from("|");
+        for (i, name) in names.iter().enumerate() {
+            let spec = columns[i].as_ref().map_or(String::new(), |c| {
+                let sum = marks.values().any(|m| m.1.contains(&i)) && c.ty.can_sum();
+                let optional = c.values.iter().any(String::is_empty);
+                let mut spec = format!(" {{{}", c.ty.name());
+                if sum {
+                    spec.push_str(" sum");
+                }
+                if optional {
+                    spec.push_str(" optional");
+                }
+                spec + "}"
+            });
+            let _ = write!(line, " {}{spec} |", escape(name));
+        }
+        let mut out = format!("{line}\n|{}\n", "---|".repeat(width));
+        for (r, row) in rows.iter().enumerate() {
+            out.push('|');
+            for (i, column) in columns.iter().enumerate() {
+                let shown = row.get(i).map_or(String::new(), |s| {
+                    clean(s).split_whitespace().collect::<Vec<_>>().join(" ")
+                });
+                let cell = match (marks.get(&r), column) {
+                    (Some(mark), _) if i == 0 && !shown.is_empty() => {
+                        let kind = if mark.0 { "total" } else { "subtotal" };
+                        format!("[{}]{{{kind}}}", escape(&shown))
+                    }
+                    (_, Some(c)) => escape(c.values.get(r).map_or("", String::as_str)),
+                    _ => rich
+                        .get(r)
+                        .and_then(|row| row.get(i))
+                        .cloned()
+                        .unwrap_or_else(|| escape(&shown)),
+                };
+                let _ = write!(out, " {cell} |");
+            }
+            out.push('\n');
+        }
+        self.body.push_str(&out);
+        self.body.push('\n');
+    }
+
+    fn finish(mut self, title: &str, lang: Option<&str>, source: EmbeddedSource) -> Import {
+        let title = clean(title).trim().to_string();
+        let title = if title.is_empty() {
+            self.drop_note("There was no title. Write one");
+            "Imported document".to_string()
+        } else {
+            title
+        };
+        let lang = lang
+            .filter(|l| value::check(TypeName::Language, l, None).is_some())
+            .map_or(String::new(), |l| format!("lang: {l}\n"));
+        let mut tegas = format!(
+            "---\nformat: 1\nprofile: record@1.0\ntitle: {title}\n{lang}---\n\n{}",
+            self.body.trim_end()
+        );
+        tegas.truncate(tegas.trim_end().len());
+        tegas.push('\n');
+        match tegas_core::format(tegas.as_bytes()) {
+            Ok(formatted) => tegas = formatted,
+            Err(errors) => {
+                for e in errors.iter().take(20) {
+                    self.drop_note(format!(
+                        "The draft has an error on line {}: {}",
+                        e.pos.line, e.message
+                    ));
+                }
+            }
+        }
+        Import {
+            tegas,
+            files: self.files,
+            report: self.report,
+            source,
+            needs_confirmation: true,
+        }
+    }
+}
+
+fn plain(runs: &[Run]) -> String {
+    runs.iter()
+        .filter(|r| !r.hidden)
+        .map(|r| r.text.as_str())
+        .collect()
+}
+
+pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
+    let mut draft = Draft::default();
+    let lang = read.lang;
+    let mut title = String::new();
+    let mut code: Vec<String> = Vec::new();
+    // Open list markers: their width, for the indentation of what follows.
+    let mut list: Vec<usize> = Vec::new();
+    let mut in_list = false;
+    let flush = |draft: &mut Draft, code: &mut Vec<String>| {
+        if code.is_empty() {
+            return;
+        }
+        let longest = code
+            .iter()
+            .map(|l| l.trim_start().bytes().take_while(|&b| b == b'`').count())
+            .max()
+            .unwrap_or(0);
+        let fence = "`".repeat((longest + 1).max(3));
+        draft.block(&format!("{fence}\n{}\n{fence}", code.join("\n")));
+        code.clear();
+    };
+    for block in read.blocks {
+        if !matches!(&block, Block::Paragraph(Kind::Code, _)) {
+            flush(&mut draft, &mut code);
+        }
+        match block {
+            Block::Paragraph(Kind::Code, runs) => {
+                in_list = false;
+                code.push(
+                    plain(&runs)
+                        .chars()
+                        .filter(|&c| c == '\t' || !value::is_forbidden(c))
+                        .collect(),
+                );
+            }
+            Block::Paragraph(Kind::Title, runs) if title.is_empty() => title = plain(&runs),
+            Block::Paragraph(Kind::Title, runs) => {
+                in_list = false;
+                let text = draft.inline(&runs, false);
+                draft.heading(2, &text);
+            }
+            Block::Paragraph(Kind::Heading(n), runs) => {
+                in_list = false;
+                let text = draft.inline(&runs, false);
+                draft.heading(n + 1, &text);
+            }
+            Block::Paragraph(kind @ (Kind::Bullet(_) | Kind::Number(..)), runs) => {
+                let (level, number) = match kind {
+                    Kind::Number(l, n) => (l, Some(n)),
+                    Kind::Bullet(l) => (l, None),
+                    _ => (0, None),
+                };
+                let text = draft.inline(&runs, true);
+                if text.is_empty() {
+                    continue;
+                }
+                if !in_list {
+                    list.clear();
+                }
+                let level = level.min(list.len()).min(5);
+                list.truncate(level);
+                let indent: usize = list.iter().sum();
+                let marker = number.map_or("- ".to_string(), |n| format!("{n}. "));
+                list.push(marker.len());
+                in_list = true;
+                draft.block(&format!(
+                    "{}{marker}{}",
+                    " ".repeat(indent),
+                    line_start(text)
+                ));
+            }
+            Block::Paragraph(kind, runs) => {
+                let text = draft.inline(&runs, true);
+                match kind {
+                    Kind::Continue(level) if in_list && !text.is_empty() => {
+                        let indent: usize = list.iter().take(level).sum();
+                        draft.block(&format!("{}{}", " ".repeat(indent), line_start(text)));
+                    }
+                    _ => {
+                        in_list = false;
+                        draft.block(&line_start(text));
+                    }
+                }
+            }
+            Block::Image {
+                alt, kind, bytes, ..
+            } => {
+                in_list = false;
+                let path = format!("image-{}.{kind}", draft.files.len() + 1);
+                let alt = clean(&alt).trim().to_string();
+                let alt = if alt.is_empty() {
+                    draft.drop_note("A picture has no description. Write one");
+                    "Picture".to_string()
+                } else {
+                    alt
+                };
+                draft.block(&format!("![{}]({path})", escape(&alt)));
+                draft.files.push((path, bytes));
+            }
+            Block::Table {
+                rows,
+                header,
+                fields,
+            } => {
+                in_list = false;
+                if rows.is_empty() || rows[0].is_empty() {
+                    continue;
+                }
+                draft.tables += 1;
+                if rows.iter().flatten().any(|c| c.merged) {
+                    draft.drop_note("Merged cells were split");
+                }
+                let width = rows.iter().map(Vec::len).max().unwrap_or(0).min(200);
+                if !header && !fields {
+                    draft.drop_note(
+                        "A table has no marked header row. Its first row was used as the header",
+                    );
+                }
+                let (mut names, body): (Vec<String>, _) = if fields {
+                    draft.drop_note(
+                        "The fields under the title became a table. Move them to the front matter",
+                    );
+                    (vec!["Field".into(), "Value".into()], &rows[..])
+                } else {
+                    (rows[0].iter().map(|c| plain(&c.runs)).collect(), &rows[1..])
+                };
+                names.resize(width, String::new());
+                let mut shown = Vec::new();
+                let mut rich = Vec::new();
+                for row in body {
+                    shown.push(row.iter().map(|c| plain(&c.runs)).collect::<Vec<_>>());
+                    rich.push(
+                        row.iter()
+                            .map(|c| draft.inline(&c.runs, true))
+                            .collect::<Vec<_>>(),
+                    );
+                }
+                draft.table(
+                    &names,
+                    &shown,
+                    &rich,
+                    &[],
+                    &BTreeMap::new(),
+                    lang.as_deref(),
+                );
+            }
+        }
+    }
+    flush(&mut draft, &mut code);
+    for (what, text) in &read.around {
+        draft.drop_note(format!("Text of a {what} was left out: {text}"));
+    }
+    for odd in &read.odd {
+        draft.drop_note(format!("Left out: {odd}"));
+    }
+    draft.finish(&title, lang.as_deref(), source)
+}
+
+/// The text of a date for the number Excel keeps.
+fn date_of(serial: i64) -> Option<String> {
+    if !(61..=2_958_465).contains(&serial) {
+        return None;
+    }
+    // Days from 1970-01-01, then the civil calendar.
+    let z = serial - 25_569 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    Some(format!("{y:04}-{m:02}-{d:02}"))
+}
+
+/// The type a number cell carries, and its spelling in the format.
+fn typed(cell: &Cell) -> Option<(TypeName, String)> {
+    let number = match &cell.value {
+        Value::Bool(b) => return Some((TypeName::Bool, b.to_string())),
+        Value::Number(n) => n,
+        _ => return None,
+    };
+    let decimal = Decimal::parse(number)?;
+    let format = cell.format.split(';').next().unwrap_or("");
+    // The quoted words of the format, and what is left of it.
+    let mut words = Vec::new();
+    let mut code = String::new();
+    for (i, part) in format.split('"').enumerate() {
+        if i % 2 == 1 {
+            words.push(part.trim().to_string());
+        } else {
+            code.push_str(&part.to_lowercase());
+        }
+    }
+    let currency = words.iter().find_map(|w| match w.as_str() {
+        "Rp" => Some("IDR"),
+        "$" | "US$" => Some("USD"),
+        "€" => Some("EUR"),
+        w => value::currency_digits(w).map(|_| w),
+    });
+    if let Some(currency) = currency {
+        let text = value::spell(TypeName::Money, currency, &decimal);
+        return value::check(TypeName::Money, &text, None).map(|_| (TypeName::Money, text));
+    }
+    if code.contains('%') {
+        let percent = decimal.mul(&Decimal::parse("100")?);
+        return Some((TypeName::Percent, format!("{percent}%")));
+    }
+    if code.contains('y') || code.contains('d') {
+        let text = date_of(number.parse().ok()?)?;
+        return Some((TypeName::Date, text));
+    }
+    if code.contains('h') {
+        let fraction = number.strip_prefix("0.")?;
+        let digits: u128 = fraction.get(..fraction.len().min(15))?.parse().ok()?;
+        let scale = 10u128.pow(fraction.len().min(15) as u32);
+        let s = (digits * 86_400 + scale / 2) / scale;
+        let mut text = format!("{:02}:{:02}", s / 3600, s / 60 % 60);
+        if !s.is_multiple_of(60) {
+            let _ = write!(text, ":{:02}", s % 60);
+        }
+        return value::check(TypeName::Time, &text, None).map(|_| (TypeName::Time, text));
+    }
+    if let Some(unit) = words.first() {
+        let text = format!("{number} {unit}");
+        if value::check(TypeName::Quantity, &text, None).is_some() {
+            return Some((TypeName::Quantity, text));
+        }
+    }
+    let ty = if number.contains('.') {
+        TypeName::Number
+    } else {
+        TypeName::Count
+    };
+    Some((ty, number.clone()))
+}
+
+fn sheet_table(draft: &mut Draft, sheet: &Sheet) {
+    let Some(&(top, _)) = sheet.cells.keys().next() else {
+        return;
+    };
+    let left = sheet.cells.keys().map(|k| k.1).min().unwrap_or(0);
+    let right = sheet.cells.keys().map(|k| k.1).max().unwrap_or(0);
+    let width = (right - left + 1).min(200);
+    if right - left >= 200 {
+        draft.drop_note(format!(
+            "Columns after the first 200 of `{}` were left out",
+            sheet.name
+        ));
+    }
+    let lines: std::collections::BTreeSet<u32> = sheet.cells.keys().map(|k| k.0).collect();
+    let get = |r: u32, c: u32| sheet.cells.get(&(r, left + c));
+    let text = |cell: Option<&Cell>| match cell {
+        None => String::new(),
+        Some(cell) => match (&cell.value, typed(cell)) {
+            (Value::Text(t), _) => t.clone(),
+            (_, Some((_, t))) => t,
+            (Value::Number(n), None) => n.clone(),
+            (Value::Error(e), None) => e.clone(),
+            _ => String::new(),
+        },
+    };
+    let body: Vec<u32> = lines.iter().copied().filter(|&r| r != top).collect();
+    let header: Vec<String> = (0..width).map(|c| text(get(top, c))).collect();
+    let rows: Vec<Vec<String>> = body
+        .iter()
+        .map(|&r| (0..width).map(|c| text(get(r, c))).collect())
+        .collect();
+    let mut marks = BTreeMap::new();
+    for (i, &r) in body.iter().enumerate() {
+        let sums: Vec<usize> = (0..width)
+            .filter(|&c| {
+                get(r, c)
+                    .and_then(|cell| cell.formula.as_deref())
+                    .is_some_and(|f| f.starts_with("SUBTOTAL(9,") || f.starts_with("SUM("))
+            })
+            .map(|c| c as usize)
+            .collect();
+        if !sums.is_empty() {
+            marks.insert(i, (i + 1 == body.len(), sums));
+        }
+    }
+    let formulas = sheet.cells.values().any(|c| c.formula.is_some());
+    if formulas {
+        draft.drop_note("Formulas were not kept. Their stored results were used");
+    }
+    if sheet.cells.values().any(|c| c.hidden) {
+        draft.drop_note("Hidden rows or columns were imported too");
+    }
+    let known: Vec<Option<Guessed>> = (0..width)
+        .map(|c| {
+            let mut ty = None;
+            let mut values = Vec::new();
+            for (i, &r) in body.iter().enumerate() {
+                let cell = get(r, c);
+                let skip = marks
+                    .get(&i)
+                    .is_some_and(|m: &(bool, Vec<usize>)| !m.1.contains(&(c as usize)));
+                match cell {
+                    None => values.push(String::new()),
+                    Some(_) if skip => values.push(String::new()),
+                    Some(cell) => {
+                        let (found, value) = typed(cell)?;
+                        // Whole and decimal numbers make one column.
+                        ty = match (ty, found) {
+                            (None, f) => Some(f),
+                            (Some(a), b) if a == b => Some(a),
+                            (Some(TypeName::Count), TypeName::Number)
+                            | (Some(TypeName::Number), TypeName::Count) => Some(TypeName::Number),
+                            _ => return None,
+                        };
+                        values.push(value);
+                    }
+                }
+            }
+            Some(Guessed {
+                ty: ty?,
+                confidence: 95,
+                values,
+                note: "From the cell type and number format",
+            })
+        })
+        .collect();
+    // A column with a text cell stays text: guessing would lose zeros.
+    let known: Vec<Option<Guessed>> = known
+        .into_iter()
+        .enumerate()
+        .map(|(c, k)| {
+            k.or_else(|| {
+                Some(Guessed {
+                    ty: TypeName::Text,
+                    confidence: 90,
+                    values: rows.iter().map(|r| r[c].clone()).collect(),
+                    note: "Excel holds text here",
+                })
+                .filter(|g| g.values.iter().any(|v| !v.is_empty()))
+                .map(|mut g| {
+                    g.values = g
+                        .values
+                        .iter()
+                        .map(|v| clean(v).split_whitespace().collect::<Vec<_>>().join(" "))
+                        .collect();
+                    g
+                })
+            })
+        })
+        .collect();
+    draft.tables += 1;
+    draft.table(&header, &rows, &[], &known, &marks, None);
+}
+
+pub(crate) fn from_xlsx(read: Xlsx, source: EmbeddedSource) -> Import {
+    let mut draft = Draft::default();
+    let title = read
+        .sheets
+        .first()
+        .map_or("", |s| s.name.as_str())
+        .to_string();
+    for sheet in &read.sheets {
+        let name = escape(clean(&sheet.name).trim());
+        draft.heading(2, &name);
+        sheet_table(&mut draft, sheet);
+        for odd in &sheet.odd {
+            draft.drop_note(format!("Left out of `{}`: {odd}", sheet.name));
+        }
+        for text in &sheet.around {
+            draft.drop_note(format!("A header or footer was left out: {text}"));
+        }
+    }
+    for odd in &read.odd {
+        draft.drop_note(format!("Left out: {odd}"));
+    }
+    draft.finish(&title, None, source)
+}
