@@ -1,4 +1,5 @@
-//! HTTPS. Only `sign`, `reject`, `seal`, `trust` and `keys` use it. No redirect
+//! The network. Only `sign`, `reject`, `seal`, `trust` and `keys` use it, with
+//! HTTPS, except that a time stamp authority may use HTTP. No redirect
 //! is followed, and no message holds a query or a body, which may hold tokens.
 
 use std::net::SocketAddr;
@@ -127,6 +128,24 @@ impl Net {
     /// A form post. The answer may be an error, with a body that says why.
     pub fn post(&self, url: &str, form: &[(&str, &str)]) -> Result<(u16, Vec<u8>), String> {
         Net::read(url, self.0.post(url).send_form(form.iter().copied()))
+    }
+
+    /// Asks a time stamp authority (RFC 3161 section 3.4). Plain HTTP is
+    /// allowed here: only a hash is sent, and the answer is signed.
+    pub fn timestamp(&self, url: &str, request: &[u8]) -> Result<Vec<u8>, String> {
+        let answer = self
+            .0
+            .post(url)
+            .config()
+            .https_only(false)
+            .build()
+            .header("Content-Type", "application/timestamp-query")
+            .send(request);
+        let (status, body) = Net::read(url, answer)?;
+        if status != 200 {
+            return Err(format!("{} answered with status {status}", shown(url)));
+        }
+        Ok(body)
     }
 
     pub fn discovery(&self, issuer: &str) -> Result<Discovery, String> {

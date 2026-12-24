@@ -17,6 +17,7 @@ tegas-render = { path = "../tegas-render" }
 tegas-data = { path = "../tegas-data" }
 tegas-office = { path = "../tegas-office" }
 tegas-seal = { path = "../tegas-seal" }
+tegas-stamp = { path = "../tegas-stamp" }
 clap = { workspace = true, features = ["env"] }
 sha2.workspace = true
 # The same version as the render crate, to attach the sealed file to a final PDF.

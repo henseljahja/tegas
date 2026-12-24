@@ -4,8 +4,9 @@
 //! `run` function. A new command adds one module and one line here.
 //!
 //! Exit codes: 0 all is right, 1 a document has errors (or `fmt --check` found
-//! a file to format), 2 the command could not run, 3 `verify` found no failure
-//! but could not check something.
+//! a file to format), 2 the command could not run, 3 `verify` or `stamp` found no
+//! failure but could not check something, or a signature was written without
+//! the time stamp that was asked for.
 
 #![forbid(unsafe_code)]
 
@@ -59,6 +60,9 @@ enum Command {
     Finalize(commands::seal::FinalizeArgs),
     /// Check a sealed file, and its final PDF
     Verify(commands::verify::Args),
+    /// Put an e-Meterai on a final PDF with your own provider account (not
+    /// tested with a real provider)
+    Stamp(commands::stamp::Args),
     /// Which logins you accept
     #[command(subcommand)]
     Trust(commands::trust::Command),
@@ -87,6 +91,7 @@ fn main() -> ExitCode {
         Command::Status(args) => commands::seal::status(args, global),
         Command::Finalize(args) => commands::seal::finalize(args, global),
         Command::Verify(args) => commands::verify::run(args, global),
+        Command::Stamp(args) => commands::stamp::run(args, global),
         Command::Trust(command) => commands::trust::run(command, global),
         Command::Keys(command) => commands::keys::run(command, global),
         Command::Rules => commands::rules::run(global),

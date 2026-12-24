@@ -20,9 +20,11 @@ A wrong total is an error, not a surprise after signing.
 cargo install --path crates/tegas-cli
 ```
 
-`tegas help COMMAND` lists every option.
+`tegas help COMMAND` lists every option. The [quickstart](docs/quickstart.md) walks through the first commands with example files.
 
 ## Check and export
+
+The file names stand for your own documents. `conformance/samples` has examples.
 
 ```sh
 tegas check report.tegas
@@ -35,9 +37,11 @@ tegas export json config.tegas          # also yaml, toml, env, properties, comp
 tegas export k8s config.tegas
 tegas export openapi api.tegas          # also openapi-yaml
 tegas export json-schema api.tegas --record Order
-tegas export proto api.tegas
+tegas export proto api.tegas            # needs `package` in the {api} section
 tegas check response.json --against Order --schema api.tegas
 ```
+
+If a document has several data sections, name one for `json`, `yaml` and the like: `--section KEY`. `response.json` is your own file.
 
 A target that cannot say something in your document stops with an error. `--allow NAME` accepts a loss by its name. No file is replaced without `--force`.
 
@@ -66,7 +70,7 @@ For a provider other than Google, register a public client (code flow with PKCE,
 
 ```sh
 tegas seal report.tegas --author 'Hana <hana@vendor.example>' \
-  --signer 'Budi <budi@client.example>' -o report.tegasx
+  --signer 'Budi <budi@client.example>' --signer 'Rina <rina@client.example>' -o report.tegasx
 tegas sign report.tegasx --as budi@client.example -o budi.tegasx
 tegas reject report.tegasx --as budi@client.example --reason 'Total is wrong' -o no.tegasx
 tegas status budi.tegasx
@@ -78,9 +82,20 @@ tegas verify final.pdf signed.tegasx
 
 `seal`, `sign` and `reject` open a browser and wait for the login on this computer (`--no-browser` only prints the address). Read `document.pdf` inside the sealed file first; the file is a zip.
 
+`seal`, `sign` and `reject` also take `--timestamp-url URL` for an optional [time stamp](docs/timestamps.md).
+
 `status`, and `merge` without `--check-logins`, show claims only. `verify` is what counts.
 
 The exit code of `verify` is 0 if everything passed, 1 if something failed, 2 if it could not run, and 3 if something could not be checked.
+
+## e-Meterai
+
+```sh
+tegas stamp final.pdf signed.tegasx -o stamped.pdf \
+  --program ./my-stamp --provider-name 'Your Provider (provider.example)' --yes
+```
+
+`my-stamp` is a program that you write for your own provider account. The provider sees the content of the PDF, and stamping costs money. **Not tested with a real provider.** Read [e-Meterai](docs/e-meterai.md) first.
 
 ## Keys and settings
 
@@ -88,7 +103,7 @@ To check a login you need the key of the provider from the time of signing. `sig
 
 ```sh
 tegas keys fetch                          # providers in your trusted list
-tegas keys import keys.json --from company:client.example   # or own, published
+tegas keys import keys.json --from company:client.example   # keys that client.example publishes
 tegas keys list
 ```
 
@@ -98,7 +113,7 @@ Your lists are `trusted.json` and `keys.json` in `~/.config/tegas`, or in `--hom
 {"client-ids": {"https://login.vendor.example": "ID"}, "redirect-host": "127.0.0.1", "redirect-port": 8400, "browser": "firefox"}
 ```
 
-The network is used only by `seal`, `sign`, `reject`, `trust add` and `keys fetch`.
+Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and `keys fetch`. `stamp` runs your program, which does.
 
 ## Not proven yet
 
@@ -109,7 +124,8 @@ The network is used only by `seal`, `sign`, `reject`, `trust add` and `keys fetc
 - Nobody outside the project has tested signing on a phone.
 - Login has been tested only against a fake provider on one macOS computer. No real Google, Microsoft or other registration has been tried.
 - The final PDF, with or without the attached file, has not been checked with a PDF/A validator.
-- The command cannot ask for a time stamp yet, and cannot put an e-Meterai stamp on a PDF.
+- Time stamps have been tested only with a fake authority. No real one has been tried.
+- e-Meterai stamping is not tested with a real provider, and Tegas has no adapter for one.
 
 ## Read more
 

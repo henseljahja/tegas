@@ -3397,6 +3397,7 @@ dependencies = [
  "tegas-office",
  "tegas-render",
  "tegas-seal",
+ "tegas-stamp",
  "tegas-theme",
  "ureq",
 ]
@@ -3463,6 +3464,10 @@ dependencies = [
  "unicode-normalization",
  "zeroize",
 ]
+
+[[package]]
+name = "tegas-stamp"
+version = "0.1.0"
 
 [[package]]
 name = "tegas-theme"

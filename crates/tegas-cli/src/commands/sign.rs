@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use tegas_seal::{
-    complete_signature, prepare_signature, Code, Decision, Person, Randomness, Role, SealInput,
-    SignRequest, Status, TrustedList, VerifyOptions, GOOGLE, MAX_SEALED,
+    add_timestamp, complete_signature, prepare_signature, Code, Decision, Person, Randomness, Role,
+    SealInput, SignRequest, Status, TrustedList, VerifyOptions, GOOGLE, MAX_SEALED,
 };
 
 use crate::context::{self, safe, Global, Outcome};
@@ -21,6 +21,24 @@ pub struct Output {
     /// Replace the output file if it is there
     #[arg(long)]
     force: bool,
+}
+
+#[derive(clap::Args)]
+pub struct TimestampArgs {
+    /// Ask this time stamp authority (RFC 3161, http or https) to stamp the
+    /// signature
+    #[arg(long, value_name = "URL", value_parser = web_address)]
+    timestamp_url: Option<String>,
+}
+
+/// Checked before the login, so that no login is wasted on a wrong address.
+fn web_address(text: &str) -> Result<String, String> {
+    match text.parse::<ureq::http::Uri>() {
+        Ok(uri) if matches!(uri.scheme_str(), Some("http" | "https")) && uri.host().is_some() => {
+            Ok(text.to_string())
+        }
+        _ => Err("it must be an http:// or https:// address".into()),
+    }
 }
 
 #[derive(clap::Args)]
@@ -45,6 +63,8 @@ pub struct SealArgs {
     login: LoginArgs,
     #[command(flatten)]
     net: NetArgs,
+    #[command(flatten)]
+    time: TimestampArgs,
 }
 
 #[derive(clap::Args)]
@@ -63,6 +83,8 @@ pub struct SignArgs {
     login: LoginArgs,
     #[command(flatten)]
     net: NetArgs,
+    #[command(flatten)]
+    time: TimestampArgs,
 }
 
 #[derive(clap::Args)]
@@ -81,6 +103,8 @@ pub struct RejectArgs {
     login: LoginArgs,
     #[command(flatten)]
     net: NetArgs,
+    #[command(flatten)]
+    time: TimestampArgs,
 }
 
 /// `Name <email>[,provider=ADDRESS][,user-id=ID]`.
@@ -154,7 +178,8 @@ fn sign_bytes(
     role: Role,
     email: &str,
     decision: Decision,
-) -> Result<Vec<u8>, String> {
+    time: &TimestampArgs,
+) -> Result<Signed, String> {
     let trusted = global.trusted_list()?;
     let mut keys = global.key_list()?;
     let config = global.config()?;
@@ -262,10 +287,50 @@ fn sign_bytes(
     let done = complete_signature(sealed, prepared.pending, &token, &options)
         .map_err(|p| p.to_string())?;
     global.save_keys(&keys)?;
-    Ok(done.sealed)
+    let Some(url) = &time.timestamp_url else {
+        return Ok(Signed {
+            sealed: done.sealed,
+            stamp_missing: false,
+        });
+    };
+    let stamped = net
+        .timestamp(url, &done.timestamp_request)
+        .and_then(|answer| {
+            add_timestamp(&done.sealed, &done.signature, &answer).map_err(|p| p.to_string())
+        });
+    Ok(match stamped {
+        Ok((sealed, _)) => {
+            eprintln!(
+                "A time stamp was added. Its root certificate is not checked here: give it to `tegas verify --root-timestamp`."
+            );
+            Signed {
+                sealed,
+                stamp_missing: false,
+            }
+        }
+        // The login is done, so the signature is kept.
+        Err(why) => {
+            eprintln!(
+                "warning: NO TIME STAMP was added: {}. The signature is written without one.",
+                safe(&why)
+            );
+            Signed {
+                sealed: done.sealed,
+                stamp_missing: true,
+            }
+        }
+    })
 }
 
-fn finished(out: &Output, sealed: &[u8]) -> Result<Outcome, String> {
+/// A sealed file with a new signature.
+struct Signed {
+    sealed: Vec<u8>,
+    /// A time stamp was asked for and could not be added.
+    stamp_missing: bool,
+}
+
+fn finished(out: &Output, signed: &Signed) -> Result<Outcome, String> {
+    let sealed = &signed.sealed;
     state::write(&out.output, sealed, out.force)?;
     let status = tegas_seal::status(sealed).map_err(|p| p.to_string())?;
     context::print(&format!(
@@ -275,7 +340,11 @@ fn finished(out: &Output, sealed: &[u8]) -> Result<Outcome, String> {
         status.signers.len(),
         status.note()
     ))?;
-    Ok(Outcome::Right)
+    Ok(if signed.stamp_missing {
+        Outcome::NotChecked
+    } else {
+        Outcome::Right
+    })
 }
 
 pub fn read_sealed(path: &std::path::Path) -> Result<Vec<u8>, String> {
@@ -315,7 +384,7 @@ pub fn seal(args: &SealArgs, global: &Global) -> Result<Outcome, String> {
     )
     .map_err(|p| p.to_string())?;
     let net = Net::new(&args.net)?;
-    let sealed = sign_bytes(
+    let signed = sign_bytes(
         global,
         &net,
         &args.login,
@@ -323,8 +392,9 @@ pub fn seal(args: &SealArgs, global: &Global) -> Result<Outcome, String> {
         Role::Author,
         &email,
         Decision::Sign,
+        &args.time,
     )?;
-    finished(&args.out, &sealed)
+    finished(&args.out, &signed)
 }
 
 pub fn sign(args: &SignArgs, global: &Global) -> Result<Outcome, String> {
@@ -341,7 +411,7 @@ pub fn sign(args: &SignArgs, global: &Global) -> Result<Outcome, String> {
         Role::Signer
     };
     let net = Net::new(&args.net)?;
-    let sealed = sign_bytes(
+    let signed = sign_bytes(
         global,
         &net,
         &args.login,
@@ -349,15 +419,16 @@ pub fn sign(args: &SignArgs, global: &Global) -> Result<Outcome, String> {
         role,
         &args.email,
         Decision::Sign,
+        &args.time,
     )?;
-    finished(&args.out, &sealed)
+    finished(&args.out, &signed)
 }
 
 pub fn reject(args: &RejectArgs, global: &Global) -> Result<Outcome, String> {
     state::may_write(&args.out.output, args.out.force)?;
     let sealed = read_sealed(&args.file)?;
     let net = Net::new(&args.net)?;
-    let sealed = sign_bytes(
+    let signed = sign_bytes(
         global,
         &net,
         &args.login,
@@ -365,6 +436,7 @@ pub fn reject(args: &RejectArgs, global: &Global) -> Result<Outcome, String> {
         Role::Signer,
         &args.email,
         Decision::Reject(args.reason.clone()),
+        &args.time,
     )?;
-    finished(&args.out, &sealed)
+    finished(&args.out, &signed)
 }

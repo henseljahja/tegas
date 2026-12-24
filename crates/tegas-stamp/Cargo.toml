@@ -1,0 +1,9 @@
+[package]
+name = "tegas-stamp"
+description = "One interface for e-Meterai stamping through the user's own provider"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
