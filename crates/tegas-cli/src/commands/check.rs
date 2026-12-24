@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use tegas_core::diag::{self, Severity};
@@ -28,12 +29,20 @@ pub struct Args {
     schema: Option<PathBuf>,
 }
 
-/// Whether a file is there under exactly this name, case included.
+/// Whether `part` is the only one of the names that equals it without regard to
+/// case, and equals it exactly. Two such names count as missing (SPEC 9).
+fn only_one<T: AsRef<OsStr>>(names: impl Iterator<Item = T>, part: &str) -> bool {
+    let mut alike = names.filter(|n| n.as_ref().eq_ignore_ascii_case(part));
+    alike.next().is_some_and(|n| n.as_ref() == part) && alike.next().is_none()
+}
+
+/// Whether a file is there under exactly this name, case included, and under no
+/// other case of it.
 pub fn exists(base: &Path, name: &str) -> bool {
     let mut at = base.to_path_buf();
     for part in name.split('/') {
         let found = std::fs::read_dir(&at)
-            .is_ok_and(|entries| entries.flatten().any(|e| e.file_name() == part));
+            .is_ok_and(|entries| only_one(entries.flatten().map(|e| e.file_name()), part));
         if !found {
             return false;
         }
@@ -186,4 +195,19 @@ pub fn run(args: &Args, global: &Global) -> Result<Outcome, String> {
     } else {
         Outcome::Right
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::only_one;
+
+    #[test]
+    fn a_second_case_of_a_name_makes_it_missing() {
+        let found = |names: &[&str]| only_one(names.iter(), "a.png");
+        assert!(found(&["a.png", "b.png"]));
+        assert!(!found(&["A.png"]));
+        assert!(!found(&["a.png", "A.png"]));
+        assert!(!found(&["A.png", "a.png"]));
+        assert!(!found(&[]));
+    }
 }

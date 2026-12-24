@@ -78,7 +78,13 @@ title: "Test": {it}
 
 ## App {data}
 
-### odd {json}
+### services.web {map}
+
+| Key   | Type | Value |
+|-------|------|-------|
+| image | text | a\$b  |
+
+### x-odd {json}
 
 ```json
 {

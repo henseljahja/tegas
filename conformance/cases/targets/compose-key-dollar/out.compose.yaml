@@ -1,1 +1,4 @@
-"a$b": "c$$d"
+services:
+  web:
+    labels:
+      "a$b": "c$$d"

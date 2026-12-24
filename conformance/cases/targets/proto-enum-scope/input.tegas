@@ -1,0 +1,24 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value |
+|---------|-------|
+| version | 1.0   |
+| package | a.v1  |
+
+## Order {enum}
+
+| Value       | Number |
+|-------------|--------|
+| status_open | 0      |
+
+## OrderStatus {enum}
+
+| Value | Number |
+|-------|--------|
+| open  | 0      |

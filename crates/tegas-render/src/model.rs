@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use tegas_core::ast::{
     Block as Source, BlockKind, Cell, CellContent, Column, Inline, InlineKind, RowKind, Table,
 };
-use tegas_core::profile::Profile;
+use tegas_core::profile::{field_label, Profile};
 use tegas_core::value::TypeName;
 use tegas_core::Report;
 use tegas_theme::{Locale, Theme, DEFAULT_THEME};
@@ -71,7 +71,7 @@ pub(crate) struct Model {
     pub title: String,
     /// The `lang` of the document, else the tag of the theme's default locale.
     pub lang: String,
-    /// The other front matter fields: key and printed value.
+    /// The other front matter fields: label and printed value.
     pub meta: Vec<(String, String)>,
     pub blocks: Vec<Block>,
 }
@@ -416,11 +416,15 @@ pub(crate) fn build(report: &Report, theme: &Theme) -> Result<Model, RenderError
     let lang = document.front_value("lang").map(String::from);
     let locale = theme.locale(lang.as_deref());
 
+    let shown_lang = lang
+        .clone()
+        .unwrap_or_else(|| theme.default_locale().to_string());
     let mut meta = Vec::new();
     for field in &document.front {
         if !matches!(field.key.as_str(), "format" | "title" | "lang" | "theme") {
             let shown = front_value(&field.key, &field.raw, report.profile.as_ref(), locale)?;
-            meta.push((field.key.clone(), shown));
+            let label = field_label(report.profile.as_ref(), &field.key, &shown_lang);
+            meta.push((label, shown));
         }
     }
 
@@ -444,7 +448,7 @@ pub(crate) fn build(report: &Report, theme: &Theme) -> Result<Model, RenderError
             .front_value("title")
             .unwrap_or_default()
             .to_string(),
-        lang: lang.unwrap_or_else(|| theme.default_locale().to_string()),
+        lang: shown_lang,
         meta,
         blocks,
     })

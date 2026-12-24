@@ -18,6 +18,26 @@
     "payment": {"amount": "money", "share": "percent"},
     "signers": {"name": "text", "organisation": "text", "email": "email"}
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "number": "Number",
+      "date": "Date",
+      "effective-date": "Effective date",
+      "end-date": "End date",
+      "value": "Value",
+      "governing-law": "Governing law"
+    },
+    "id": {
+      "profile": "Profil",
+      "number": "Nomor",
+      "date": "Tanggal",
+      "effective-date": "Tanggal berlaku",
+      "end-date": "Tanggal berakhir",
+      "value": "Nilai",
+      "governing-law": "Hukum yang berlaku"
+    }
+  },
   "rules": [
     {"kind": "required", "field": "number"},
     {"kind": "required", "field": "date"},

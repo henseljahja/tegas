@@ -23,11 +23,11 @@ PLAIN = (
     "| Key | Type | Value |\n|---|---|---|\n| on | text | no |\n"
 )
 
-# This case hands the checker a list with a file that the document does not
-# name, `A.png` beside `a.png`. Neither the command nor this library passes such a
-# file on, so here it is compared with the command alone. The tests of
-# tegas-core hold the checker to its expected result.
-CHECKER_LIST = "T1704-bad-case"
+# Compose needs `services` at the root, and env takes no maps, so it has its own.
+COMPOSED = (
+    "---\nformat: 1\nprofile: config@1.0\ntitle: A\n---\n\n## App {data}\n\n"
+    "| Key | Type | Value |\n|---|---|---|\n| services.web.image | text | web:1 |\n"
+)
 
 
 def command(*args, stdin=None):
@@ -51,6 +51,9 @@ class Conformance(unittest.TestCase):
                     path = Path(folder, name)
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(b"")
+                # A file system that ignores case cannot hold `a.png` and `A.png`,
+                # so the command cannot be compared there.
+                held = len(list(Path(folder).rglob("*.*"))) == len(names)
                 args = ["check", "--format", "json", "--attachments", folder]
                 args += ["--profile-dir", str(CONFORMANCE / "profiles")]
                 baseline = None
@@ -65,14 +68,14 @@ class Conformance(unittest.TestCase):
                     baseline=baseline,
                     profiles=PROFILES,
                 )
-                self.assertEqual(ours["exit-code"], code)
-                file = theirs["files"][0]
-                del file["file"]
-                self.assertEqual({k: ours[k] for k in file}, file)
-                self.assertEqual(ours["note"], theirs.get("note"))
-                if case.name != CHECKER_LIST:
-                    expected = json.loads((case / "diagnostics.json").read_text("utf-8"))
-                    self.assertEqual(plain(ours["diagnostics"]), plain(expected))
+                if held:
+                    self.assertEqual(ours["exit-code"], code)
+                    file = theirs["files"][0]
+                    del file["file"]
+                    self.assertEqual({k: ours[k] for k in file}, file)
+                    self.assertEqual(ours["note"], theirs.get("note"))
+                expected = json.loads((case / "diagnostics.json").read_text("utf-8"))
+                self.assertEqual(plain(ours["diagnostics"]), plain(expected))
 
     def test_fmt(self):
         for case in CASES:
@@ -119,7 +122,9 @@ class Other(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         plain_file = Path(scratch.name, "plain.tegas")
         plain_file.write_text(PLAIN, "utf-8")
-        for sample in [*samples, plain_file]:
+        composed_file = Path(scratch.name, "composed.tegas")
+        composed_file.write_text(COMPOSED, "utf-8")
+        for sample in [*samples, plain_file, composed_file]:
             for to in targets.split():
                 with self.subTest(sample=sample.name, to=to), tempfile.TemporaryDirectory() as folder:
                     out = Path(folder, "out")

@@ -1,0 +1,5 @@
+name: "shop"
+services:
+  web:
+    image: "registry.example/web:1"
+x-owner: "web"

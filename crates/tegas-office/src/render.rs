@@ -1,7 +1,7 @@
 //! A checked document with its theme, and the text that both targets show.
 
 use tegas_core::ast::{self, Block, BlockKind, Cell, CellContent, Column, Document};
-use tegas_core::profile::Profile;
+use tegas_core::profile::{field_label, Profile};
 use tegas_core::value::TypeName;
 use tegas_theme::Theme;
 
@@ -113,7 +113,9 @@ impl Loaded<'_> {
                     .unwrap_or_else(|_| field.raw.clone()),
                 None => field.raw.clone(),
             };
-            out.push((field.key.clone(), text));
+            let lang = self.lang().unwrap_or_else(|| self.theme.default_locale());
+            let label = field_label(self.profile.as_ref(), &field.key, lang);
+            out.push((label, text));
         }
         Ok(out)
     }

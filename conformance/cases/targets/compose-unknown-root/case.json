@@ -1,0 +1,8 @@
+{
+  "about": "A top-level name that Compose refuses.",
+  "spec": "TARGETS 7",
+  "format": "unchanged",
+  "targets": {
+    "compose": "stops"
+  }
+}

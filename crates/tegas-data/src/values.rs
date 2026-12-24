@@ -283,6 +283,32 @@ fn choose<'d>(
     Ok(chosen)
 }
 
+/// The names that Compose takes at the root of a file, besides `x-` names.
+const COMPOSE_ROOT: [&str; 10] = [
+    "version", "name", "include", "services", "models", "networks", "volumes", "secrets",
+    "configs", "jobs",
+];
+
+fn compose_root(value: &Json, section: &str) -> Result<(), ExportError> {
+    if !matches!(value.get("services"), Some(Json::Object(_))) {
+        return stop(format!(
+            "`{section}`: a Compose file needs the map `services` at its root. Start each key of a service with `services.NAME.`."
+        ));
+    }
+    let Json::Object(members) = value else {
+        return Ok(());
+    };
+    match members
+        .iter()
+        .find(|(k, _)| !k.starts_with("x-") && !COMPOSE_ROOT.contains(&k.as_str()))
+    {
+        Some((key, _)) => stop(format!(
+            "`{section}`: Compose refuses `{key}` at the root. Move it under `services`, or start the name with `x-`."
+        )),
+        None => Ok(()),
+    }
+}
+
 fn kubernetes_root(value: &Json, section: &str) -> Result<(), ExportError> {
     for key in ["apiVersion", "kind"] {
         if value.get(key).and_then(Json::as_str).is_none() {
@@ -313,7 +339,11 @@ pub(crate) fn data(sections: &[DataSection], request: &Request) -> Result<String
         let value = walk.data(&section.value, "")?;
         documents.push(match request.target {
             Target::Json => format!("{}\n", value.to_pretty()),
-            Target::Yaml | Target::Compose => write::yaml(&value)?,
+            Target::Yaml => write::yaml(&value)?,
+            Target::Compose => {
+                compose_root(&value, &section.key)?;
+                write::yaml(&value)?
+            }
             Target::Kubernetes => {
                 kubernetes_root(&value, &section.key)?;
                 write::yaml(&value)?

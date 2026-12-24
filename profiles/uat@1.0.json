@@ -23,6 +23,26 @@
     "defects": {"id": "id", "test": "ref", "severity": "enum:severity", "status": "enum:defect-status"},
     "signers": {"name": "text", "organisation": "text", "email": "email"}
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "client": "Client",
+      "vendor": "Vendor",
+      "project": "Project",
+      "version": "Version",
+      "date": "Date",
+      "period": "Period"
+    },
+    "id": {
+      "profile": "Profil",
+      "client": "Klien",
+      "vendor": "Vendor",
+      "project": "Proyek",
+      "version": "Versi",
+      "date": "Tanggal",
+      "period": "Periode"
+    }
+  },
   "rules": [
     {"kind": "required", "field": "client"},
     {"kind": "required", "field": "project"},

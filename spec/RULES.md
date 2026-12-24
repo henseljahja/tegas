@@ -82,6 +82,7 @@ The examples show only the lines that matter. Complete files are in [`../conform
 | [T2011](#t2011-wrong-type) | wrong-type | error | meaning change |
 | [T2012](#t2012-unknown-field) | unknown-field | error | meaning change |
 | [T2013](#t2013-total-not-equal) | total-not-equal | error | meaning change |
+| [T2014](#t2014-section-empty) | section-empty | error | meaning change |
 
 ## Bytes and characters
 
@@ -1315,3 +1316,25 @@ Severity: error. Repair: meaning change.
 Good: `value: IDR 300` and a total of `IDR 300`
 
 Bad: `value: IDR 300` and a total of `IDR 200`
+
+### T2014 section-empty
+
+The profile needs this section, and there is a heading with nothing under it. Headings alone do not count (SPEC 14.3).
+
+Severity: error. Repair: meaning change.
+
+Good:
+
+```text
+## Summary
+
+All tests ran.
+```
+
+Bad:
+
+```text
+## Summary
+
+## Results
+```

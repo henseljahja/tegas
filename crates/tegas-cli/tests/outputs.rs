@@ -39,13 +39,19 @@ fn every_target_is_written() {
         "---\nformat: 1\nprofile: config@1.0\ntitle: App\n---\n\n## App {data}\n\n| Key  | Type  | Value |\n|------|-------|-------|\n| port | count | 8080  |\n",
     )
     .unwrap();
+    let composed = dir.join("compose.tegas");
+    std::fs::write(
+        &composed,
+        "---\nformat: 1\nprofile: config@1.0\ntitle: App\n---\n\n## App {data}\n\n| Key               | Type | Value |\n|-------------------|------|-------|\n| services.web.image | text | web:1 |\n",
+    )
+    .unwrap();
     let path = |p: &Path| p.to_str().unwrap().to_string();
     for (to, document, wanted) in [
         ("json", &plain, "8080"),
         ("yaml", &plain, "port: 8080"),
         ("toml", &plain, "port = 8080"),
         ("env", &plain, "8080"),
-        ("compose", &plain, "8080"),
+        ("compose", &composed, "web:1"),
         ("k8s", &config, "apiVersion"),
         ("openapi", &api, "openapi"),
         ("proto", &rpc, "syntax = \"proto3\""),

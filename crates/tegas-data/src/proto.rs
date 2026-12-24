@@ -58,6 +58,31 @@ fn value_name(prefix: &str, value: &str) -> String {
     }
 }
 
+/// What a compiler compares between the values of one enum: the name without
+/// the prefix, in camel case.
+fn camel(prefix: &str, name: &str) -> String {
+    let rest = name
+        .strip_prefix(prefix)
+        .map(|r| r.trim_start_matches('_'))
+        .filter(|r| !r.is_empty())
+        .unwrap_or(name);
+    let mut out = String::new();
+    let mut upper = true;
+    for c in rest.chars() {
+        if c == '_' {
+            upper = true;
+            continue;
+        }
+        out.push(if upper {
+            c.to_ascii_uppercase()
+        } else {
+            c.to_ascii_lowercase()
+        });
+        upper = false;
+    }
+    out
+}
+
 /// The name of a field in the JSON form of protocol buffers.
 fn json_name(name: &str) -> String {
     let mut out = String::new();
@@ -86,7 +111,7 @@ fn name(name: &str) -> Result<&str, ExportError> {
 fn claim(names: &mut HashSet<String>, name: &str) -> Result<(), ExportError> {
     if !names.insert(name.to_string()) {
         return stop(format!(
-            "Two parts of the file would have the name `{name}`. Rename one."
+            "Two parts of the file would have the name `{name}`. Values of all enums share one set of names with the types. Rename one."
         ));
     }
     Ok(())
@@ -366,9 +391,16 @@ pub(crate) fn proto(model: &Model, request: &Request) -> Result<String, ExportEr
         }
         let prefix = prefix(&e.name);
         let mut out = format!("enum {} {{\n", e.name);
+        let mut camels: HashMap<String, String> = HashMap::new();
         for v in &e.values {
             let value = value_name(&prefix, &v.value);
             claim(&mut names, &value)?;
+            if let Some(other) = camels.insert(camel(&prefix, &value), value.clone()) {
+                return stop(format!(
+                    "`{}`: the values `{other}` and `{value}` are one name to a protocol buffer compiler. Rename one.",
+                    e.name
+                ));
+            }
             let Some(number) = v.number else {
                 return stop(format!(
                     "The enum `{}` has no numbers. Protocol buffers need the column `number`.",

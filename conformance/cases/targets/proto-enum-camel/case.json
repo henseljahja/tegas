@@ -1,0 +1,8 @@
+{
+  "about": "Two values that are one name without the prefix.",
+  "spec": "TARGETS 10.3",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

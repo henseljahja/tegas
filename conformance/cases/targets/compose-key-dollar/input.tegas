@@ -6,6 +6,6 @@ title: Test
 
 ## App {data}
 
-| Key   | Type | Value |
-|-------|------|-------|
-| "a$b" | text | c$d   |
+| Key                       | Type | Value |
+|---------------------------|------|-------|
+| services.web.labels."a$b" | text | c$d   |

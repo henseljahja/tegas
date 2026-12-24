@@ -6,6 +6,6 @@ title: Test
 
 ## App {data}
 
-| Key      | Type       | Value                |
-|----------|------------|----------------------|
-| password | secret-ref | file:/run/secrets/db |
+| Key                              | Type       | Value                |
+|----------------------------------|------------|----------------------|
+| services.db.environment.password | secret-ref | file:/run/secrets/db |

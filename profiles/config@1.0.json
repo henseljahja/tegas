@@ -9,6 +9,18 @@
     "owner": "text",
     "environment": "text"
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "owner": "Owner",
+      "environment": "Environment"
+    },
+    "id": {
+      "profile": "Profil",
+      "owner": "Penanggung jawab",
+      "environment": "Lingkungan"
+    }
+  },
   "rules": [
     {"kind": "min-count", "tags": ["data"], "min": 1}
   ]

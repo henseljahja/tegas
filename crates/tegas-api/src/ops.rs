@@ -54,7 +54,8 @@ fn theme(own: &Files, id: &str) -> Option<Vec<u8>> {
 }
 
 /// Checks a document as the command does: only the files that it names are
-/// attached. Of `files` only those are kept.
+/// attached, and those whose names differ from them only by case, which makes
+/// both count as missing (SPEC 9). Of `files` only those are kept.
 fn load(source: &[u8], mut files: Files, own: &Files, baseline: Option<&[u8]>) -> (Report, Files) {
     let profiles = |id: &str| profile(own, id);
     let mut options = Options {
@@ -68,7 +69,7 @@ fn load(source: &[u8], mut files: Files, own: &Files, baseline: Option<&[u8]>) -
         .as_ref()
         .map(|d| d.referenced_files())
         .unwrap_or_default();
-    files.retain(|name, _| named.contains(name));
+    files.retain(|name, _| named.iter().any(|n| n.eq_ignore_ascii_case(name)));
     if named.is_empty() {
         return (first, files);
     }

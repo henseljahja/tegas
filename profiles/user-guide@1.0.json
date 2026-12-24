@@ -11,6 +11,22 @@
     "date": "date",
     "support": "email"
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "product": "Product",
+      "version": "Version",
+      "date": "Date",
+      "support": "Support"
+    },
+    "id": {
+      "profile": "Profil",
+      "product": "Produk",
+      "version": "Versi",
+      "date": "Tanggal",
+      "support": "Dukungan"
+    }
+  },
   "rules": [
     {"kind": "required", "field": "product"},
     {"kind": "required", "field": "version"},

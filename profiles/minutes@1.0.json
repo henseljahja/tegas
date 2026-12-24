@@ -19,6 +19,22 @@
     "decisions": {"id": "id"},
     "actions": {"id": "id", "due": "date", "status": "enum:action-status"}
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "date": "Date",
+      "start": "Start",
+      "end": "End",
+      "place": "Place"
+    },
+    "id": {
+      "profile": "Profil",
+      "date": "Tanggal",
+      "start": "Mulai",
+      "end": "Selesai",
+      "place": "Tempat"
+    }
+  },
   "rules": [
     {"kind": "required", "field": "date"},
     {"kind": "required", "field": "start"},

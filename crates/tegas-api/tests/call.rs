@@ -71,20 +71,32 @@ fn a_file_that_is_not_named_changes_nothing() {
     // More than the limit of all attached files, and never used.
     let profile = blank();
     let large = STANDARD.encode(vec![0u8; 105 << 20]);
-    for extra in [("A.png", DOT), ("unused.bin", large.as_str())] {
-        for op in [r#""op":"check""#, r#""op":"export","to":"html""#] {
-            let answer = ask(&format!(
-                r#"{{{op},"document":"{document}","profiles":{{"blank@1.0":"{profile}"}},"attachments":{{"a.png":"{DOT}","{}":"{}"}}}}"#,
-                extra.0, extra.1
-            ));
-            assert_eq!(
-                code(&answer),
-                "0",
-                "{op} {}: {}",
-                extra.0,
-                answer.to_compact()
-            );
-        }
+    let extra = ("unused.bin", large.as_str());
+    for op in [r#""op":"check""#, r#""op":"export","to":"html""#] {
+        let answer = ask(&format!(
+            r#"{{{op},"document":"{document}","profiles":{{"blank@1.0":"{profile}"}},"attachments":{{"a.png":"{DOT}","{}":"{}"}}}}"#,
+            extra.0, extra.1
+        ));
+        assert_eq!(
+            code(&answer),
+            "0",
+            "{op} {}: {}",
+            extra.0,
+            answer.to_compact()
+        );
+    }
+}
+
+#[test]
+fn a_file_that_differs_only_by_case_makes_the_named_one_missing() {
+    let profile = blank();
+    let document = document("![A dot](a.png)");
+    for op in [r#""op":"check""#, r#""op":"export","to":"html""#] {
+        let answer = ask(&format!(
+            r#"{{{op},"document":"{document}","profiles":{{"blank@1.0":"{profile}"}},"attachments":{{"a.png":"{DOT}","A.png":"{DOT}"}}}}"#
+        ));
+        assert_eq!(code(&answer), "1", "{op}: {}", answer.to_compact());
+        assert!(answer.to_compact().contains("T1704"));
     }
 }
 

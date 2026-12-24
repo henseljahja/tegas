@@ -21,6 +21,26 @@
     "cost": {"qty": "count", "unit-price": "money", "amount": "money"},
     "signers": {"name": "text", "organisation": "text", "email": "email"}
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "client": "Client",
+      "vendor": "Vendor",
+      "project": "Project",
+      "version": "Version",
+      "date": "Date",
+      "contract-number": "Contract number"
+    },
+    "id": {
+      "profile": "Profil",
+      "client": "Klien",
+      "vendor": "Vendor",
+      "project": "Proyek",
+      "version": "Versi",
+      "date": "Tanggal",
+      "contract-number": "Nomor kontrak"
+    }
+  },
   "rules": [
     {"kind": "required", "field": "client"},
     {"kind": "required", "field": "project"},

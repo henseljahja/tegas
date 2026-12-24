@@ -7,7 +7,7 @@ use tegas_theme::Theme;
 
 /// The engine version written into sealed files. A test pins the render crate to
 /// it: raise it whenever `tegas_render::engine_version` changes.
-pub const VERSION: &str = "0.1.0";
+pub const VERSION: &str = "0.1.1";
 
 pub struct Engine;
 
@@ -156,7 +156,7 @@ mod tests {
     fn the_engine_version_is_pinned_to_the_render_crate() {
         let made = tegas_render::engine_version();
         assert!(
-            made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 2 "),
+            made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 3 "),
             "the render crate changed ({made}): raise engine::VERSION"
         );
     }

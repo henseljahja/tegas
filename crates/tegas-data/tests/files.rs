@@ -79,9 +79,12 @@ fn sizes_for_platforms() {
     let r = data("| apiVersion | text | v1 |\n| kind | text | X |\n| a | size | 2 TiB |\n| b | size | 5 B |\n| c | size | 3 kB |\n");
     let kube = export(&r, &Request::new(Target::Kubernetes)).unwrap();
     assert!(kube.ends_with("a: \"2Ti\"\nb: 5\nc: \"3k\"\n"), "{kube}");
+    let r = data(
+        "| services.db.image | text | db |\n| x-a | size | 2 TiB |\n| x-b | size | 5 B |\n| x-c | size | 3 kB |\n",
+    );
     let compose = export(&r, &Request::new(Target::Compose)).unwrap();
     assert!(
-        compose.ends_with("a: \"2048g\"\nb: \"5b\"\nc: \"3000b\"\n"),
+        compose.ends_with("x-a: \"2048g\"\nx-b: \"5b\"\nx-c: \"3000b\"\n"),
         "{compose}"
     );
 }

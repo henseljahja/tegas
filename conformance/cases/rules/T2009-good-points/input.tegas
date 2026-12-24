@@ -1,0 +1,19 @@
+---
+format: 1
+profile: sprint@1.0
+title: Sprint
+team: Web
+sprint: 4
+period: 2026-12-01/2026-12-14
+---
+
+## Goal
+
+Ship it.
+
+## Items
+
+| ID {id}        | Story | Points {count sum} | Hours {count} | Status {enum:item-status} |
+|----------------|-------|--------------------|---------------|---------------------------|
+| S-1            | Login | 3                  | 5             | done                      |
+| [Total]{total} |       | 3                  |               |                           |

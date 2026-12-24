@@ -1,0 +1,8 @@
+{
+  "about": "Values of two enums share one scope.",
+  "spec": "TARGETS 10.3",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

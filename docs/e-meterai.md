@@ -35,7 +35,7 @@ Before anything is sent, the PDF must be the final PDF of the sealed file and pa
 | Nothing stamped and nothing charged | exit 10. Use it only when you are sure |
 | Anything else | unknown result |
 
-Standard error goes to your terminal as it is. Do not write keys there, nor on standard output: Tegas does not repeat what your program prints there, but keeps it in `answer.txt` in the temporary folder after an unknown result. The program has `--timeout` seconds (default 300, at least 1). Then Tegas stops it. It does not stop other programs that yours started.
+Standard error goes to your terminal as it is. Do not write keys there, nor on standard output: Tegas does not repeat what your program prints there, but keeps it in `answer.txt` in the temporary folder after an unknown result. The program has `--timeout` seconds (default 300, at least 1). Then Tegas stops it. On macOS and Linux it stops the whole process group, so also the programs that yours started, except one that moved to a group of its own. On Windows it stops only your program, and what it started keeps running: check for that yourself before you try again. On macOS and Linux your program runs in a group of its own, so Ctrl-C in the terminal stops Tegas but not your program, and your program cannot ask a question on the terminal.
 
 A shape for it, with every provider detail left to you:
 

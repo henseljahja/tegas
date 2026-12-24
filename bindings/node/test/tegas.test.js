@@ -26,12 +26,6 @@ const folders = (dir) =>
     .map((e) => path.join(dir, e.name));
 const cases = folders(path.join(conformance, "cases")).flatMap(folders).sort();
 
-// This case hands the checker a list with a file that the document does not
-// name, `A.png` beside `a.png`. Neither the command nor this library passes such
-// a file on, so here it is compared with the command alone. The tests of
-// tegas-core hold the checker to its expected result.
-const checkerList = "T1704-bad-case";
-
 function command(args, input) {
   const done = spawnSync(bin, args, { input, maxBuffer: 1 << 28 });
   assert.ifError(done.error);
@@ -52,6 +46,11 @@ test("check: conformance cases, as the command", () => {
         fs.mkdirSync(path.dirname(path.join(folder, name)), { recursive: true });
         fs.writeFileSync(path.join(folder, name), "");
       }
+      // A file system that ignores case cannot hold `a.png` and `A.png`, so the
+      // command cannot be compared there.
+      const held = fs
+        .readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile()).length === names.length;
       const args = ["check", "--format", "json", "--attachments", folder];
       args.push("--profile-dir", profileDir);
       let baseline;
@@ -66,13 +65,13 @@ test("check: conformance cases, as the command", () => {
         baseline,
         profiles,
       });
-      assert.equal(ours["exit-code"], theirs.code, dir);
-      const { file, ...rest } = report.files[0];
-      for (const key of Object.keys(rest)) assert.deepEqual(ours[key], rest[key], `${dir} ${key}`);
-      assert.equal(ours.note, report.note ?? null, dir);
-      if (path.basename(dir) !== checkerList) {
-        assert.deepEqual(plain(ours.diagnostics), plain(json(dir, "diagnostics.json")), dir);
+      if (held) {
+        assert.equal(ours["exit-code"], theirs.code, dir);
+        const { file, ...rest } = report.files[0];
+        for (const key of Object.keys(rest)) assert.deepEqual(ours[key], rest[key], `${dir} ${key}`);
+        assert.equal(ours.note, report.note ?? null, dir);
       }
+      assert.deepEqual(plain(ours.diagnostics), plain(json(dir, "diagnostics.json")), dir);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }

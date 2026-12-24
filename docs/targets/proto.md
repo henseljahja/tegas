@@ -12,5 +12,6 @@ Cannot express:
 - A `oneof` group or reserved name that is not a plain identifier, an enum with no values, and two field names that differ only in `_` or case.
 - Names with `-`. A field or group with the name of a type that the message uses.
 - Enums of a profile, which have no numbers.
+- Enum values that collide: the values of all enums share one set of names with the types, and two values of one enum must still differ in camel case without the prefix.
 - A `count` or `number` without `wire`. The width is not guessed.
 - What Tegas models do not have: see SPEC 13.10.

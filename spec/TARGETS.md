@@ -146,6 +146,8 @@ env:
 
 YAML as in section 3, with these differences:
 
+- The root has `services`, and it is a map. Otherwise the export stops.
+- Every other name at the root is `version`, `name`, `include`, `models`, `networks`, `volumes`, `secrets`, `configs` or `jobs`, or starts with `x-`. Compose refuses all others, so the export stops. What is under these names is not checked.
 - `env:NAME` is `"${NAME}"`. Compose fills it in when it starts.
 - In every other text value, also in `{string}` and `{json}`, `$` is written as `$$`. Otherwise Compose would read `$` as the start of a variable. To use a variable on purpose, write a `secret-ref`, also when it is not a secret.
 - A key is written as it is, because Compose does not fill in variables in keys.
@@ -261,6 +263,8 @@ Fields of a `oneof` group are written without `optional`, inside `oneof name { }
 - The export stops if a record or enum is named `enum`, `extend`, `extensions`, `group`, `map`, `message`, `oneof`, `option`, `optional`, `repeated`, `required`, `reserved` or `stream`, because a compiler does not read these as a type.
 - The export stops if the name of a `oneof` group or a reserved name, as written, is not `(letter / "_") *(alnum / "_")`. It also stops at an enum with no values.
 - The export stops if two fields of a record have names that are equal without `_` and case, such as `user_id` and `userId`, or `foo_bar` and `foobar`; if a `oneof` group has the name of a field; or if two enum values, or a record, enum and service, end up with the same name in the file.
+- Protocol buffers put the values of every enum next to the enums themselves, not inside them. So the values of two enums can collide, as `status_open` in `Order` and `open` in `OrderStatus` do: both are `ORDER_STATUS_OPEN`. The export stops.
+- The export also stops if two values of one enum are one name after the prefix is taken off and the rest is written in camel case (each `_` is dropped, the letter after it and the first letter are upper case, all others lower case), such as `a_b` and `a__b`. A compiler refuses them.
 
 ### 10.4 The file
 
@@ -329,7 +333,7 @@ The program checks the document that it made. If any value would differ from the
 
 The layout of these files is not fixed by this spec, and the same output bytes are not required from other programs. What they must keep, and may drop, is fixed here. Numbers are never changed: a value that the file cannot hold exactly is written as text or stops the export.
 
-**Word** (`docx`) shows the whole document. Expected losses, which do not stop the export: column types and options, heading ids, tags, the front matter keys `format`, `profile`, `lang` and `theme`, embedded fonts, and formulas (totals are text).
+**Word** (`docx`) shows the whole document. Front matter keys are shown as labels (SPEC 14.4), so a draft imported from Word holds the labels, not the keys. Expected losses, which do not stop the export: column types and options, heading ids, tags, the front matter keys `format`, `profile`, `lang` and `theme`, embedded fonts, and formulas (totals are text).
 
 **Excel** (`xlsx`) holds only tables, one sheet for each, named by the heading above it. A document with any other block, or with front matter that Word would show under the title, stops the export. The loss *may be allowed* by the name `tables-only`. A document without a table always stops.
 

@@ -157,6 +157,7 @@ pub const RULES: &[(u16, &str, &str)] = &[
     (2011, "wrong-type", "Use the type that the profile fixes."),
     (2012, "unknown-field", "Check the spelling of the key."),
     (2013, "total-not-equal", "Make the total and the front matter value the same."),
+    (2014, "section-empty", "Write the content of the section under its heading."),
 ];
 
 /// The collector used while checking.

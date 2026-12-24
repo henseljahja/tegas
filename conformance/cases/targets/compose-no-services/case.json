@@ -1,0 +1,9 @@
+{
+  "about": "Compose needs `services` at the root.",
+  "spec": "TARGETS 7",
+  "format": "unchanged",
+  "targets": {
+    "compose": "stops",
+    "yaml": "written"
+  }
+}

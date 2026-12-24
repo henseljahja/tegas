@@ -3,7 +3,7 @@
   "spec": "TARGETS 1.1",
   "format": "unchanged",
   "targets": {
-    "compose": "written",
+    "compose": "stops",
     "json": "stops",
     "yaml": "stops",
     "toml": "stops",

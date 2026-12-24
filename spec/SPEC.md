@@ -13,7 +13,7 @@ This spec is the authority. If a program and this spec disagree, the program is 
 | [`TREE.md`](TREE.md) | The document tree as JSON |
 | [`TARGETS.md`](TARGETS.md) | How data and models are written as JSON, YAML, TOML, env, Kubernetes, Compose, OpenAPI and protocol buffers |
 | [`REVIEW.md`](REVIEW.md) | What reviewers found, and what was done. Not part of the spec |
-| `SEAL.md` | Sealed files and signatures. A later file. Nothing here depends on it |
+| [`SEAL.md`](SEAL.md) | Sealed files and signatures. The format does not depend on it |
 | [`data/`](data) | Dated lists of currencies, countries and languages |
 | [`../profiles/`](../profiles) | The profile files |
 | [`../conformance/`](../conformance) | Test files for any program |
@@ -633,7 +633,7 @@ Sections 8.2 and 8.3 are for ordinary tables. In data and model sections, a mark
 - A `ref` must equal a name (T1702, at the value). In a table: `Requirement {ref}` with `REQ-12`.
 - A link `[text](#key)` must equal a section key (T1702, at the `[`). An explicit id wins over a key made from text. If two headings without explicit ids have the same key, a link to it is T1702. Give one of them an id.
 - A `term` that no `ref` uses is a warning (T1703, at the term).
-- An `evidence` value and the path of an image must be in the list of attached files (T1704, at the value, or at the `!`). The list is given to the checker by its caller. The format does not say where files are. Two attached files whose names differ only by ASCII case are both treated as missing.
+- An `evidence` value and the path of an image must be in the list of attached files (T1704, at the value, or at the `!`). The list is given to the checker by its caller. The format does not say where files are. Two attached files whose names differ only by ASCII case are both treated as missing, also when the document names only one of them. A program that takes the files from a folder or from a larger set therefore gives the checker every file whose name equals a named one without regard to ASCII case.
 
 Defined terms in a contract:
 
@@ -1345,6 +1345,7 @@ The JSON is strict: no repeated members, no unknown members, no numbers except i
 | `fields` | no | front matter keys and their types. Not one of the keys in section 4 |
 | `enums` | no | enum lists: a `slug` and its values |
 | `columns` | no | for a section key, the column keys that have a fixed type |
+| `labels` | no | for a language tag, the words shown for front matter keys (14.4) |
 | `rules` | yes | a list of rules. It may be empty |
 
 A type in `columns` is `type [":" argument] [" list"]`, with any type from 7.1 to 7.6. A type in `fields` is `type [":" argument]`, with any type from 7.1 to 7.5 or `id`. It has no `list`, because front matter has no lists. An `id` there is checked for its spelling only. It gives no name. An enum must be in the same file.
@@ -1365,7 +1366,7 @@ This set is closed. A new kind needs a new `rule-set` number.
 | Kind | Members | Rule |
 |---|---|---|
 | `required` | `field` | The front matter has the key. T2003, at the closing `---` |
-| `required` | `section` | A heading has this section key. T2004, at the `profile` value |
+| `required` | `section` | A heading has this section key. T2004, at the `profile` value. Each such heading has content under it. T2014, at the heading |
 | `required` | `section`, `column` | The section has at least one table (T2005, at the heading). Each table has the column (T2005, at the table). No cell of it in a data row is blank (T2006, at the cell) |
 | `required-when` | `field`, `when: {field, in}` | If the other field has one of the values, this field is there. T2003 |
 | `required-when` | `section`, `column`, `when: {column, in}` | In each data row where the other column has one of the values, this cell is not blank. T2006, at the cell. If a row needs the cell but the table does not have the column, T2005, at the table |
@@ -1373,17 +1374,29 @@ This set is closed. A new kind needs a new `rule-set` number.
 | `min-count` | `section`, `min` | The tables of the section have at least `min` data rows together. T2008, at the heading |
 | `min-count` | `type`, `min` | The document has at least `min` values of this type, inline or in ordinary tables. Each item of a `list` cell counts as one. A value with an error counts as none. T2008, at the `profile` value |
 | `min-count` | `tags`, `min` | At least `min` headings have one of these tags. T2008, at the `profile` value |
-| `total-required` | `section` | Each table has a `{total}` row. T2009, at the table. A column that is the `result` of a `product` rule of the same section is added up (see below), else T2009 |
+| `total-required` | `section`, and optionally `column` | Each table has a `{total}` row. T2009, at the table. The `column`, and a column that is the `result` of a `product` rule of the same section, is added up (see below), else T2009 |
 | `product` | `section`, `factors: [a, b]`, `result` | In each data row where all three cells have a value, a times b is the result, exactly. T2010, at the result |
 | `total-equals` | `section`, `column`, `field` | The column is added up (see below), and its `{total}` equals the front matter field. T2013 |
 
 - A rule about a section that is not in the document does nothing. Add `required` to demand the section.
+- **Content** of a section is anything from its heading to the next heading of its level or above, other than headings: a paragraph, a list, an image, a table with at least one row, or a code block with a character that is not white space. So headings alone, a table that is only a header, and an empty code block are not content. Content under a sub-heading counts.
+- In `sprint@1.0`, the total row of `items` adds up `points`: all points of the table, also of items that are not done or dropped.
 - In `in`, values are compared as text with the value text in the cell or field.
 - In `product`, one factor is a `count` and the other is `count`, `number`, `money` or `quantity`. The result has the type of the other factor, and the same currency or unit. If a table has other types, T2010 is at the table. A table without one of the three columns is not checked. Because one factor is a whole number, the product is always exact, and there is no rounding.
 - **Added up** means: a table that has the column has `sum` on it, else the error is at the type in the header, or at the header cell if it has no type. In each `{total}` row of the table the cell of that column is not blank, else the error is at the cell. A table without the column is not checked. For `total-required`, a table without a `{total}` row has only that one error.
 - `total-equals` was added because a contract whose payments do not add up to its value is a common and costly mistake. If the front matter field is missing, it does nothing. A table without a `{total}` row is not compared. Use `total-required` to demand the row.
 
-### 14.4 Released and custom
+### 14.4 Labels
+
+A program that shows the front matter to people, as HTML, PDF and Word do, shows a label for each key and never the key itself. The label is the first of:
+
+1. `labels` of the profile for the `lang` of the document, such as `en-GB`,
+2. `labels` for its language alone, such as `en`,
+3. the key with a space for each `-` and its first letter in upper case: `effective-date` is `Effective date`.
+
+A document without `lang` uses the default locale of the theme (section 15). A label is one line of text, not blank, of at most 80 characters, for a key of `fields` or for `profile`. Another key, a tag that is not a `language` (7.4) or a wrong label is T2002. A label changes only what is shown. The source, data exports and checks always use the key.
+
+### 14.5 Released and custom
 
 A released profile never changes. A fix gets a new version. A program knows the SHA-256 of the bytes of each released profile. A file with a released name but another hash is T2002. A profile that the program does not know as released is shown as "custom". The hashes are in [`../profiles/SHA256SUMS`](../profiles/SHA256SUMS). While this spec is a draft, they may still change.
 
@@ -1460,7 +1473,7 @@ So `IDR 1500000` prints as `Rp 1.500.000` here, and `IDR -500000.50` as `-Rp 500
 
 In data and model sections every value is printed as written.
 
-A theme cannot add, remove or rename any label or heading. A theme file may be released in the same way as a profile (14.4). The released themes are in [`../themes`](../themes), with their hashes in [`../themes/SHA256SUMS`](../themes/SHA256SUMS). A file with a released name but another hash is wrong. A theme that a program does not know as released is shown as "custom".
+A theme cannot add, remove or rename any label or heading. Labels of front matter keys come from the profile (14.4). A theme file may be released in the same way as a profile (14.5). The released themes are in [`../themes`](../themes), with their hashes in [`../themes/SHA256SUMS`](../themes/SHA256SUMS). A file with a released name but another hash is wrong. A theme that a program does not know as released is shown as "custom".
 
 ## 16. Limits
 
@@ -1504,4 +1517,4 @@ A wide table gets smaller text, never below 6 pt, and then a landscape page of i
 - Some untagged totals. Section 8.3 does not find a label with look-alike letters, such as a Cyrillic `о` in `Total`, one in another language or wording such as `Amount due` or `Total-due`, a label that is not in the first cell and has more words, or a total in a table with no amounts.
 - A check that facts, names or legal terms are right. A clean check must end with: "0 format errors. Facts, names and legal terms were not checked."
 
-"Sealed" and "signed" are never something a document says about itself. `SEAL.md` will define them.
+"Sealed" and "signed" are never something a document says about itself. [`SEAL.md`](SEAL.md) defines them.

@@ -7,7 +7,7 @@ use std::process::{Command, Output, Stdio};
 
 use tegas_core::json::{self, Json};
 
-const GOOD: &str = "---\nformat: 1\nprofile: record@1.0\ntitle: T\ndate: 2026-12-24\nowner: A\nstatus: proposed\n---\n\n## Context\n\n## Decision\n\n## Consequences\n";
+const GOOD: &str = "---\nformat: 1\nprofile: record@1.0\ntitle: T\ndate: 2026-12-24\nowner: A\nstatus: proposed\n---\n\n## Context\n\nWhy.\n\n## Decision\n\nWhat.\n\n## Consequences\n\nSo.\n";
 
 /// A folder of its own for one test.
 fn folder(name: &str) -> PathBuf {

@@ -9,6 +9,18 @@
     "owner": "text",
     "date": "date"
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "owner": "Owner",
+      "date": "Date"
+    },
+    "id": {
+      "profile": "Profil",
+      "owner": "Penanggung jawab",
+      "date": "Tanggal"
+    }
+  },
   "rules": [
     {"kind": "min-count", "tags": ["api"], "min": 1},
     {"kind": "min-count", "tags": ["operation", "service"], "min": 1}

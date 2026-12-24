@@ -4,6 +4,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 use tegas_core::ast::{Block, BlockKind, CellContent, Inline, InlineKind};
+use tegas_core::profile::field_label;
 use tegas_core::value::TypeName;
 use tegas_render::{
     append_signature_page, engine_version, render_html, render_pdf, Attachments, RenderError,
@@ -144,7 +145,12 @@ fn every_sample_shows_all_its_text() {
                     .as_ref()
                     .and_then(|p| p.fields.get(&field.key))
                     .and_then(|(ty, _)| TypeName::from_name(ty));
-                expected.text(&field.key);
+                // The label is shown, never the key (SPEC 14.4).
+                let lang = document
+                    .front_value("lang")
+                    .unwrap_or_else(|| theme.default_locale());
+                let label = field_label(report.profile.as_ref(), &field.key, lang);
+                expected.text(&label);
                 match ty {
                     Some(ty) => expected.text(&expected.locale.display(ty, &field.raw).unwrap()),
                     None => expected.text(&field.raw),
@@ -165,6 +171,36 @@ fn every_sample_shows_all_its_text() {
         }
         let html = render_html(&report, &theme, &files).unwrap();
         assert!(!html.contains("<script"), "{name}");
+    }
+}
+
+#[test]
+fn front_matter_is_shown_with_labels_in_the_language_of_the_document() {
+    let theme = theme();
+    for (lang, label, other) in [
+        ("id", "Tanggal berlaku", "Effective date"),
+        ("en-GB", "Effective date", "Tanggal berlaku"),
+        // A language that the profile has no labels for gets the plain words.
+        ("fr", "Effective date", "Tanggal berlaku"),
+    ] {
+        let source = format!(
+            "---\nformat: 1\nprofile: contract@1.0\ntitle: A\nlang: {lang}\nnumber: 7\ndate: 2026-12-24\neffective-date: 2027-01-01\nvalue: IDR 5\n---\n\n\
+             ## Parties\n\n| Name {{text}} | Role | Address | Representative |\n|---|---|---|---|\n| A | a | a | a |\n| B | b | b | b |\n\n\
+             ## Definitions\n\n[Work]{{term}} is the [Work]{{ref}}.\n\n## Scope\n\nText.\n\n\
+             ## Payment\n\n| Milestone | Amount {{money sum}} |\n|---|---|\n| One | IDR 5 |\n| [Total]{{total}} | IDR 5 |\n\n\
+             ## Term\n\nText.\n\n## Termination\n\nText.\n\n## Disputes\n\nText.\n\n\
+             ## Signers\n\n| Name {{text}} | Organisation {{text}} | Email {{email}} |\n|---|---|---|\n| A | A | a@client.example |\n| B | B | b@vendor.example |\n"
+        );
+        let files = Attachments::new();
+        let report = cases::report(&source, &files);
+        let html = render_html(&report, &theme, &files).unwrap();
+        assert!(
+            html.contains(&format!("<dt>{label}</dt>")),
+            "{lang}: {:?}",
+            report.diagnostics
+        );
+        assert!(!html.contains(&format!("<dt>{other}</dt>")), "{lang}");
+        assert!(!html.contains("effective-date"), "{lang}");
     }
 }
 

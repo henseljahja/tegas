@@ -26,6 +26,8 @@ pub struct Profile {
     /// Section key, column key, type and `list`.
     pub columns: HashMap<String, HashMap<String, (Type, bool)>>,
     pub rules: Vec<Rule>,
+    /// Language tag, front matter key and the label that is shown for it.
+    pub labels: HashMap<String, HashMap<String, String>>,
     /// True if the program knows these bytes as a released profile.
     pub released: bool,
 }
@@ -45,7 +47,8 @@ pub enum Rule {
     MinSection(String, usize),
     MinType(TypeName, usize),
     MinTags(Vec<String>, usize),
-    TotalRequired(String),
+    /// A section, and a column that the total row must add up.
+    TotalRequired(String, Option<String>),
     Product(String, [String; 2], String),
     TotalEquals(String, String, String),
 }
@@ -134,7 +137,7 @@ impl Profile {
             "untagged-total",
             "rules",
         ];
-        members(json, &needed, &["fields", "enums", "columns"])?;
+        members(json, &needed, &["fields", "enums", "columns", "labels"])?;
         (integer(json, "profile-format")? == 1 && integer(json, "rule-set")? == 1).then_some(())?;
         let name = text(json, "name").filter(|n| value::is_slug(n))?;
         let version = text(json, "version").filter(|v| {
@@ -183,6 +186,22 @@ impl Profile {
             }
             columns.insert(section.clone(), out);
         }
+        let mut labels = HashMap::new();
+        for (tag, map) in entries(json.get("labels"))? {
+            value::check(TypeName::Language, tag, None)?;
+            let mut out = HashMap::new();
+            for (key, label) in entries(Some(map))? {
+                // A label is one line of text, for a key that is shown.
+                let label = label.as_str().filter(|l| {
+                    !l.trim().is_empty()
+                        && l.chars().count() <= 80
+                        && !l.chars().any(char::is_control)
+                })?;
+                (key == "profile" || fields.contains_key(key)).then_some(())?;
+                out.insert(key.clone(), label.to_string());
+            }
+            labels.insert(tag.clone(), out);
+        }
         let Json::Array(rules) = json.get("rules")? else {
             return None;
         };
@@ -196,9 +215,30 @@ impl Profile {
             enums,
             columns,
             rules,
+            labels,
             released: false,
         })
     }
+}
+
+/// What is shown for a front matter key, in the language `lang`: the label of
+/// the profile for that tag or for its language, else the key in plain words
+/// (SPEC 14.4).
+pub fn field_label(profile: Option<&Profile>, key: &str, lang: &str) -> String {
+    let language = lang.split_once('-').map_or(lang, |(first, _)| first);
+    let given = profile.and_then(|p| {
+        [lang, language]
+            .iter()
+            .find_map(|tag| p.labels.get(*tag)?.get(key))
+    });
+    if let Some(label) = given {
+        return label.clone();
+    }
+    let words = key.replace('-', " ");
+    let mut chars = words.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
 }
 
 fn when(json: &Json, key: &str) -> Option<When> {
@@ -250,9 +290,13 @@ fn rule(json: &Json) -> Option<Rule> {
             only(&["kind", "tags", "min"])?;
             Rule::MinTags(texts(json.get("tags")?)?, integer(json, "min")?)
         }
+        "total-required" if has("column") => {
+            only(&["kind", "section", "column"])?;
+            Rule::TotalRequired(t("section")?, Some(t("column")?))
+        }
         "total-required" => {
             only(&["kind", "section"])?;
-            Rule::TotalRequired(t("section")?)
+            Rule::TotalRequired(t("section")?, None)
         }
         "product" => {
             only(&["kind", "section", "factors", "result"])?;
@@ -271,6 +315,18 @@ fn rule(json: &Json) -> Option<Rule> {
 struct Part<'a> {
     at: Pos,
     tables: Vec<(Pos, &'a Table)>,
+    /// Something other than headings is under the heading (SPEC 14.3).
+    content: bool,
+}
+
+/// Whether a block is content, so that a section that holds it is not empty.
+fn is_content(block: &BlockKind) -> bool {
+    match block {
+        BlockKind::Heading(_) => false,
+        BlockKind::Code { text, .. } => !text.trim().is_empty(),
+        BlockKind::Table(t) => !t.rows.is_empty(),
+        _ => true,
+    }
 }
 
 fn parts(blocks: &[Block]) -> HashMap<&str, Vec<Part<'_>>> {
@@ -279,6 +335,13 @@ fn parts(blocks: &[Block]) -> HashMap<&str, Vec<Part<'_>>> {
     let mut open: Vec<(usize, &str, usize)> = Vec::new();
     let mut tagged = false;
     for block in blocks {
+        if is_content(&block.kind) {
+            for &(_, key, i) in &open {
+                if let Some(part) = out.get_mut(key).and_then(|l| l.get_mut(i)) {
+                    part.content = true;
+                }
+            }
+        }
         match &block.kind {
             BlockKind::Heading(h) => {
                 while open.last().is_some_and(|o| o.0 >= h.level) {
@@ -289,6 +352,7 @@ fn parts(blocks: &[Block]) -> HashMap<&str, Vec<Part<'_>>> {
                 list.push(Part {
                     at: block.span.start,
                     tables: Vec::new(),
+                    content: false,
                 });
                 open.push((h.level, h.key.as_str(), list.len() - 1));
             }
@@ -438,6 +502,12 @@ pub(crate) fn check(
                 if part(section).is_empty() {
                     sink.add(2004, name_at, format!("The section `{section}` is needed"));
                 }
+                for p in part(section).iter().filter(|p| !p.content) {
+                    let detail = format!(
+                        "The section `{section}` is needed and has nothing under its heading. Write its content there"
+                    );
+                    sink.add(2014, p.at, detail);
+                }
             }
             Rule::RequiredColumn(section, column, condition) => {
                 for p in part(section) {
@@ -498,7 +568,7 @@ pub(crate) fn check(
                     );
                 }
             }
-            Rule::TotalRequired(section) => {
+            Rule::TotalRequired(section, column) => {
                 // The results of a product in this section are what to add up.
                 let results = profile.rules.iter().filter_map(|r| match r {
                     Rule::Product(s, _, result) if s == section => Some(result),
@@ -510,8 +580,8 @@ pub(crate) fn check(
                             sink.add(2009, *at, "This table needs a total row");
                             continue;
                         }
-                        for result in results.clone() {
-                            summed(table, result, 2009, sink);
+                        for key in column.iter().chain(results.clone()) {
+                            summed(table, key, 2009, sink);
                         }
                     }
                 }

@@ -1,0 +1,12 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key                | Type  | Value                  |
+|--------------------|-------|------------------------|
+| services.web.image | text  | registry.example/web:1 |
+| replicas           | count | 2                      |

@@ -16,6 +16,20 @@
   "columns": {
     "items": {"id": "id", "points": "count", "status": "enum:item-status"}
   },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "team": "Team",
+      "sprint": "Sprint",
+      "period": "Period"
+    },
+    "id": {
+      "profile": "Profil",
+      "team": "Tim",
+      "sprint": "Sprint",
+      "period": "Periode"
+    }
+  },
   "rules": [
     {"kind": "required", "field": "team"},
     {"kind": "required", "field": "sprint"},
@@ -27,7 +41,7 @@
     {"kind": "required", "section": "items", "column": "points"},
     {"kind": "required", "section": "items", "column": "status"},
     {"kind": "min-count", "section": "items", "min": 1},
-    {"kind": "total-required", "section": "items"},
+    {"kind": "total-required", "section": "items", "column": "points"},
     {"kind": "required-when", "section": "items", "column": "reason", "when": {"column": "status", "in": ["not-done", "dropped"]}}
   ]
 }

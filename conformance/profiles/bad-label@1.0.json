@@ -1,0 +1,10 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "bad-label",
+  "version": "1.0",
+  "title": "A label for an unknown field",
+  "untagged-total": "error",
+  "labels": {"en": {"client": "Client"}},
+  "rules": []
+}
