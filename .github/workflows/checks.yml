@@ -53,8 +53,12 @@ jobs:
             macOS) brew install --quiet poppler ;;
             Windows) choco install poppler --yes --no-progress ;;
           esac
+      # Git for Windows brings another pdftotext, which cannot read a pipe. The
+      # one from poppler goes first.
+      - run: |
+          if [ "$RUNNER_OS" = Windows ]; then PATH="/c/ProgramData/chocolatey/bin:$PATH"; fi
           pdftotext -v
-      - run: scripts/check.sh
+          scripts/check.sh
 
   web-browsers:
     name: web browser tests
