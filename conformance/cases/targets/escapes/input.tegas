@@ -1,0 +1,20 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type   | Value                    |
+|-----|--------|--------------------------|
+| a   | quoted | `"x\ty \"z\" \\ \u200b"` |
+| b   | quoted | `"\udb40\udc01"`         |
+
+### run {string}
+
+```sh
+echo "é 😀"
+
+exit
+```

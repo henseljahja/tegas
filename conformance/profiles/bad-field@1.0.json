@@ -1,0 +1,12 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "bad-field",
+  "version": "1.0",
+  "title": "Wrong on purpose",
+  "untagged-total": "error",
+  "fields": {
+    "tags": "text list"
+  },
+  "rules": []
+}

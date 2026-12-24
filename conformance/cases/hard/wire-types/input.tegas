@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type    | Presence | Wire   |
+|-------|---------|----------|--------|
+| a     | money   | required | double |
+| b     | count   | required | string |
+| c     | bool    | required | int32  |
+| d     | percent | required | float  |
+| e     | number  | required | double |
+| f     | port    | required | uint32 |
+| g     | text    | required | bytes  |

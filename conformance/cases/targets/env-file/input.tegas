@@ -1,0 +1,16 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key       | Type   | Value     |
+|-----------|--------|-----------|
+| LOG_LEVEL | text   | info      |
+| PORT      | port   | 80        |
+| GREETING  | text   | two words |
+| EMPTY     | quoted | ""        |
+| PRICE     | text   | $5 #1     |
+| ON        | bool   | true      |

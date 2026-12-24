@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Order {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| id    | id   | required |
+
+### Examples
+
+| A     |
+|-------|
+| **x** |

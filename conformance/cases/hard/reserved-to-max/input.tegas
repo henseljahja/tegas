@@ -1,0 +1,29 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type | Number | Presence |
+|-------|------|--------|----------|
+| a     | text | 1      | required |
+
+### Reserved {reserved}
+
+| Number      | Name |
+|-------------|------|
+| 1000 to max |      |
+
+## B {enum}
+
+| Value | Number |
+|-------|--------|
+| x     | 0      |
+
+### Old {reserved}
+
+| Number   | Name |
+|----------|------|
+| 5 to max |      |

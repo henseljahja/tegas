@@ -1,0 +1,11 @@
+{
+  "about": "The highest number that 64 bits hold. JSON readers often keep only 53.",
+  "spec": "TARGETS 1.2",
+  "format": "unchanged",
+  "targets": {
+    "yaml": "written",
+    "toml": "written",
+    "env": "written",
+    "json": "stops"
+  }
+}

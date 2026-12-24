@@ -1,0 +1,286 @@
+# Target files
+
+This file says how data (section 12 of [`SPEC.md`](SPEC.md)) and models (section 13) are written as files for other programs. It is part of the spec. The expected output of test files is in [`../conformance/cases/targets`](../conformance/cases/targets).
+
+| Target | From | Section |
+|---|---|---|
+| `json`, `yaml`, `toml`, `env` | one `{data}` section | 2 to 5 |
+| `kubernetes` | one or more `{data}` sections | 6 |
+| `compose` | one `{data}` section | 7 |
+| `openapi`, `json-schema` | records, enums, operations | 9 |
+| `proto` | records, enums, services | 10 |
+
+## 1. Rules for every target
+
+**Only clean documents.** A document with an error is not exported.
+
+**Which section.** A target that takes one `{data}` section takes the only one, or the one whose section key the user names. If there are several and none is named, the export stops. `kubernetes` takes all of them, in document order, or those that are named.
+
+**Stop.** "The export stops" means: no file is written, and the message names the key or field and the reason. A loss that is marked *may be allowed* is possible if the user asks for it by name. Nothing else is.
+
+**Never guess.** An export uses the type of each value, not only its text. Values in `{json}` have only the types of JSON.
+
+### 1.1 Secrets
+
+A `secret-ref` is never written as text into a target file. Otherwise a program would take the words `env:DB_PASSWORD` as the password. Each target has its own form. If there is none, the export stops, and this may not be allowed.
+
+| Target | `env:NAME` | `k8s:name/key` | `file:`, `vault:` |
+|---|---|---|---|
+| `compose` | `${NAME}` | stops | stops |
+| `kubernetes` | stops | `valueFrom.secretKeyRef`, see section 6 | stops |
+| all others | stops | stops | stops |
+
+### 1.2 Numbers
+
+Many programs keep only 64 bits of a number. So the export stops at:
+
+- an integer below -9223372036854775808 or above 9223372036854775807; for `json`, `openapi` and `json-schema`, below -9007199254740991 or above 9007199254740991;
+- any other number with more than 15 digits, counted from the first digit that is not zero to the last one that is not zero;
+- a number in `{json}` whose exponent is below -300 or above 300.
+
+This may be allowed for `json` only. The digits are then written as they are.
+
+### 1.3 Types with their own spelling
+
+| Type | `json`, `yaml`, `toml`, `env` | `kubernetes` | `compose` |
+|---|---|---|---|
+| `count`, `number`, `port`, `bool` | number, or true and false | the same | the same |
+| `size` | as in the document: `"512 MiB"` | `B` as the plain number, `kB` as `k`, `MB` `GB` `TB` `PB` as `M` `G` `T` `P`, `KiB` as `Ki`, and so on: `"512Mi"` | `KiB` as `k`, `MiB` as `m`, `GiB` as `g`, `TiB` as 1024 `g`, `PiB` as 1048576 `g`; all others as the number of bytes with `b`: `"512m"`, `"10000000000b"` |
+| `duration` | as in the document | the same | the same. With `ns` it stops |
+| `money`, `quantity`, `span`, `period` | as in the document | stops | stops |
+| `date`, `time`, `datetime`, `month` and all others | text, as in the document | the same | the same |
+
+Dates are always text, also in YAML and TOML, so that every reader gets the same value. The four general targets keep the spelling of Tegas, because only the program that reads the file knows its own. If that program needs another spelling, use `text`.
+
+## 2. JSON
+
+UTF-8, one value, one line feed at the end. The layout is free. The value is that of SPEC 12.4, with the keys in the same order and numbers with the same digits. A key is never repeated.
+
+## 3. YAML
+
+The file must mean the same in YAML 1.1 and YAML 1.2. The output is exactly this:
+
+- UTF-8, two spaces for each level, one line feed at the end of each line. No comments, anchors, aliases, tags or `---`.
+- **Every text is in double quotes**, on one line. So `no`, `on`, `0123`, `1_000`, `12:30`, `2026-12-24`, `~` and `null` stay text. Inside the quotes, the escapes are `\"`, `\\`, `\b`, `\f`, `\n`, `\r` and `\t`. Every other character that SPEC section 3 forbids is `\u` and four `hex`, or above U+FFFF `\U` and eight `hex`.
+- **A key** is plain if it is `(lower / upper / "_") *(alnum / "_" / "-" / "." / "/")` and is not, in any case, one of `y`, `n`, `yes`, `no`, `on`, `off`, `true`, `false`, `null`. All other keys are in double quotes.
+- The key `<<` stops the export. Some readers take it as a merge, even in quotes.
+- `null`, `true` and `false` are those words. A number has its digits as written. A number in `{json}` with an exponent is written with a point and a sign, such as `1.0e+5` for `1E5`, because YAML 1.1 takes `1e5` as text. The `e` is lower case, and zeros in front of the exponent are dropped.
+- An empty map is `{}` and an empty list is `[]`, on the line of the key.
+- Another map or list starts on the line after its key, two spaces deeper. A list item is `- ` and the value. A map in a list has its first key right after the `- ` and the others below it. A list in a list starts right after the `- ` too.
+
+```yaml
+name: "web"
+"on": "no"
+ports:
+  - name: "http"
+    containerPort: 8080
+hours:
+  - - 1
+    - 5
+```
+
+## 4. TOML
+
+TOML 1.0. The export stops at `null`, because TOML has none.
+
+- Texts are basic strings in double quotes on one line. The escapes are as in YAML. A key is plain if it is `1*(alnum / "_" / "-")`. Otherwise it is in double quotes.
+- Numbers have their digits as written, also with an exponent. `-0` in `{json}` is `-0`.
+- Each map is written in two parts: first the members that are not tables, then the tables. So the order of keys can change. TOML gives the order no meaning.
+  - A member is `key = value`. A list is `[a, b]` on one line. An empty list is `[]`. A map inside such a list is `{ key = value, key = value }`, and an empty one is `{}`.
+  - A map as a member is a table: a blank line, unless it is the first line of the file, then `[path.to.map]`, then its own members and tables. A table always gets its line, also if it is empty.
+  - A list that is not empty and holds only maps is written as one `[[path.to.list]]` for each item, in the same way.
+
+```toml
+name = "web"
+
+[server]
+port = 8080
+
+[[server.mounts]]
+path = "/data"
+```
+
+## 5. env
+
+One `NAME=value` on each line, in document order. This is the file that Compose and most `dotenv` programs read.
+
+- Every value is directly in the root. A map, a list or `null` stops the export. Nothing is joined or flattened.
+- A key is `(lower / upper / "_") *(alnum / "_")`. Another key stops the export.
+- A value made only of ASCII letters, digits and `_ . / : @ % + , -` is written plain. An empty text is written as nothing: `NAME=`. Any other value is in single quotes: `NAME='two words'`.
+- A value with `'` or a line break stops the export, because programs read these in different ways.
+
+## 6. Kubernetes
+
+YAML as in section 3, with these differences:
+
+- Each `{data}` section is one document. Between two documents there is a line `---`.
+- The root must have the texts `apiVersion` and `kind`. Otherwise the export stops.
+- `k8s:name/key` is allowed only as the `value` of a map that also has a text `name` and no `valueFrom`: an environment variable. The member `value` is then replaced, in the same place, by `valueFrom` with a `secretKeyRef` that has the `name` and the `key`. Anywhere else the export stops.
+- If `kind` is `Secret` and the root has `data` or `stringData` that is not empty, the export stops. Make such objects with a tool for secrets.
+
+```yaml
+env:
+  - name: "DB_PASSWORD"
+    valueFrom:
+      secretKeyRef:
+        name: "web-db"
+        key: "password"
+```
+
+## 7. Compose
+
+YAML as in section 3, with these differences:
+
+- `env:NAME` is `"${NAME}"`. Compose fills it in when it starts.
+- In every other text, also in `{string}`, `{json}` and keys, `$` is written as `$$`. Otherwise Compose would read `$` as the start of a variable. To use a variable on purpose, write a `secret-ref`, also when it is not a secret.
+
+## 8. Expected losses in models
+
+Every target of models drops some things. These are expected, and do not stop the export. They are written as comments or notes, as sections 9 and 10 say: notes, limits that the target has no form for, `required` in protocol buffers, defaults in protocol buffers.
+
+These stop it, and may be allowed: services in `openapi`, operations in `proto`, and `nullable` in `proto`.
+
+## 9. OpenAPI and JSON Schema
+
+OpenAPI 3.1. Two outputs are equal if they are equal as JSON. The order of members does not matter.
+
+| Tegas | OpenAPI |
+|---|---|
+| `title` of the front matter | `info.title` |
+| `{api}`: `version`, `server`, `summary` | `info.version`, one entry `url` in `servers`, `info.summary`. Without `{api}` the export stops. `package` is not used |
+| name of an operation | `operationId` |
+| `summary`, `deprecated` | the same names. `deprecated` only if true |
+| parameter | `name`, `in`, `required`, `schema`, and `description` for the note |
+| request row | `requestBody.content`, by media type. `required` is true if the presence is. Rows with different presence stop the export |
+| response row | `responses`, by status, and `content` by media type |
+| error row | the same, always with `application/json` |
+| record, enum | `components.schemas`, by name |
+
+- `description` of a response is the notes of its rows with `; ` between them, or `Status 200` if there are none. For errors it is `code: note` for each row, or only the code, with `; ` between them.
+- If several error rows with one status have different types, the schema is `oneOf` with each type once. Rows without a type add none. If no row has a type, there is no `content`.
+- A header parameter with the name `Accept`, `Content-Type` or `Authorization`, in any case, stops the export, because OpenAPI ignores it.
+
+### 9.1 Security
+
+`auth` is never dropped. An operation without `auth` stops the export, because the file would then look open to anyone.
+
+| `auth` | `security` of the operation | `components.securitySchemes` |
+|---|---|---|
+| `none` | `[]` | none |
+| `bearer` | `[{ "bearer": [] }]` | `bearer`: `type` `http`, `scheme` `bearer` |
+| `basic` | `[{ "basic": [] }]` | `basic`: `type` `http`, `scheme` `basic` |
+| `api-key header NAME` | `[{ "api-key-header-NAME": [] }]` | the same name: `type` `apiKey`, `in` `header`, `name` `NAME` |
+| `api-key cookie NAME` | `[{ "api-key-cookie-NAME": [] }]` | the same with `cookie` |
+
+### 9.2 Types
+
+| Type | Schema |
+|---|---|
+| `text` | `string` |
+| `count`, `port` | `integer`. `port` also has `minimum` 1 and `maximum` 65535. A `count` with a 64-bit `wire` is a `string` with the pattern `^(?:0\|-?[1-9][0-9]*)$`, unless its limits have both `min` and `max` and keep it within 9007199254740991 on both sides |
+| `number` | `number` |
+| `bool` | `boolean` |
+| `date`, `datetime`, `uuid`, `email`, `url` | `string` with the `format` `date`, `date-time`, `uuid`, `email`, `uri` |
+| `enum:X`, `record:X` | `$ref` to `#/components/schemas/X` |
+| every other type | `string` with `x-tegas-type`, the name of the type. The text is spelled as in SPEC section 7, so money is `"IDR 1500000"` and never a floating point number |
+
+- `X list` is an `array` with `items`. `X map` is an `object` with `additionalProperties`.
+- An enum is a `string` with `enum`. Its numbers are not used.
+- A record is an `object` with `properties`. `required` lists the fields that are `required` or `nullable`, and is left out if there are none.
+- `nullable` adds `"null"` to `type`. For a `$ref` it is `anyOf` with the `$ref` and `{ "type": "null" }`.
+- A `oneof` group adds to `allOf` one `{ "not": { "required": [a, b] } }` for each pair of its fields.
+- The note of a field, parameter or schema is its `description`. The notes of an enum's values are not used. `default` is a JSON value of the type.
+
+### 9.3 Limits
+
+| Limit | Schema |
+|---|---|
+| `min`, `max` on an `integer` or `number` | `minimum`, `maximum` |
+| `min-length`, `max-length` | `minLength`, `maxLength` |
+| `min-items`, `max-items` | `minItems`, `maxItems`, or for a map `minProperties`, `maxProperties` |
+| `pattern P` | `pattern` with `^(?:P)$`, because a pattern in JSON Schema may match any part of the text |
+| `min`, `max` and `currency` on any `string` | `x-tegas-limits`, the limits as written, such as `"min IDR 1; max IDR 100"`. Most tools ignore it |
+
+In a pattern, the short classes are written as ASCII classes: `\d` is `[0-9]`, `\w` is `[0-9A-Za-z_]` and `\s` is `[ \t\n\r]`, and with an upper-case letter the same with `^`. Inside a class only the middle part is written: `[\d.]` is `[0-9.]`. `\D`, `\W` and `\S` inside a class stop the export.
+
+### 9.4 JSON Schema
+
+`json-schema` writes one record that the user names, in the draft 2020-12. It is the schema of that record, with `$schema`, and with every other record and enum that it needs in `$defs`. A `$ref` then starts with `#/$defs/`. All else is as above.
+
+## 10. Protocol buffers
+
+`proto` writes one proto3 file. The export stops if there is no `package`, or if an enum or record has no numbers.
+
+### 10.1 Types
+
+| Type | `wire` that fits | Written if `wire` is blank |
+|---|---|---|
+| `count` | `int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, `fixed32`, `fixed64`, `sfixed32`, `sfixed64` | the export stops |
+| `port` | the same | `uint32` |
+| `number` | `double`, `float`, `string` | the export stops |
+| `bool` | `bool` | `bool` |
+| `text` | `string`, `bytes` (as UTF-8) | `string` |
+| `enum:X`, `record:X` | none, the cell is blank | `X` |
+| every other type | `string` | `string`, spelled as in SPEC section 7 |
+
+SPEC section 13.2 uses the middle column (T1502). A `number` in `double` or `float` can lose digits. The author chooses that by writing it.
+
+### 10.2 Presence
+
+| Presence | One value | `list` or `map` |
+|---|---|---|
+| `required` | a plain field | `repeated T` or `map<string, T>` |
+| `optional` | `optional T` | the same. An empty one and a missing one are then equal |
+| `nullable`, `optional nullable` | stops. If allowed, it is `optional T` | stops. If allowed, as above |
+
+Fields of a `oneof` group are written without `optional`, inside `oneof name { }`, at the place of the first of them.
+
+### 10.3 Names
+
+- A name with `-` stops the export. In a protocol buffer file it would have to be another name.
+- An enum value is written as `PREFIX_VALUE`. The prefix is the name of the enum in upper case, with `_` where a lower-case letter or digit meets an upper-case letter. The value is in upper case, with `_` for `-` and `.`. If the value starts with the prefix and `_` already, the prefix is not repeated. So `open` in `OrderStatus` is `ORDER_STATUS_OPEN`. Reserved names of an enum are written in the same way.
+- Protocol buffers change `user_id` into `userId` in JSON. To keep one name everywhere, a field whose name would change gets `[json_name = "user_id"]`. The changed name drops each `_` and makes the letter after it upper case.
+- The export stops if two fields of a record have the same changed name, such as `user_id` and `userId`; if a `oneof` group has the name of a field; or if two enum values, or a record, enum and service, end up with the same name in the file.
+
+### 10.4 The file
+
+The order is: `syntax`, `package`, the import, then enums, records and services, each kind in document order. One blank line is between all of these. Lines inside braces have two spaces for each level. The output is exactly this:
+
+```proto
+syntax = "proto3";
+
+package shop.orders.v1;
+
+import "google/protobuf/empty.proto";
+
+enum OrderStatus {
+  // Not set
+  ORDER_STATUS_UNKNOWN = 0;
+  ORDER_STATUS_OPEN = 1;
+  reserved 3, 10 to 19;
+  reserved "ORDER_STATUS_LOST";
+}
+
+message Order {
+  // The number on the paper
+  // required
+  string order_no = 1 [json_name = "order_no"];
+  // limits: min 1; max 999
+  optional uint32 qty = 2;
+  oneof contact {
+    string email = 3;
+    string phone = 4;
+  }
+  repeated string tags = 5;
+}
+
+service OrderService {
+  // Ends after 1 h
+  rpc WatchOrders(Order) returns (stream Order);
+  rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+```
+
+- The import is there only if a method uses `empty`.
+- Before a field, value or method there is one comment line with its note, if it has one. Before a field there is then one more, if one of these is there: `required`, `limits: ` and the limits as written, `default: ` and the default, in this order with `; ` between them.
+- `reserved` comes last: all numbers in document order on one line, then all names. A range that ends at the highest number is `N to max`.

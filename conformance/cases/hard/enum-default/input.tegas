@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type        | Presence | Default |
+|-------|-------------|----------|---------|
+| a     | enum:result | optional | pass    |
+
+## B {record}
+
+| Field | Type     | Presence | Default |
+|-------|----------|----------|---------|
+| a     | record:A | optional | x       |

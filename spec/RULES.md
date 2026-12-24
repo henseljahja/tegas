@@ -15,7 +15,7 @@ The examples show only the lines that matter. Complete files are in [`../conform
 | [T1001](#t1001-not-utf8) | not-utf8 | error | meaning change |
 | [T1002](#t1002-byte-order-mark) | byte-order-mark | warning | safe fix |
 | [T1003](#t1003-line-ending) | line-ending | warning | safe fix |
-| [T1004](#t1004-not-nfc) | not-nfc | warning | safe fix |
+| [T1004](#t1004-not-nfc) | not-nfc | warning, or error in a `{data}` section | safe fix, or meaning change in a `{data}` section |
 | [T1005](#t1005-hidden-character) | hidden-character | error | meaning change |
 | [T1006](#t1006-trailing-space) | trailing-space | warning | safe fix |
 | [T1007](#t1007-final-newline) | final-newline | warning | safe fix |
@@ -61,6 +61,7 @@ The examples show only the lines that matter. Complete files are in [`../conform
 | [T1804](#t1804-tag-place) | tag-place | error | meaning change |
 | [T1805](#t1805-key-syntax) | key-syntax | error | meaning change |
 | [T1806](#t1806-embedded-json) | embedded-json | error | meaning change |
+| [T1807](#t1807-data-not-as-record) | data-not-as-record | error | meaning change |
 | [T1901](#t1901-model-table) | model-table | error | meaning change |
 | [T1902](#t1902-field-number) | field-number | error | meaning change |
 | [T1903](#t1903-bad-limits) | bad-limits | error | meaning change |
@@ -116,9 +117,9 @@ Bad: `title: A` and CR LF
 
 ### T1004 not-nfc
 
-A line is not in Unicode form NFC.
+A line is not in Unicode form NFC. In a `{data}` section it is an error, because the repair could change a file name, a key or a script.
 
-Severity: warning. Repair: safe fix.
+Severity: warning, or error in a `{data}` section. Repair: safe fix, or meaning change in a `{data}` section.
 
 Good: `é` as U+00E9
 
@@ -166,7 +167,7 @@ Bad: `-`, a tab, `one`
 
 ### T1009 too-big
 
-The file, a line or the nesting of lists is over a limit of the spec, section 16.
+The file, a line, the standard form or the nesting of lists is over a limit of the spec, section 16.
 
 Severity: error. Repair: meaning change.
 
@@ -383,7 +384,7 @@ and more
 
 ### T1305 list-number
 
-A numbered list does not start at 1 or skips a number.
+A numbered list does not start at 1, skips a number, or has a zero in front.
 
 Severity: error. Repair: meaning change.
 
@@ -577,7 +578,7 @@ Bad:
 
 ### T1502 bad-value
 
-The text does not fit its type. The message names the type and shows a right example.
+The text does not fit its type. The message names the type and shows a right example. In a list, a comma inside an item needs inline code around the item.
 
 Severity: error. Repair: meaning change.
 
@@ -613,7 +614,7 @@ Bad:
 
 ### T1504 secret-in-file
 
-A key that holds a secret has a plain value, or the file holds a private key. Use a reference.
+A key that holds a secret has a plain value, a text holds a password, or the file holds a private key. Use a reference.
 
 Severity: error. Repair: meaning change.
 
@@ -633,7 +634,7 @@ Bad:
 
 ### T1601 column-name
 
-A column without a name, with the name or key of another column, or with a wrong header.
+A column without a name, with the name or key of another column, or with a wrong header. If two names give the same key, add a key of your own: `Max size {count #max-size-2}`.
 
 Severity: error. Repair: meaning change.
 
@@ -909,7 +910,7 @@ Bad:
 
 ### T1804 tag-place
 
-A heading tag that is unknown or at a wrong place.
+A heading tag that is unknown or at a wrong place, or a heading without a tag inside a tagged section.
 
 Severity: error. Repair: meaning change.
 
@@ -963,11 +964,29 @@ Bad:
 { "a": 1, "a": 2 }
 ```
 
+### T1807 data-not-as-record
+
+The data does not fit the record that its heading names: an unknown key, a missing one, another type, or a value outside the limits.
+
+Severity: error. Repair: meaning change.
+
+Good:
+
+```text
+## App {data:Settings}
+
+| Key  | Type | Value |
+|------|------|-------|
+| port | port | 80    |
+```
+
+Bad: `prot` instead of `port`, when the record `Settings` has only `port`
+
 ## Models
 
 ### T1901 model-table
 
-The table of a model section is missing, or has wrong columns or keys.
+The table of a model section is missing, or has wrong columns or keys. An operation needs `{responses}`.
 
 Severity: error. Repair: meaning change.
 
@@ -1005,7 +1024,7 @@ Bad:
 
 ### T1903 bad-limits
 
-Limits with a wrong spelling, a wrong order, or for a wrong type.
+Limits with a wrong spelling, a wrong order, or for a wrong type, or a default outside them.
 
 Severity: error. Repair: meaning change.
 
@@ -1023,7 +1042,7 @@ max 9; min 1
 
 ### T1904 model-name-repeated
 
-Two records, fields, operations or other parts have the same name.
+Two records, fields, operations or other parts have the same name, or two answers of one operation have the same status.
 
 Severity: error. Repair: meaning change.
 
@@ -1075,7 +1094,7 @@ Bad:
 
 ### T1907 number-changed
 
-Compared with the older version, a field number changed, moved, or was dropped without being reserved. Old programs would read the wrong field.
+Compared with the older version, something changed that breaks old programs: a field number, a type, a reserved number, or a part of the API that is gone. An old program would fail or read the wrong field.
 
 Severity: error. Repair: meaning change.
 
@@ -1105,7 +1124,7 @@ profile: uat@9.9
 
 ### T2002 profile-invalid
 
-The profile file is wrong, holds a rule kind that the program does not know, or is a changed copy of a released one.
+The profile file is wrong, uses a type where it is not allowed, holds a rule kind that the program does not know, or is a changed copy of a released one.
 
 Severity: error. Repair: meaning change.
 

@@ -1,0 +1,24 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key      | Type   | Value      |
+|----------|--------|------------|
+| a        | text   | no         |
+| b        | text   | on         |
+| c        | text   | 0123       |
+| d        | text   | 1_000      |
+| e        | text   | 12:30      |
+| f        | date   | 2026-12-24 |
+| g        | text   | ~          |
+| h        | text   | null       |
+| i        | quoted | ""         |
+| no       | count  | 1          |
+| 1        | count  | 2          |
+| Off      | bool   | true       |
+| x."a: b" | null   | null       |
+| a-b.c_d  | number | 1.5        |

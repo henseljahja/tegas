@@ -1,0 +1,10 @@
+{
+  "about": "Line breaks, quotes, hidden characters and an emoji.",
+  "spec": "TARGETS 3",
+  "format": "unchanged",
+  "targets": {
+    "yaml": "written",
+    "toml": "written",
+    "env": "stops"
+  }
+}

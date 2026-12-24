@@ -1,0 +1,8 @@
+{
+  "about": "A service has no place in OpenAPI.",
+  "spec": "TARGETS 8",
+  "format": "unchanged",
+  "targets": {
+    "openapi": "stops"
+  }
+}

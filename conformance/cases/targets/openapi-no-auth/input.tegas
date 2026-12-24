@@ -1,0 +1,25 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value                      |
+|---------|----------------------------|
+| version | 1.2.0                      |
+| server  | https://api.vendor.example |
+
+## a {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |

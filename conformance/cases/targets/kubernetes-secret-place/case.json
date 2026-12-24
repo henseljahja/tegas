@@ -1,0 +1,8 @@
+{
+  "about": "A reference in a place where Kubernetes cannot read it.",
+  "spec": "TARGETS 6",
+  "format": "unchanged",
+  "targets": {
+    "kubernetes": "stops"
+  }
+}

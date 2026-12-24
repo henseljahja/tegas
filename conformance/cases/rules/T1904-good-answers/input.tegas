@@ -1,0 +1,26 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## a {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+### Responses {responses}
+
+| Status | Media type       | Type      |
+|--------|------------------|-----------|
+| 200    | text/plain       | text      |
+| 200    | application/json | text list |
+
+### Errors {errors}
+
+| Status | Code | Type |
+|--------|------|------|
+| 409    | one  |      |
+| 409    | two  |      |

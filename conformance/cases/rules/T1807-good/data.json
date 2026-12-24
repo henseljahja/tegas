@@ -1,0 +1,28 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "host": "",
+      "port": 80,
+      "pool": 50,
+      "level": "pass",
+      "note": null,
+      "password": "env:DB_PASSWORD",
+      "labels": {},
+      "tags": [
+        "a",
+        "b"
+      ],
+      "mounts": [
+        {
+          "path": "/a"
+        },
+        {
+          "path": "/b",
+          "size": "1 GiB"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,15 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[x]{Date}
+
+[x]{date optional}
+
+[x]{}
+
+[x]{text:}
+
+[x]{ date }

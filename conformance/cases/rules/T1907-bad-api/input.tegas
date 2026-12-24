@@ -1,0 +1,59 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## add {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | POST  |
+| path   | /a    |
+
+### Parameters {parameters}
+
+| Name | In     | Type | Presence |
+|------|--------|------|----------|
+| q    | query  | text | required |
+| k    | header | text | required |
+
+### Request {request}
+
+| Media type       | Type         | Presence |
+|------------------|--------------|----------|
+| application/json | record:Order | required |
+
+### Responses {responses}
+
+| Status | Media type       | Type |
+|--------|------------------|------|
+| 200    | application/json | text |
+
+## Order {record}
+
+| Field | Type        | Presence |
+|-------|-------------|----------|
+| id    | id          | required |
+| n     | count       | required |
+| line  | record:Line | required |
+
+## Line {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| sku   | text | required |
+| size  | text | required |
+| note  | text | optional |
+
+## Kind {enum}
+
+| Value |
+|-------|
+| x     |
+
+## S {service}
+
+| Method | Request     | Response           |
+|--------|-------------|--------------------|
+| Get    | record:Line | stream record:Line |

@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type      | Presence | Limits                    | Default |
+|-------|-----------|----------|---------------------------|---------|
+| a     | money     | optional | min IDR 0.01; max IDR 100 | IDR 100 |
+| b     | quantity  | required | min 1 kg; max 2.5 kg      |         |
+| c     | size      | optional | max 1 GiB                 | 512 MiB |
+| d     | duration  | required | min 1s; max 1m30s         |         |
+| e     | money     | optional | currency IDR USD          | USD 5   |
+| f     | text list | required | max-length 9; max-items 3 |         |
+| g     | count map | required | min 1; max-items 3        |         |

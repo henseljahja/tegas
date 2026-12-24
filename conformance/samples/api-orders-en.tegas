@@ -17,18 +17,18 @@ date: 2026-12-01
 
 ## How to log in
 
-Send an access key in the header `Authorization`. Ask the shop team for a key.
+Send an access key in the header `Authorization`, after the word `Bearer`. Ask the shop team for a key.
 
 ## createOrder {operation}
 
-Makes one order. Send the same `Idempotency-Key` again if you got no answer. You will not get a second order.
+Makes one order. Send the same `Idempotency-Key` again if you got no answer. You will not get a second order. The access key needs the right `orders:write`.
 
-| Key     | Value                                  |
-|---------|----------------------------------------|
-| method  | POST                                   |
-| path    | /orders                                |
-| summary | Make an order                          |
-| auth    | access key with the right orders:write |
+| Key     | Value         |
+|---------|---------------|
+| method  | POST          |
+| path    | /orders       |
+| summary | Make an order |
+| auth    | bearer        |
 
 ### Parameters {parameters}
 
@@ -61,6 +61,7 @@ Makes one order. Send the same `Idempotency-Key` again if you got no answer. You
 |--------|---------|
 | method | GET     |
 | path   | /orders |
+| auth   | bearer  |
 
 ### Parameters {parameters}
 
@@ -81,6 +82,7 @@ Makes one order. Send the same `Idempotency-Key` again if you got no answer. You
 |------------|----------------------|
 | method     | DELETE               |
 | path       | `/orders/{order-id}` |
+| auth       | bearer               |
 | deprecated | true                 |
 
 ### Parameters {parameters}

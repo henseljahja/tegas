@@ -1,0 +1,8 @@
+{
+  "about": "Values for an env file.",
+  "spec": "TARGETS 5",
+  "format": "unchanged",
+  "targets": {
+    "env": "written"
+  }
+}

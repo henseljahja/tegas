@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package shop.orders.v1;
+
+import "google/protobuf/empty.proto";
+
+enum OrderStatus {
+  // Not set
+  ORDER_STATUS_UNKNOWN = 0;
+  ORDER_STATUS_OPEN = 1;
+  ORDER_STATUS_PAID = 2;
+  reserved 3, 10 to 19;
+  reserved "ORDER_STATUS_LOST";
+}
+
+message Order {
+  // The number on the paper
+  // required
+  string order_no = 1 [json_name = "order_no"];
+  // limits: min 1; max 999
+  optional uint32 qty = 2;
+  oneof contact {
+    string email = 3;
+    string phone = 4;
+  }
+  repeated string tags = 5;
+  // default: open
+  optional OrderStatus status = 6;
+  // required; limits: currency IDR
+  map<string, string> total = 7;
+  // required
+  uint32 port = 8;
+  reserved 9, 100 to max;
+  reserved "buyer";
+}
+
+service Orders {
+  // Ends after 1 h
+  rpc Watch(Order) returns (stream Order);
+  rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
+}

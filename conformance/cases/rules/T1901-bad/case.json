@@ -1,5 +1,5 @@
 {
-  "about": "A record without `presence`, one without a table, one with an unknown column, and an operation without a path and without responses.",
+  "about": "A record without `presence`, one without a table, one with an unknown column, and an operation without a path and without responses, which is two errors.",
   "spec": "13",
   "format": "unchanged"
 }

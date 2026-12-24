@@ -1,0 +1,18 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value |
+|---------|-------|
+| version | 1.0   |
+| package | a.v1  |
+
+## A {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| a     | text | required |

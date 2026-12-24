@@ -1,0 +1,13 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type       | Value                       |
+|-----|------------|-----------------------------|
+| a   | text list  | --opts\=a\,b, --v           |
+| b   | regex list | `a{1,3}`, `[x,y]`, b        |
+| c   | text list  | a\`\,b, c                   |

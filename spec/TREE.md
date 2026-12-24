@@ -6,7 +6,7 @@ This file defines the document tree as JSON. Every Tegas program can write it. T
 
 - A member without a value is **left out**. `null` and empty lists are never written, with one exception: `blocks`, `columns` and `rows` are always there.
 - All numbers from the document are text, so that no digit is lost. Only positions, levels and the two version members are JSON numbers.
-- Text is what the reader sees: escapes are resolved, runs of spaces are one space, and it is in NFC.
+- Text is what the reader sees: escapes are resolved, runs of spaces are one space (but kept in value texts), and it is in NFC.
 - The order of members does not matter. The order of lists does.
 - A tree can be made for a file with errors. A broken block becomes a `broken` node.
 
@@ -61,7 +61,7 @@ cell:   { "pos" }                               a blank cell
         { "label", "pos" }                      the marker of a total or subtotal
 ```
 
-`options` is in the order `list`, `sum`, `optional`. In `list` cells, `raw` is the items with `, ` between them. In data and model sections, cells of columns without a type have only `raw`, except `note`, which has `content`. The cell in a Value column of a key table also has `value` or `items`, by the type in its row.
+`options` is in the order `list`, `sum`, `optional`. In `list` cells, `raw` is the items with `, ` between them. An item can hold a comma, so use `items` to tell them apart. An item with a wrong comma (SPEC 8.1) is one item. In data and model sections, cells of columns without a type have only `raw`, except `note`, which has `content`. The cell in a Value column of a key table also has `value` or `items`, by the type in its row.
 
 ## Inline nodes
 

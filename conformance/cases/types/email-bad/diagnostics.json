@@ -5,5 +5,6 @@
   {"code": "T1502", "severity": "error", "line": 13, "column": 2, "fix": "meaning"},
   {"code": "T1502", "severity": "error", "line": 15, "column": 2, "fix": "meaning"},
   {"code": "T1502", "severity": "error", "line": 17, "column": 2, "fix": "meaning"},
-  {"code": "T1502", "severity": "error", "line": 19, "column": 2, "fix": "meaning"}
+  {"code": "T1502", "severity": "error", "line": 19, "column": 2, "fix": "meaning"},
+  {"code": "T1502", "severity": "error", "line": 21, "column": 2, "fix": "meaning"}
 ]

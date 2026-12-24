@@ -1,0 +1,8 @@
+{
+  "about": "Comments, names in JSON, a group, reserved numbers, prefixes and an import.",
+  "spec": "TARGETS 10",
+  "format": "unchanged",
+  "targets": {
+    "proto": "written"
+  }
+}

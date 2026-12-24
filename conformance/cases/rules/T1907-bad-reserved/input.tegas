@@ -1,0 +1,12 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type | Number | Presence |
+|-------|------|--------|----------|
+| a     | text | 1      | required |
+| new   | text | 3      | required |

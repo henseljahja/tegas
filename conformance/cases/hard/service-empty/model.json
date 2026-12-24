@@ -1,0 +1,18 @@
+{
+  "services": [
+    {
+      "name": "S",
+      "methods": [
+        {
+          "name": "Ping",
+          "request": {
+            "empty": true
+          },
+          "response": {
+            "empty": true
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+a = "x\ty \"z\" \\ \u200b"
+b = "\U000e0001"
+run = "echo \"é 😀\"\n\nexit\n"

@@ -1,0 +1,9 @@
+{
+  "about": "A secret as an environment variable, a size, and two objects.",
+  "spec": "TARGETS 6",
+  "format": "unchanged",
+  "targets": {
+    "kubernetes": "written",
+    "yaml": "stops"
+  }
+}

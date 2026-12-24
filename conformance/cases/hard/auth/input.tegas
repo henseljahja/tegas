@@ -1,0 +1,103 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## o0 {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /0    |
+| auth   | none  |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## o1 {operation}
+
+| Key    | Value  |
+|--------|--------|
+| method | GET    |
+| path   | /1     |
+| auth   | bearer |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## o2 {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /2    |
+| auth   | basic |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## o3 {operation}
+
+| Key    | Value                |
+|--------|----------------------|
+| method | GET                  |
+| path   | /3                   |
+| auth   | api-key header X-Key |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## o4 {operation}
+
+| Key    | Value                  |
+|--------|------------------------|
+| method | GET                    |
+| path   | /4                     |
+| auth   | api-key cookie session |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## o5 {operation}
+
+| Key    | Value             |
+|--------|-------------------|
+| method | GET               |
+| path   | /5                |
+| auth   | api-key query key |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## o6 {operation}
+
+| Key    | Value             |
+|--------|-------------------|
+| method | GET               |
+| path   | /6                |
+| auth   | a key with rights |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |

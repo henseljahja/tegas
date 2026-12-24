@@ -1,0 +1,5 @@
+{
+  "about": "A default of an enum, and a default on a record, which is not allowed.",
+  "spec": "13.2",
+  "format": "unchanged"
+}

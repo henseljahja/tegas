@@ -1,0 +1,22 @@
+name = "web"
+tags = ["a", "b"]
+none = []
+hours = [[1, 5], { a = 2E5 }, []]
+
+[server]
+port = 8080
+
+[[server.mounts]]
+path = "/data"
+ro = true
+
+[[server.mounts]]
+path = "/tmp"
+
+[log]
+level = "info"
+
+[[box]]
+n = 1
+
+[box.opt]

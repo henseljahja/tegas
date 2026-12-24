@@ -1,0 +1,11 @@
+{
+  "about": "Texts that some YAML readers take for something else, and keys of the same kind.",
+  "spec": "TARGETS 3",
+  "format": "unchanged",
+  "targets": {
+    "yaml": "written",
+    "json": "written",
+    "toml": "stops",
+    "env": "stops"
+  }
+}

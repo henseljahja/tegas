@@ -1,0 +1,5 @@
+{
+  "about": "In a data section a separate accent is an error, also in a code block. The first one is outside, so it is a warning.",
+  "spec": "3",
+  "format": "refused"
+}

@@ -1,0 +1,12 @@
+[
+  {"code": "T1907", "severity": "error", "line": 1, "column": 1, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 7, "column": 1, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 18, "column": 3, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 19, "column": 3, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 31, "column": 3, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 38, "column": 3, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 46, "column": 3, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 49, "column": 1, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 55, "column": 1, "fix": "meaning"},
+  {"code": "T1907", "severity": "error", "line": 59, "column": 3, "fix": "meaning"}
+]

@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key                                       | Type       | Value                  |
+|-------------------------------------------|------------|------------------------|
+| services.db.image                         | text       | registry.example/db:16 |
+| services.db.environment.POSTGRES_PASSWORD | secret-ref | env:DB_PASSWORD        |
+| services.db.command                       | text       | echo $HOME             |
+| services.db.mem_limit                     | size       | 512 MiB                |
+| services.db.shm_size                      | size       | 10 GB                  |
+| services.db.memswap_limit                 | size       | 1 TiB                  |
+| services.db.healthcheck.interval          | duration   | 1m30s                  |

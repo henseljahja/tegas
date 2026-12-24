@@ -1,0 +1,10 @@
+{
+  "about": "Maps, lists, items, empty ones, and lists in lists.",
+  "spec": "TARGETS 3",
+  "format": "unchanged",
+  "targets": {
+    "yaml": "written",
+    "toml": "written",
+    "env": "stops"
+  }
+}

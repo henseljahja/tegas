@@ -1,0 +1,14 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| a   | count | x     |
+| a   | count | 1     |
+| b   | day   | x     |
+| b.c | count | 1     |

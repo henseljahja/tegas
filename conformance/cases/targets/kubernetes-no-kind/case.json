@@ -1,0 +1,8 @@
+{
+  "about": "An object without a kind.",
+  "spec": "TARGETS 6",
+  "format": "unchanged",
+  "targets": {
+    "kubernetes": "stops"
+  }
+}

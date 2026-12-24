@@ -1,0 +1,11 @@
+{
+  "about": "One more than that.",
+  "spec": "TARGETS 1.2",
+  "format": "unchanged",
+  "targets": {
+    "json": "stops",
+    "yaml": "stops",
+    "toml": "stops",
+    "env": "stops"
+  }
+}

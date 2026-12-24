@@ -1,0 +1,10 @@
+{
+  "about": "Sixteen digits are too many for a program that keeps them as a binary number.",
+  "spec": "TARGETS 1.2",
+  "format": "unchanged",
+  "targets": {
+    "json": "stops",
+    "yaml": "stops",
+    "toml": "stops"
+  }
+}

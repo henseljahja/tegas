@@ -21,3 +21,11 @@ title: Test
 [`a*?`]{regex}
 
 [`*a`]{regex}
+
+[`[a&&b]`]{regex}
+
+[`[a~~b]`]{regex}
+
+[`a\-b`]{regex}
+
+[`[a--b]`]{regex}

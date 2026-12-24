@@ -7,5 +7,9 @@
   {"code": "T1502", "severity": "error", "line": 17, "column": 2, "fix": "meaning"},
   {"code": "T1502", "severity": "error", "line": 19, "column": 2, "fix": "meaning"},
   {"code": "T1502", "severity": "error", "line": 21, "column": 2, "fix": "meaning"},
-  {"code": "T1502", "severity": "error", "line": 23, "column": 2, "fix": "meaning"}
+  {"code": "T1502", "severity": "error", "line": 23, "column": 2, "fix": "meaning"},
+  {"code": "T1502", "severity": "error", "line": 25, "column": 2, "fix": "meaning"},
+  {"code": "T1502", "severity": "error", "line": 27, "column": 2, "fix": "meaning"},
+  {"code": "T1502", "severity": "error", "line": 29, "column": 2, "fix": "meaning"},
+  {"code": "T1502", "severity": "error", "line": 31, "column": 2, "fix": "meaning"}
 ]

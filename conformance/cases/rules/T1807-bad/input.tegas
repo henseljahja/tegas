@@ -1,0 +1,43 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data:Settings}
+
+| Key   | Type      | Value   |
+|-------|-----------|---------|
+| hots  | text      | a       |
+| port  | count     | 80      |
+| pool  | count     | 51      |
+| level | null      | null    |
+| tags  | text list | a, b, c |
+
+### mounts {list}
+
+| path {path optional} | mode {text} |
+|----------------------|-------------|
+| /a                   | r           |
+|                      | r           |
+
+## Settings {record}
+
+| Field    | Type              | Presence          | Limits        |
+|----------|-------------------|-------------------|---------------|
+| host     | text              | required          |               |
+| port     | port              | required          |               |
+| pool     | count             | optional          | min 1; max 50 |
+| level    | enum:result       | optional          |               |
+| note     | text              | optional nullable |               |
+| password | text              | optional          |               |
+| tags     | text list         | optional          | max-items 2   |
+| mounts   | record:Mount list | optional          |               |
+| labels   | text map          | optional          |               |
+
+## Mount {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| path  | path | required |
+| size  | size | optional |

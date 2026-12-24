@@ -13,3 +13,5 @@ title: Test
 [./a]{path}
 
 [/a/./b]{path}
+
+[`C:\app`]{path}

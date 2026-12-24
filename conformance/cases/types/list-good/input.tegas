@@ -1,0 +1,9 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| A {text list} | B {cron list}              |
+|---------------|----------------------------|
+| a, b c        | `0 7 * * 1,3`, `0 8 1 * *` |

@@ -1,0 +1,9 @@
+{
+  "about": "Secrets from the environment, dollar signs, sizes and durations.",
+  "spec": "TARGETS 7",
+  "format": "unchanged",
+  "targets": {
+    "compose": "written",
+    "yaml": "stops"
+  }
+}

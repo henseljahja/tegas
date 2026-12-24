@@ -1,0 +1,8 @@
+{
+  "about": "A count without `wire`. The width is not guessed.",
+  "spec": "TARGETS 10.1",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

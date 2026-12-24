@@ -1,0 +1,54 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value          |
+|---------|----------------|
+| version | 1.0            |
+| package | shop.orders.v1 |
+
+## OrderStatus {enum}
+
+| Value             | Number | Note    |
+|-------------------|--------|---------|
+| unknown           | 0      | Not set |
+| open              | 1      |         |
+| ORDER_STATUS_PAID | 2      |         |
+
+### Old {reserved}
+
+| Number   | Name |
+|----------|------|
+| 3        | lost |
+| 10 to 19 |      |
+
+## Order {record}
+
+| Field    | Type             | Number | Presence | Limits         | Default | Oneof   | Wire   | Note                    |
+|----------|------------------|--------|----------|----------------|---------|---------|--------|-------------------------|
+| order_no | id               | 1      | required |                |         |         |        | The number on the paper |
+| qty      | count            | 2      | optional | min 1; max 999 |         |         | uint32 |                         |
+| email    | email            | 3      | optional |                |         | contact |        |                         |
+| tags     | text list        | 5      | optional |                |         |         |        |                         |
+| phone    | phone            | 4      | optional |                |         | contact |        |                         |
+| status   | enum:OrderStatus | 6      | optional |                | open    |         |        |                         |
+| total    | money map        | 7      | required | currency IDR   |         |         |        |                         |
+| port     | port             | 8      | required |                |         |         |        |                         |
+
+### Not used {reserved}
+
+| Number     | Name  |
+|------------|-------|
+| 9          | buyer |
+| 100 to max |       |
+
+## Orders {service}
+
+| Method | Request      | Response            | Note           |
+|--------|--------------|---------------------|----------------|
+| Watch  | record:Order | stream record:Order | Ends after 1 h |
+| Ping   | empty        | empty               |                |

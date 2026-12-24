@@ -1,0 +1,11 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## S {service}
+
+| Method | Request | Response |
+|--------|---------|----------|
+| Ping   | empty   | empty    |

@@ -1,0 +1,8 @@
+{
+  "about": "Security, errors that share a status, 64-bit numbers, whole patterns, money, null and a group.",
+  "spec": "TARGETS 9",
+  "format": "unchanged",
+  "targets": {
+    "openapi": "written"
+  }
+}

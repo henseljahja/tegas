@@ -1,0 +1,5 @@
+{
+  "about": "Items with a comma: as code, and with a backslash. `fmt` writes code where it can.",
+  "spec": "8.1",
+  "format": "changed"
+}

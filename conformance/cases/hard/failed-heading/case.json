@@ -1,0 +1,5 @@
+{
+  "about": "What is below a heading that failed is checked by itself. The key `x` is not a second one, but `y` is. `port` is still checked.",
+  "spec": "12.3",
+  "format": "unchanged"
+}

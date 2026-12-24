@@ -1,0 +1,10 @@
+{
+  "about": "Fifteen digits. Zeros in front do not count.",
+  "spec": "TARGETS 1.2",
+  "format": "unchanged",
+  "targets": {
+    "yaml": "written",
+    "toml": "written",
+    "json": "written"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "about": "A key with a wrong value still counts as set.",
+  "spec": "12.3",
+  "format": "unchanged"
+}

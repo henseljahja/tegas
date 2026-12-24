@@ -1,0 +1,51 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data:Settings}
+
+| Key      | Type        | Value           |
+|----------|-------------|-----------------|
+| host     | quoted      | ""              |
+| port     | port        | 80              |
+| pool     | count       | 50              |
+| level    | enum:result | pass            |
+| note     | null        | null            |
+| password | secret-ref  | env:DB_PASSWORD |
+| labels   | empty       | map             |
+
+### tags {json}
+
+```json
+["a", "b"]
+```
+
+### mounts {list}
+
+| path {path} | size {size optional} |
+|-------------|----------------------|
+| /a          |                      |
+| /b          | 1 GiB                |
+
+## Settings {record}
+
+| Field    | Type              | Presence          | Limits        |
+|----------|-------------------|-------------------|---------------|
+| host     | text              | required          |               |
+| port     | port              | required          |               |
+| pool     | count             | optional          | min 1; max 50 |
+| level    | enum:result       | optional          |               |
+| note     | text              | optional nullable |               |
+| password | text              | optional          |               |
+| tags     | text list         | optional          | max-items 2   |
+| mounts   | record:Mount list | optional          |               |
+| labels   | text map          | optional          |               |
+
+## Mount {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| path  | path | required |
+| size  | size | optional |

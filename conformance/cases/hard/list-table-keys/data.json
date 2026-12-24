@@ -1,0 +1,20 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "a": [
+        {
+          "max_size": 1,
+          "max-size": 2,
+          "Name": "x",
+          "name": "y",
+          "b": {
+            "c": "z"
+          },
+          "b-c": "w"
+        }
+      ]
+    }
+  }
+]

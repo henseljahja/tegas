@@ -1,0 +1,92 @@
+{
+  "records": [
+    {
+      "name": "A",
+      "fields": [
+        {
+          "name": "a",
+          "type": {
+            "name": "money"
+          },
+          "presence": "optional",
+          "limits": {
+            "min": "IDR 0.01",
+            "max": "IDR 100"
+          },
+          "default": "IDR 100"
+        },
+        {
+          "name": "b",
+          "type": {
+            "name": "quantity"
+          },
+          "presence": "required",
+          "limits": {
+            "min": "1 kg",
+            "max": "2.5 kg"
+          }
+        },
+        {
+          "name": "c",
+          "type": {
+            "name": "size"
+          },
+          "presence": "optional",
+          "limits": {
+            "max": "1 GiB"
+          },
+          "default": "512 MiB"
+        },
+        {
+          "name": "d",
+          "type": {
+            "name": "duration"
+          },
+          "presence": "required",
+          "limits": {
+            "min": "1s",
+            "max": "1m30s"
+          }
+        },
+        {
+          "name": "e",
+          "type": {
+            "name": "money"
+          },
+          "presence": "optional",
+          "limits": {
+            "currency": [
+              "IDR",
+              "USD"
+            ]
+          },
+          "default": "USD 5"
+        },
+        {
+          "name": "f",
+          "type": {
+            "name": "text",
+            "list": true
+          },
+          "presence": "required",
+          "limits": {
+            "max-length": "9",
+            "max-items": "3"
+          }
+        },
+        {
+          "name": "g",
+          "type": {
+            "name": "count",
+            "map": true
+          },
+          "presence": "required",
+          "limits": {
+            "min": "1",
+            "max-items": "3"
+          }
+        }
+      ]
+    }
+  ]
+}

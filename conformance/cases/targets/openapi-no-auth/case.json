@@ -1,0 +1,8 @@
+{
+  "about": "An operation that does not say how a caller logs in.",
+  "spec": "TARGETS 9.1",
+  "format": "unchanged",
+  "targets": {
+    "openapi": "stops"
+  }
+}

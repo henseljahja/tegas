@@ -1,0 +1,92 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Api {api}
+
+| Key     | Value                      |
+|---------|----------------------------|
+| version | 1.2.0                      |
+| server  | https://api.vendor.example |
+
+## addOrder {operation}
+
+| Key     | Value                |
+|---------|----------------------|
+| method  | POST                 |
+| path    | `/orders/{shop}`     |
+| summary | Make an order        |
+| auth    | api-key header X-Key |
+
+### Parameters {parameters}
+
+| Name  | In    | Type  | Presence | Limits         | Default | Note     |
+|-------|-------|-------|----------|----------------|---------|----------|
+| shop  | path  | id    | required |                |         |          |
+| limit | query | count | optional | min 1; max 100 | 20      | How many |
+
+### Request {request}
+
+| Media type       | Type         | Presence |
+|------------------|--------------|----------|
+| application/json | record:Order | required |
+
+### Responses {responses}
+
+| Status | Media type       | Type              | Note       |
+|--------|------------------|-------------------|------------|
+| 200    | application/json | record:Order list | All orders |
+| 204    |                  |                   |            |
+
+### Errors {errors}
+
+| Status | Code      | Type           | Note     |
+|--------|-----------|----------------|----------|
+| 409    | key-used  | record:Problem | Same key |
+| 409    | closed    | text           |          |
+| 422    | bad-order |                |          |
+
+## health {operation}
+
+| Key        | Value   |
+|------------|---------|
+| method     | GET     |
+| path       | /health |
+| auth       | none    |
+| deprecated | true    |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## Status {enum}
+
+| Value |
+|-------|
+| open  |
+| paid  |
+
+## Order {record}
+
+| Field  | Type        | Presence          | Limits                              | Default | Oneof   | Wire  | Note     |
+|--------|-------------|-------------------|-------------------------------------|---------|---------|-------|----------|
+| sku    | text        | required          | `max-length 9; pattern a\|\d+[\w.]` |         |         |       |          |
+| total  | money       | required          | min IDR 1; max IDR 100              |         |         |       | With tax |
+| big    | count       | required          |                                     |         |         | int64 |          |
+| small  | count       | optional          | min 0; max 9                        | 1       |         | int64 |          |
+| status | enum:Status | nullable          |                                     |         |         |       |          |
+| note   | text        | optional nullable |                                     |         |         |       |          |
+| at     | datetime    | optional          |                                     |         |         |       |          |
+| labels | text map    | optional          | max-items 5                         |         |         |       |          |
+| mail   | email       | optional          |                                     |         | contact |       |          |
+| phone  | phone       | optional          |                                     |         | contact |       |          |
+
+## Problem {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| code  | id   | required |

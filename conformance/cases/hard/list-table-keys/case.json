@@ -1,0 +1,5 @@
+{
+  "about": "Column names of a `list` table are paths. Different paths may give the same column key.",
+  "spec": "12.3",
+  "format": "unchanged"
+}

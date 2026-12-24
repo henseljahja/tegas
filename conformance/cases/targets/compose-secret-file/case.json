@@ -1,0 +1,8 @@
+{
+  "about": "Compose has no form for a secret in a file here.",
+  "spec": "TARGETS 1.1",
+  "format": "unchanged",
+  "targets": {
+    "compose": "stops"
+  }
+}

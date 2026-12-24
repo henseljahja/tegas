@@ -1,0 +1,8 @@
+{
+  "about": "A field that may be null.",
+  "spec": "TARGETS 10.2",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

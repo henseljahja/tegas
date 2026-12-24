@@ -1,0 +1,31 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key           | Type            | Value                      |
+|---------------|-----------------|----------------------------|
+| db.password   | secret-ref      | vault:kv/shop#password     |
+| keys.api_keys | secret-ref list | env:KEY_A, env:KEY_B       |
+| mountToken    | bool            | false                      |
+| old-secret    | null            | null                       |
+| secrets       | empty           | list                       |
+| max_tokens    | count           | 4096                       |
+| a             | text            | DB_PASSWORD=$DB_PASSWORD   |
+| b             | text            | --max-tokens=4096          |
+| c             | text            | https://a.example:8080/x@y |
+
+### credentials {map}
+
+| Key  | Type | Value |
+|------|------|-------|
+| user | text | app   |
+
+### labels {list}
+
+| name {text}    | value {text} |
+|----------------|--------------|
+| Reset password | x            |

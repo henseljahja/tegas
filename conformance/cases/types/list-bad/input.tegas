@@ -1,0 +1,10 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+| A {text list} | B {count list} |
+|---------------|----------------|
+| a, --o=b,c    | 1, x, 3        |
+| a, , b        | 1,             |

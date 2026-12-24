@@ -1,0 +1,44 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## a {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+### Parameters {parameters}
+
+| Name  | In    | Type  | Presence | Limits         | Default |
+|-------|-------|-------|----------|----------------|---------|
+| limit | query | count | optional | min 1; max 100 | 20      |
+| page  | query | count | optional | min 1          | 0       |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## b {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /b    |
+
+### Parameters {parameters}
+
+| Name | In    | Type | Presence | Default |
+|------|-------|------|----------|---------|
+| q    | query | text | required | x       |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |

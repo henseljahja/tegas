@@ -1,0 +1,215 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Test",
+    "version": "1.2.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.vendor.example"
+    }
+  ],
+  "paths": {
+    "/orders/{shop}": {
+      "post": {
+        "operationId": "addOrder",
+        "summary": "Make an order",
+        "security": [
+          {
+            "api-key-header-X-Key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "x-tegas-type": "id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Status 204"
+          },
+          "409": {
+            "description": "key-used: Same key; closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "bad-order"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Status 204"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "api-key-header-X-Key": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Key"
+      }
+    },
+    "schemas": {
+      "Status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "paid"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "required": [
+          "sku",
+          "total",
+          "big",
+          "status"
+        ],
+        "allOf": [
+          {
+            "not": {
+              "required": [
+                "mail",
+                "phone"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 9,
+            "pattern": "^(?:a|[0-9]+[0-9A-Za-z_.])$"
+          },
+          "total": {
+            "type": "string",
+            "x-tegas-type": "money",
+            "x-tegas-limits": "min IDR 1; max IDR 100",
+            "description": "With tax"
+          },
+          "big": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "small": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "default": 1
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 5
+          },
+          "mail": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string",
+            "x-tegas-type": "phone"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "x-tegas-type": "id"
+          }
+        }
+      }
+    }
+  }
+}

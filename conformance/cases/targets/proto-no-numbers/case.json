@@ -1,0 +1,8 @@
+{
+  "about": "A record without numbers.",
+  "spec": "TARGETS 10",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

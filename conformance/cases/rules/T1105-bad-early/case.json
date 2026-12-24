@@ -1,0 +1,5 @@
+{
+  "about": "A later line that is not in NFC is not reported, because checking stops before it.",
+  "spec": "2",
+  "format": "refused"
+}

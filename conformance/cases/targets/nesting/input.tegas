@@ -1,0 +1,35 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key         | Type      | Value |
+|-------------|-----------|-------|
+| name        | text      | web   |
+| server.port | port      | 8080  |
+| log.level   | text      | info  |
+| tags        | text list | a, b  |
+| none        | empty     | list  |
+
+### server.mounts {list}
+
+| path {path} | ro {bool optional} |
+|-------------|--------------------|
+| /data       | true               |
+| /tmp        |                    |
+
+### box {item}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| n   | count | 1     |
+| opt | empty | map   |
+
+### hours {json}
+
+```json
+[[1, 5], { "a": 2E5 }, []]
+```

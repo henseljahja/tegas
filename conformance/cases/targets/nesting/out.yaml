@@ -1,0 +1,21 @@
+name: "web"
+server:
+  port: 8080
+  mounts:
+    - path: "/data"
+      ro: true
+    - path: "/tmp"
+log:
+  level: "info"
+tags:
+  - "a"
+  - "b"
+none: []
+box:
+  - "n": 1
+    opt: {}
+hours:
+  - - 1
+    - 5
+  - a: 2.0e+5
+  - []

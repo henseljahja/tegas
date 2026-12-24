@@ -1,0 +1,8 @@
+{
+  "about": "A value with a single quote.",
+  "spec": "TARGETS 5",
+  "format": "unchanged",
+  "targets": {
+    "env": "stops"
+  }
+}

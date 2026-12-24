@@ -1,0 +1,73 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## add {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | POST  |
+| path   | /a    |
+
+### Parameters {parameters}
+
+| Name | In    | Type | Presence |
+|------|-------|------|----------|
+| q    | query | text | optional |
+| old  | query | text | optional |
+
+### Request {request}
+
+| Media type       | Type         | Presence |
+|------------------|--------------|----------|
+| application/json | record:Order | required |
+
+### Responses {responses}
+
+| Status | Media type       | Type         |
+|--------|------------------|--------------|
+| 200    | application/json | record:Order |
+| 202    |                  |              |
+
+## gone {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /b    |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## Order {record}
+
+| Field | Type        | Presence |
+|-------|-------------|----------|
+| id    | id          | required |
+| n     | count       | optional |
+| line  | record:Line | required |
+
+## Line {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| sku   | text | required |
+
+## Kind {enum}
+
+| Value |
+|-------|
+| x     |
+| y     |
+
+## S {service}
+
+| Method | Request     | Response    |
+|--------|-------------|-------------|
+| Get    | record:Line | record:Line |
+| Old    | empty       | empty       |

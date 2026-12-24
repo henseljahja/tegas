@@ -1,0 +1,12 @@
+{
+  "about": "Two data sections, and no name given.",
+  "spec": "TARGETS 1",
+  "format": "unchanged",
+  "targets": {
+    "json": "stops",
+    "yaml": "stops",
+    "toml": "stops",
+    "env": "stops",
+    "compose": "stops"
+  }
+}

@@ -1,0 +1,31 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data:A}
+
+### b {json}
+
+```json
+{ "n": 1.5 }
+```
+
+### x {map}
+
+| Key | Type  | Value |
+|-----|-------|-------|
+| n   | count | 1     |
+
+## A {record}
+
+| Field | Type     | Presence |
+|-------|----------|----------|
+| b     | record:B | required |
+
+## B {record}
+
+| Field | Type  | Presence |
+|-------|-------|----------|
+| n     | count | required |

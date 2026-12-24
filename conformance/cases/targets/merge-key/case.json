@@ -1,0 +1,10 @@
+{
+  "about": "A key that some YAML readers take for a merge.",
+  "spec": "TARGETS 3",
+  "format": "unchanged",
+  "targets": {
+    "toml": "written",
+    "json": "written",
+    "yaml": "stops"
+  }
+}

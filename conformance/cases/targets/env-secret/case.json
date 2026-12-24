@@ -1,0 +1,12 @@
+{
+  "about": "A reference to a secret is not a value for these targets.",
+  "spec": "TARGETS 1.1",
+  "format": "unchanged",
+  "targets": {
+    "compose": "written",
+    "json": "stops",
+    "yaml": "stops",
+    "toml": "stops",
+    "env": "stops"
+  }
+}

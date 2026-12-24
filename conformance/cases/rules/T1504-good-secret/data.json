@@ -1,0 +1,33 @@
+[
+  {
+    "title": "App",
+    "key": "app",
+    "value": {
+      "db": {
+        "password": "vault:kv/shop#password"
+      },
+      "keys": {
+        "api_keys": [
+          "env:KEY_A",
+          "env:KEY_B"
+        ]
+      },
+      "mountToken": false,
+      "old-secret": null,
+      "secrets": [],
+      "max_tokens": 4096,
+      "a": "DB_PASSWORD=$DB_PASSWORD",
+      "b": "--max-tokens=4096",
+      "c": "https://a.example:8080/x@y",
+      "credentials": {
+        "user": "app"
+      },
+      "labels": [
+        {
+          "name": "Reset password",
+          "value": "x"
+        }
+      ]
+    }
+  }
+]

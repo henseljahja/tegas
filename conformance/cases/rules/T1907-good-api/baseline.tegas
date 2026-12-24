@@ -1,0 +1,30 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## get {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | GET   |
+| path   | /a    |
+
+### Responses {responses}
+
+| Status | Media type       | Type     |
+|--------|------------------|----------|
+| 200    | application/json | record:A |
+
+## A {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| id    | id   | required |
+
+## B {record}
+
+| Field | Type | Presence |
+|-------|------|----------|
+| id    | id   | required |

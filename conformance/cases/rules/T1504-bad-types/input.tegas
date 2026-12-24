@@ -1,0 +1,16 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key          | Type      | Value             |
+|--------------|-----------|-------------------|
+| db.password  | id        | example-only      |
+| auth.token   | url       | https://a.example |
+| pin.secret   | count     | 1234              |
+| tokens       | text list | a, b              |
+| db.passwords | text      | example-only      |
+| api_keys     | path      | /a                |

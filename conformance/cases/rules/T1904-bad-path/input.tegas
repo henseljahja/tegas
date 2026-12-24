@@ -1,0 +1,81 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## a {operation}
+
+| Key    | Value     |
+|--------|-----------|
+| method | GET       |
+| path   | `/o/{id}` |
+
+### Parameters {parameters}
+
+| Name | In   | Type | Presence |
+|------|------|------|----------|
+| id   | path | id   | required |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## b {operation}
+
+| Key    | Value      |
+|--------|------------|
+| method | GET        |
+| path   | `/o/{key}` |
+
+### Parameters {parameters}
+
+| Name | In   | Type | Presence |
+|------|------|------|----------|
+| key  | path | id   | required |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## c {operation}
+
+| Key    | Value      |
+|--------|------------|
+| method | PUT        |
+| path   | `/o/{key}` |
+
+### Parameters {parameters}
+
+| Name | In   | Type | Presence |
+|------|------|------|----------|
+| key  | path | id   | required |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |
+
+## d {operation}
+
+| Key    | Value     |
+|--------|-----------|
+| method | DELETE    |
+| path   | `/o/{id}` |
+
+### Parameters {parameters}
+
+| Name | In   | Type | Presence |
+|------|------|------|----------|
+| id   | path | id   | required |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 204    |            |      |

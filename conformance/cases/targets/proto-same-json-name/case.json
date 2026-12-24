@@ -1,0 +1,8 @@
+{
+  "about": "Two names that are one in JSON.",
+  "spec": "TARGETS 10.3",
+  "format": "unchanged",
+  "targets": {
+    "proto": "stops"
+  }
+}

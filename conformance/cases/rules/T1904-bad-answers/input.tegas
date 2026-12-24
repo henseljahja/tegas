@@ -1,0 +1,44 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## a {operation}
+
+| Key    | Value |
+|--------|-------|
+| method | POST  |
+| path   | /a    |
+
+### Parameters {parameters}
+
+| Name  | In     | Type | Presence |
+|-------|--------|------|----------|
+| X-Key | header | text | required |
+| x-key | header | text | optional |
+
+### Request {request}
+
+| Media type | Type | Presence |
+|------------|------|----------|
+| text/plain | text | required |
+| text/plain | id   | required |
+
+### Responses {responses}
+
+| Status | Media type | Type |
+|--------|------------|------|
+| 200    | text/plain | text |
+| 200    | text/plain | id   |
+| 201    | text/plain | text |
+| 201    |            |      |
+| 400    |            |      |
+
+### Errors {errors}
+
+| Status | Code | Type |
+|--------|------|------|
+| 400    | bad  |      |
+| 409    | one  |      |
+| 409    | two  |      |

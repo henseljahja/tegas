@@ -1,0 +1,5 @@
+{
+  "about": "An unknown key, a missing field, another type, a value over the limit, a null, too many items, a wrong column and a row without its path.",
+  "spec": "12.7",
+  "format": "unchanged"
+}

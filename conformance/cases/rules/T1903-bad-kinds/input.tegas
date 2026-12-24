@@ -1,0 +1,18 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type     | Presence | Limits               | Default |
+|-------|----------|----------|----------------------|---------|
+| a     | money    | required | min 1                |         |
+| b     | money    | required | min IDR 1; max USD 9 |         |
+| c     | quantity | required | min 1 kg; max 2 m    |         |
+| d     | money    | required | currency RP          |         |
+| e     | text     | required | max-items 3          |         |
+| f     | count    | optional | min 10               | 5       |
+| g     | money    | optional | max IDR 9            | USD 1   |
+| h     | text     | optional | max-length 2         | abc     |

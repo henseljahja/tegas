@@ -1,0 +1,5 @@
+{
+  "about": "A table with lines over 1000 characters is not lined up.",
+  "spec": "10",
+  "format": "changed"
+}

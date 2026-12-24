@@ -1,0 +1,5 @@
+{
+  "about": "Version 1 had field 3. Version 2 reserved it. Version 3 uses 3 again, drops the name `c`, and forgets the range from 10.",
+  "spec": "13.3",
+  "format": "unchanged"
+}

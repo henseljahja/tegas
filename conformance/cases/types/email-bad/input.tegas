@@ -17,3 +17,5 @@ title: Test
 [rina client.example]{email}
 
 [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@client.example]{email}
+
+[rina@10.0.0.1]{email}

@@ -1,0 +1,34 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Pod {data}
+
+| Key        | Type | Value |
+|------------|------|-------|
+| apiVersion | text | v1    |
+| kind       | text | Pod   |
+
+### spec.containers {item}
+
+| Key                                | Type | Value   |
+|------------------------------------|------|---------|
+| name                               | text | web     |
+| resources.limits.memory            | size | 512 MiB |
+| resources.limits.ephemeral-storage | size | 2 GB    |
+
+#### env {list}
+
+| name {text} | value {secret-ref}  |
+|-------------|---------------------|
+| DB_PASSWORD | k8s:web-db/password |
+
+## Settings {data}
+
+| Key        | Type | Value     |
+|------------|------|-----------|
+| apiVersion | text | v1        |
+| kind       | text | ConfigMap |
+| data.LEVEL | text | no        |

@@ -1,0 +1,30 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+| Key | Type      | Value                             |
+|-----|-----------|-----------------------------------|
+| a   | text      | POSTGRES_PASSWORD=example         |
+| b   | text list | --verbose, --token=example        |
+| c   | text      | postgres://u:example@db.example/x |
+
+### d {values:text}
+
+- LOG=info
+- API_KEY=example
+
+### e {string}
+
+```
+url=redis://:example@cache.example
+```
+
+### f {json}
+
+```json
+{ "x": ["DB_PASSWORD=example"] }
+```

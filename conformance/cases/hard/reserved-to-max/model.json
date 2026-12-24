@@ -1,0 +1,44 @@
+{
+  "enums": [
+    {
+      "name": "B",
+      "values": [
+        {
+          "value": "x",
+          "number": 0
+        }
+      ],
+      "reserved": {
+        "numbers": [
+          [
+            5,
+            2147483647
+          ]
+        ]
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "A",
+      "fields": [
+        {
+          "name": "a",
+          "type": {
+            "name": "text"
+          },
+          "number": 1,
+          "presence": "required"
+        }
+      ],
+      "reserved": {
+        "numbers": [
+          [
+            1000,
+            536870911
+          ]
+        ]
+      }
+    }
+  ]
+}

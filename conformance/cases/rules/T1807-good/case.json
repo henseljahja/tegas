@@ -1,0 +1,5 @@
+{
+  "about": "Data that fits its record, with a null, a reference, an empty map, a list table and JSON.",
+  "spec": "12.7",
+  "format": "unchanged"
+}

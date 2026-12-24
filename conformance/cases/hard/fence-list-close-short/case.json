@@ -1,0 +1,5 @@
+{
+  "about": "A closing fence without the indentation of its item closes the block and is an error.",
+  "spec": "5.5",
+  "format": "refused"
+}

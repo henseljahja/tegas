@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## A {record}
+
+| Field | Type      | Number | Presence | Oneof | Wire   |
+|-------|-----------|--------|----------|-------|--------|
+| a     | count     | 1      | required |       | int64  |
+| b     | text list | 2      | required |       |        |
+| c     | count     | 3      | required |       | sint64 |
+| d     | text      | 4      | optional | g     |        |
+| e     | text      | 5      | optional | g     |        |
+| h     | text      | 7      | optional | g     |        |
+| f     | text      | 6      | required |       | string |

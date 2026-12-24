@@ -1,0 +1,27 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## App {data}
+
+### env {item}
+
+| Key   | Type | Value        |
+|-------|------|--------------|
+| name  | text | DB_PASSWORD  |
+| value | text | example-only |
+
+### a {json}
+
+```json
+[{ "name": "DB_PASSWORD", "value": "example-only" }]
+```
+
+### b {map}
+
+| Key     | Type | Value  |
+|---------|------|--------|
+| x.value | id   | abc    |
+| x.name  | text | apiKey |

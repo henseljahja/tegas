@@ -1,0 +1,15 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "three-files",
+  "version": "1.0",
+  "title": "Three files, for tests",
+  "untagged-total": "error",
+  "rules": [
+    {
+      "kind": "min-count",
+      "type": "evidence",
+      "min": 3
+    }
+  ]
+}

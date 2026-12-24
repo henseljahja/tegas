@@ -11,6 +11,8 @@ This spec is the authority. If a program and this spec disagree, the program is 
 | `SPEC.md` | The format, this file |
 | [`RULES.md`](RULES.md) | Every rule, with its code and examples |
 | [`TREE.md`](TREE.md) | The document tree as JSON |
+| [`TARGETS.md`](TARGETS.md) | How data and models are written as JSON, YAML, TOML, env, Kubernetes, Compose, OpenAPI and protocol buffers |
+| [`REVIEW.md`](REVIEW.md) | What reviewers found, and what was done. Not part of the spec |
 | `SEAL.md` | Sealed files and signatures. A later file. Nothing here depends on it |
 | [`data/`](data) | Dated lists of currencies, countries and languages |
 | [`../profiles/`](../profiles) | The profile files |
@@ -49,23 +51,29 @@ name   = (lower / upper) *(alnum / "_" / "-")
 
 A program checks in four stages. The stages make the result the same in every program.
 
-1. **Bytes.** T1001, T1009 for file size or line length, and T1105. Any of these stops all work. It is then the only diagnostic, except for warnings T1002 to T1004 already found before it.
+1. **Bytes.** T1001, T1009 for file size or line length, and T1105. Any of these stops all work. It is then the only diagnostic, except for T1002, and for T1003 and T1004 on an earlier line. Here T1004 is always a warning.
 2. **Syntax.** All other T10xx, T11xx, T13xx and T14xx.
 3. **Values and tables.** T15xx and T16xx, on every block that is not broken. T1504 for keys waits for stage 4.
 4. **Whole document.** T12xx, T17xx, T18xx, T19xx and T20xx. This stage runs only if stages 1 and 2 found no error. Warnings do not stop it.
 
-**Broken blocks.** When a T13xx or T14xx error is found in a block, that block is broken. Reading goes on after the block. At most one T13xx or T14xx error is reported for each top-level block: the first one in reading order. T1303 does not break its heading. The end of a broken block is:
+**Broken blocks.** When a T13xx or T14xx error is found in a block, that block is broken. Reading goes on after the block. At most one T13xx or T14xx error is reported for each top-level block. T1303 does not break its heading.
+
+Which one: first check the shape of the whole block (T13xx, and T1009 for nesting), from top to bottom. Only if the shape is right, read the inline content (T14xx), from left to right and from top to bottom. The first error met is the one reported. A mark that is never closed is met only at the end of its paragraph or cell. So `*a <b>` is T1403, not T1401. T1302 for emphasis or a link in a heading comes after the T14xx errors of that heading.
+
+A broken heading ends the section before it. What follows it, up to the next heading, belongs to no tagged section. The next heading is not checked for T1303 against it.
+
+The end of a broken block is:
 
 - heading, image: its line;
 - paragraph: the last text line before a blank line or a line that starts another block;
 - table: the last line in the unbroken run of lines that start with `|`;
-- code block: its closing fence, or the end of the file. For `~~~`, the next line that starts with `~~~`, or the end of the file;
-- a line that is not allowed (T1301): the last line in the unbroken run of such lines;
-- list: the line before the next line that has no indentation and is either a text line after a blank line, or the start of a heading, table, code block, image or T1301 line.
+- code block: the end of its code region (section 3);
+- a line that is not allowed (T1301): the last line in the unbroken run of such lines. A code region that starts with four or more spaces is one such line;
+- list: the line before the next line that has no indentation and is either a text line after a blank line, or the start of a heading, table, code block, image or T1301 line. Lines inside a code region do not count here.
 
-T1005 and T1008 are about characters. They are reported once per line, at the first such character, and do not break a block. For the rest of the reading, a tab counts as a space.
+T1005 and T1008 are about characters. They are reported once per line, at the first such character, and do not break a block. For the rest of the reading, also for T1006, a tab counts as a space.
 
-**Diagnostics.** Each has a code, a severity, a line, a column and a kind of fix (`safe` or `meaning`). They are sorted by line, then column, then code. A program should add a plain message that says what is wrong, where, and what to do. The words of the message are not part of this spec.
+**Diagnostics.** Each has a code, a severity, a line, a column and a kind of fix (`safe` or `meaning`). They are sorted by line, then column, then code. One T1901 or other error does not hide another, unless this spec says so. A program should add a plain message that says what is wrong, where, and what to do. The words of the message are not part of this spec.
 
 **Positions.** Lines and columns count from 1. Columns count characters, not bytes. They count in the *clean text*: the text after the byte order mark is removed, line endings are LF, and each line is in NFC. Trailing spaces still count. So a CRLF file and its LF copy give the same positions.
 
@@ -74,7 +82,7 @@ T1005 and T1008 are about characters. They are reported once per line, at the fi
 1. The file is UTF-8. Bytes that are not valid UTF-8 are an error (T1001), at the first bad byte. The column counts the valid characters before it.
 2. There is no byte order mark. One at the start is a warning at 1:1 (T1002).
 3. Lines end with LF. CRLF and a lone CR each count as one line ending and are a warning (T1003). It is reported once, at the first such line, one column after its last character.
-4. The text is in Unicode normal form NFC, as defined by Unicode 16.0. A line that is not gives a warning (T1004), at the first character where the line and its NFC form differ.
+4. The text is in Unicode normal form NFC, as defined by Unicode 16.0. A line that is not gives a warning (T1004), at the first character where the line and its NFC form differ. On a line of a `{data}` section it is an error and `fmt` refuses the file, because a silent repair could change a file name, a key or a script. The heading line of the section is one of its lines.
 5. No hidden or look-alike characters, also not in code (T1005). They could make text read differently from what it says. The list:
 
 ```text
@@ -93,7 +101,16 @@ U+FDD0 to U+FDEF, and every code point ending in FFFE or FFFF
 7. No spaces at the end of a line, except inside a code block (T1006). It is reported on each such line, at the first trailing space. A line of only spaces counts.
 8. The file ends with exactly one LF (T1007). If it is missing, the position is one column after the last character. If there are extra blank lines, it is column 1 of the first one. An extra blank line is reported only as T1007.
 
-For points 6 and 7, "inside a code block" means after a line that starts with optional spaces and three or more backticks, up to its closing fence.
+**Code regions.** Points 6 and 7 need to know what is inside a code block. One pass over the lines after the front matter decides it, for the whole file and before anything else:
+
+- A line outside a region that starts with *k* spaces and then three or more backticks opens a region. *k* may be 0.
+- The region is closed by the next line that has at most *k* + 3 spaces, then only backticks, at least as many as the opening line, then nothing but spaces. Without such a line the region goes on to the end of the file.
+- A line that starts with spaces and `~~~` opens a region too. The next line that starts with spaces and `~~~` closes it.
+- The lines between are the content. A line of backticks with more spaces than that is content.
+
+If the closing `---` of the front matter is missing, the pass starts at line 2. Without front matter it starts at line 1.
+
+**Trailing spaces.** Outside the content of code regions, spaces at the end of a line are removed before the line is used for anything else. So `--- ` in line 1 opens the front matter, `--- ` closes it, and `-- ` in the body is T1301. Each is also T1006.
 
 ## 4. Front matter
 
@@ -113,8 +130,8 @@ key   = slug
 ```
 
 - The first line is exactly `---`. If it is not, the file has no front matter (T1101 at 1:1), and reading of blocks starts at line 1.
-- The value is the rest of the line without the spaces around it. It is plain text. There are no quotes, escapes, comments or lists. `title: "A"` has the quotes in the title.
-- A line that does not fit, an empty value or a blank line is T1102, at column 1 of that line. If the closing `---` is missing, it is T1102 at 1:1 and nothing else is read.
+- The value is the rest of the line without the spaces around it. It is plain text. There are no quotes, escapes, comments or lists. A comma is only a comma. `title: "A"` has the quotes in the title.
+- A line that does not fit, an empty value or a blank line is T1102, at column 1 of that line. If such a line still starts with a key and `:`, the key counts as there for T1103 and T1104. So `title:` is only T1102, but `title A` is also T1104. If the closing `---` is missing, it is T1102 at 1:1 and nothing else is read.
 - A key appears once (T1103, at the second one).
 - `format`, `profile` and `title` must be there (T1104, at the closing `---`). `format` must be the first key (T1102, at the first key).
 - `format` must be `1` (T1105, at the value). A program must refuse a format number it does not know.
@@ -153,7 +170,7 @@ To start a text line with one of these, escape it: `\# not a heading`, `2026\. T
 
 A new kind of line ends a paragraph, even without a blank line between them. The missing blank line is a safe fix (T1201).
 
-Outside lists, a line may have 1 to 3 spaces before it. That is a safe fix. Four or more is T1301. T1301 is at the first character of the line that is not a space.
+Outside lists, a line may have 1 to 3 spaces before it. That is a safe fix. Four or more is T1301, whatever the line is. T1301 is at the first character of the line that is not a space. An opening fence with four or more spaces outside a list is T1301 and not T1306. Its whole code region is broken with it.
 
 ### 5.1 Headings
 
@@ -186,9 +203,9 @@ Bullet items start with `- `. Numbered items start with `1. `, `2. ` and so on.
 
 - `*` and `+` are read as `-`. That is a safe fix.
 - `1)` is T1304.
-- A numbered list starts at 1 and goes up by 1 (T1305, at the number). There is no automatic fix, because the text may mention a number.
+- A numbered list starts at 1 and goes up by 1 (T1305, at the number). A zero in front, as in `01.`, is T1305 too. There is no automatic fix, because the text may mention a number.
 - After the marker come 1 to 4 spaces, then text. The column where the text starts is the item's **content column**. An item without text is T1304, at the marker.
-- The first block of an item is a paragraph. More blocks may follow: paragraphs, code blocks, images and nested lists. Headings and tables inside an item are T1304.
+- The first block of an item is a paragraph. More blocks may follow: paragraphs, code blocks, images and nested lists. Any other block inside an item is T1304: headings, tables, `~~~`, and lines that would be T1301 outside a list.
 - Lists nest up to 6 levels (T1009, at the marker).
 
 How a line inside a list is placed. Let *i* be the column of its first character that is not a space.
@@ -213,7 +230,7 @@ fn main() {}
 ```
 ````
 
-- The fence is three or more backticks. The closing fence is a line with only backticks, at least as many as the opening one.
+- The fence is three or more backticks. The closing fence is a line with only backticks, at least as many as the opening one, and at most 3 spaces more in front than the opening one has. Section 3 says it exactly. If the closing fence has less indentation than the content column of its item, it still closes the block, and it is T1304.
 - After the opening fence there may be a language: `1*(lower / digit / "+" / "#" / "." / "-")`. Anything else there is T1306.
 - The content is kept exactly. Nothing in it is markup. In a list, the content column's indentation is removed from each line. A line with less is T1304, unless it holds only spaces; then it is empty.
 - A missing closing fence is T1306, at the opening fence.
@@ -269,8 +286,9 @@ In plain text these characters must be escaped with a backslash. "Next" and "nei
 
 - A backslash works before any ASCII punctuation character. Before anything else, or at the end of a line, it is T1402, at the backslash.
 - An escape that is not needed is a safe fix.
+- In the standard form, `~` and `<` are judged by the next character of the *text*, not of the source: every `~` that is followed by another `~` in the text is escaped. So `~~~` in a sentence is written `\~\~~`.
 - An unescaped `<` or `&` from the table is T1403, and `!` is T1405. The other characters are T1401. All are at the character.
-- Runs of spaces mean one space. That is a safe fix.
+- Runs of spaces mean one space. That is a safe fix. In a value text (6.5) they are kept.
 
 ### 6.2 Inline code
 
@@ -285,7 +303,16 @@ One backtick, text, one backtick, on one line. The text is not empty, holds no b
 - A mark that is never closed in its paragraph or cell is T1401, at the opening mark.
 - Emphasis may cross a line break in a paragraph.
 
-Reading goes from left to right. A run of one or two `*` closes the innermost open mark if they are equal and the character before is not a space. Otherwise it opens a new one.
+Reading goes from left to right. For each run of `*`, take the first of these that fits:
+
+1. Three or more: T1406.
+2. It equals the innermost open mark, and the character before is not a space: it closes that mark. If the next character is a letter or digit, it is T1406.
+3. The next character is a space, or there is none: T1401.
+4. The character before is a letter or digit: T1406. So `2*3` is T1406.
+5. The same mark is already open, at any depth: T1406. So `**a **b** c**` is T1406 at the second `**`.
+6. It opens a new mark.
+
+A line break counts as a space here. All are at the first `*` of the run.
 
 ### 6.4 Links
 
@@ -304,25 +331,28 @@ uchar   = any ASCII character from "!" to "~" except ( ) < > [ ] { } \ " | and t
 ### 6.5 Inline typed values
 
 ```text
-value = "[" content "]{" type [":" argument] "}"
+value    = "[" content "]{" type [":" argument] "}"
+type     = slug
+argument = 1*(alnum / "_" / "-")
 ```
 
 - It is on one line. There are no spaces inside the braces, and no options.
-- `[` that is not followed by a full link or typed value is T1401, at the `[`.
+- `[` that is not followed by a full link or typed value is T1401, at the `[`. This also holds when only the braces are wrong: `[x]{Date}`, `[x]{date optional}`, `[x]{}`, `[x]{text:}` and `[x]{ date }`. If the shape is right, a type that does not exist is T1501, and an argument that does not belong there is T1503.
+- `type` and `argument` have this shape everywhere: in header cells, tags, Type cells and profiles.
 
 `content` is a **value text**. It has two spellings:
 
-1. **Plain**: text with the escapes of section 6.1. Runs of spaces mean one space.
+1. **Plain**: text with the escapes of section 6.1. Runs of spaces are kept, so that no value changes. Spaces at the ends do not count.
 2. **Code**: one inline code span and nothing else. Its content is the value.
 
-The standard form uses plain if the value needs no escape and has no double spaces. Otherwise it uses code. If code cannot hold it (a backtick, or in a table cell a backslash right before `|`), it uses plain with escapes. So you may write either one, and `fmt` picks:
+The standard form uses plain if the value needs no escape and has no double spaces. Otherwise it uses code. If code cannot hold it (a backtick, or in a table cell a backslash right before `|`), it uses plain with escapes, and double spaces stay. So you may write either one, and `fmt` picks:
 
 ```text
 [2026-12-31]{date}
 [`*/15 * * * *`]{cron}
 ```
 
-Marks for bold, links and other values are not allowed in a value text. They are T1401, at the first mark. Code together with other text is T1401, at the backtick.
+Marks for bold, links and other values are not allowed in a value text. They are T1401, at the first mark, also for `***`. Code together with other text is T1401, at the backtick.
 
 The same two spellings are used in typed table cells.
 
@@ -361,7 +391,7 @@ Enum lists come from the document (section 13) or the profile. The document is l
 
 Meaning: the currency code and the exact decimal without zeros at the end. `IDR 1500000.50` means IDR and 1500000.5.
 
-**quantity** = `["-"] dec " " unit`. Units are a closed list, and there is no conversion:
+**quantity** = `number " " unit`, so not `-0 kg`. Units are a closed list, and there is no conversion:
 
 ```text
 mm cm m km  mm2 cm2 m2 km2 ha  ml l m3  mg g kg t
@@ -409,7 +439,7 @@ Dates use the Gregorian calendar, also before 1582. Years are 0001 to 9999.
 | `npwp` | 16 digits | `0012345678901000` | `01.234.567.8-901.000`, 15 digits |
 
 - `local` is 1 to 64 characters: `part *("." part)` with `part = 1*(alnum / "_" / "%" / "+" / "-")`. Upper case is allowed in `local`, because some mail systems tell it apart. It is not allowed in the host.
-- `host` in an email is `label 1*("." label)`. `label` is 1 to 63 characters of `lower`, `digit` and `-`, not starting or ending with `-`. The whole host is at most 253 characters.
+- `host` in an email is `label 1*("." label)`. `label` is 1 to 63 characters of `lower`, `digit` and `-`, not starting or ending with `-`. The whole host is at most 253 characters. The last label is not only digits, so an IP address is not a mail host.
 - `language` is a code in [`data/languages.json`](data/languages.json), then optionally `-` and a script (one upper-case and three lower-case letters), then optionally `-` and a code in `countries.json`.
 - `npwp` is the Indonesian tax number in its 16-digit form. An older 15-digit number is written with `0` in front. Tegas checks only the shape, not that the number exists.
 - The meaning of each is the text itself.
@@ -443,7 +473,7 @@ pchar  = alnum / one of - . _ ~ ! $ & ' ( ) * + , ; = : @ / / "%" 2(digit / "A" 
 qchar  = pchar / "?"
 ```
 
-A user name or password is never allowed. The usual port is not written: 80 for `http` and `ws`, 443 for `https` and `wss`. `https://a.example` and `https://a.example/` are both valid and are different values, because some programs treat them differently.
+If the last label of `uhost` is only digits, the whole host must be a valid IPv4 address as in `ip`. So `https://10.0.0.999/` and `https://10.0.0.01/` are wrong. A user name or password is never allowed. The usual port is not written: 80 for `http` and `ws`, 443 for `https` and `wss`. `https://a.example` and `https://a.example/` are both valid and are different values, because some programs treat them differently.
 
 **version** = `int "." int ["." int [pre] [build]]`, with `pre = "-" ident *("." ident)`, `build = "+" 1*(alnum / "-") *("." 1*(alnum / "-"))`. An `ident` is `1*(alnum / "-")`, and has no zero in front if it is only digits.
 
@@ -455,7 +485,7 @@ A user name or password is never allowed. The usual port is not written: 80 for 
 
 **port** = `int` from 1 to 65535.
 
-**path** = `"/"`, or `["/"] seg *("/" seg)`. A `seg` is one or more characters except `/`, and is not `.` or `..`. A Windows path is `text`.
+**path** = `"/"`, or `["/"] seg *("/" seg)`. A `seg` is one or more characters except `/` and `\`, and is not `.` or `..`. A Windows path such as `C:\app` is `text`.
 
 **route** = `"/"`, or `1*("/" rseg)`. An `rseg` is `1*(alnum / "-" / "_" / "." / "~")`, or `"{" name "}"`. Each name appears once. `route` is added because an API path is not a file path.
 
@@ -468,7 +498,7 @@ item  = int ["-" int ["/" int]]
 
 A range goes up. A step is at least 1. Numbers have no zeros in front.
 
-**regex** is a small set that every common engine reads the same way:
+**regex** is a small set that the common engines can read:
 
 ```text
 regex  = branch *("|" branch)
@@ -476,12 +506,14 @@ branch = *(atom [repeat])
 atom   = "." / "^" / "$" / "(" ["?:"] regex ")" / class / escape / char
 repeat = "*" / "+" / "?" / "{" int ["," [int]] "}"
 class  = "[" ["^"] 1*(citem ["-" citem]) "]"
-escape = "\" (d / w / s / D / W / S / t / n / r / one of \ . + * ? ( ) [ ] { } ^ $ | - /)
+escape = "\" (d / w / s / D / W / S / t / n / r / one of \ . + * ? ( ) [ ] { } ^ $ | /)
 char   = any character except \ . + * ? ( ) [ ] { } ^ $ |
-citem  = escape / any character except \ [ ] ^ -
+citem  = escape / "\-" / any character except \ [ ] ^ -
 ```
 
-`-` stands for itself in a class only as `\-`. A range goes up, and neither end is one of `\d \w \s \D \W \S`. `^` and `$` take no repeat. In `{m,n}`, m is not above n, and both are at most 1000. Groups nest up to 16 deep. `\d` is `[0-9]`, `\w` is `[0-9A-Za-z_]`, `\s` is `[ \t\n\r]`. There is no look-ahead, no back reference and no lazy repeat. A regex is not empty.
+`-` stands for itself in a class only as `\-`. Outside a class it is written plain, because `\-` there is an error in some engines. A class may not hold `&&` or `~~`, which some engines read as set operations. A range goes up, and neither end is one of `\d \w \s \D \W \S`. `^` and `$` take no repeat. In `{m,n}`, m is not above n, and both are at most 1000. Groups nest up to 16 deep. `\d` is `[0-9]`, `\w` is `[0-9A-Za-z_]`, `\s` is `[ \t\n\r]`. There is no look-ahead, no back reference and no lazy repeat. A regex is not empty.
+
+Engines still differ in one way: for many, `\d`, `\w` and `\s` match more than the ASCII sets above. An export must write them as plain ASCII classes (see [`TARGETS.md`](TARGETS.md)).
 
 **uuid** = `8hex "-" 4hex "-" 4hex "-" 4hex "-" 12hex`. Any version.
 
@@ -515,14 +547,14 @@ These are used only in the Type column of a key table (section 12). Elsewhere th
 | `null` | `null` | JSON null |
 | `empty` | `map` or `list` | An empty map or an empty list |
 
-In `quoted`, the only escapes are `\"`, `\\`, `\b`, `\f`, `\n`, `\r`, `\t`, and `\u` with four `hex` for all other characters that section 3 forbids. Above U+FFFF, write two `\u` escapes, a surrogate pair. Those characters must be escaped, and no others may be. `/` is not escaped. These three types are added because many configuration files need them, and guessing from blank cells would be unsafe.
+In `quoted`, the only escapes are `\"`, `\\`, `\b`, `\f`, `\n`, `\r`, `\t`, and `\u` with four `hex` for all other characters that section 3 forbids. Above U+FFFF, write two `\u` escapes, a surrogate pair. Those characters must be escaped, and no others may be. `/` is not escaped. These three types are added because many configuration files need them, and guessing from blank cells would be unsafe. Text that is not in NFC cannot be written, also not here.
 
 ### 7.8 Where types are used
 
 - `sum`, `list` and `optional` are column options (section 8). In a Type column, only `list` and `map` may follow.
 - `total` and `subtotal` look like types but mark a row (section 8). As the type of a column they are T1501.
 - `term`, `ref` and `evidence` are not allowed in data and model sections (T1503).
-- An unknown type, or an enum list or record that does not exist, is T1501. `enum` without a list, or an argument on a type that takes none, is T1503. Both are at the first character of the type.
+- An unknown type, or an enum list or record that does not exist, is T1501. In a Type cell, text that does not have the shape of a type is also T1501. `enum` without a list, or an argument on a type that takes none, is T1503. Both are at the first character of the type.
 
 ## 8. Tables
 
@@ -535,12 +567,17 @@ option = "list" / "sum" / "optional"
 ```
 
 - The name is plain text with escapes. An empty name is T1601.
-- Every column has a **column key**: the `#slug`, or else made from the name as for headings. Two columns with the same name or key are T1601, at the second one. If the key would be empty, the column has none.
+- Every column has a **column key**: the `#slug`, or else made from the name as for headings. Two columns with the same name or key are T1601, at the second one. Typed columns of a `{list}` table are not compared here: their names are key paths, and section 12.3 compares those. If the key would be empty, the column has none.
 - A header with a bad shape, such as a name with bold text, is T1601, at the start of the cell. The column then counts as one without a type. An unknown or repeated option, or `list` with `sum`, is T1503.
 
 A column without a type holds **rich text**: any inline content. Its cells may be blank. A column with a type holds value texts (section 6.5). `{text}` is plain text without looks.
 
-- `list`: the cell holds one or more values with `,` between them. The standard form has one space after each comma. A value with a comma cannot be in such a list. A bad item is T1502, at the start of that item.
+- `list`: the cell holds one or more values, called items.
+  - A comma that is followed by a space or by the end of the cell ends an item. A comma inside inline code or after a backslash never does.
+  - Each item is a value text of its own, plain or code. So `` `a{1,3}`, x `` holds the two items `a{1,3}` and `x`.
+  - Any other comma is T1502, at the start of its item. `--opts=a,b` is therefore an error, and never silently two items. Write `` `--opts=a,b` `` for one item, and `--opts=a, b` for two.
+  - A wrong or empty item is T1502, at the start of that item. An empty item starts at the comma that ends it, or right after the last character of the cell.
+  - The standard form has `, ` between items. An item that holds a comma is written as code. If code cannot hold it, it is plain with `\,`. An item with a T1502 for its comma stays plain, and keeps that comma without a backslash.
 - `optional`: the cell may be blank. Without it, a blank cell in a typed column is T1607. A blank cell means "not given". It never means zero.
 - `sum`: the column is added up.
 
@@ -605,11 +642,13 @@ A program that shows a `ref` shows its text as written. It may add a link. It mu
 
 ## 10. Standard form
 
-`fmt` turns a document into its standard form. It works on the text alone. It does not need the profile or the attachments. For the same input it always gives the same output, and `fmt(fmt(x)) = fmt(x)`. It never changes a value, a word or the order of anything.
+`fmt` turns a document into its standard form. It works on the text alone. It does not need the profile or the attachments. For the same input it always gives the same output, and `fmt(fmt(x)) = fmt(x)`. It never changes a value, a word or the order of anything. The one repair inside words is NFC, and only outside `{data}` sections.
 
 `fmt` refuses a file with an error from T1001 to T1499. It then gives no output. Errors with higher codes do not stop it.
 
 If the clean text without trailing spaces and extra final blank lines differs from the standard form, that is **one** warning for the whole file, T1201. Its position is the first line that differs, at the first character that differs. If one line is the start of the other, it is one column after the shorter one.
+
+If the standard form itself would be over the limit for file size or line length (section 16), that is T1009 at 1:1 instead of T1201, and `fmt` gives no output. It is found together with T1201. The other checks still run. A program can add up the size before it writes anything.
 
 The rules:
 
@@ -622,12 +661,12 @@ The rules:
 7. **Inside an item**: every line after the first is indented to the content column. That is the column of the list's own marker plus the length of the item's marker and its space: 2 more for `- `, 3 more for `1. `, 4 more for `10. `. Blank lines and empty code lines have no indentation.
 8. **Tight list**: no blank lines between items or blocks. **Loose list**: one blank line between items and between the blocks of an item. Each list, nested or not, is judged on its own.
 9. **Code block**: the shortest fence of three or more backticks that is longer than every run of backticks that starts a line of the content (after spaces). The language follows without a space.
-10. **Table**: each line is `|`, then for each cell a space, the content, spaces up to the width of the column, a space, and `|`. The width is the largest number of characters in that column's header and cells, and at least 1. In the divider, each cell is as many `-` as the width plus 2, with no spaces.
+10. **Table**: each line is `|`, then for each cell a space, the content, spaces up to the width of the column, a space, and `|`. The width is the largest number of characters in that column's header and cells, and at least 1. In the divider, each cell is as many `-` as the width plus 2, with no spaces. **Wide tables**: if such a line would be longer than 1000 characters, the table is not lined up. Every column then has the width 1: a cell longer than that is followed by one space, a blank cell is three spaces, and each divider cell is `---`.
 11. **Header cell**: the name, and if there is a spec, one space and `{type:argument list sum optional #key}` in that order. A header cell with T1601 or T1503 stays as written.
-12. **Inline**: no needless escapes and all needed ones (6.1). One space between words. Code, links and emphasis as written.
-13. **Value text**: plain or code as section 6.5 says. In a `list` cell, `, ` between items.
+12. **Inline**: no needless escapes and all needed ones (6.1). One space between words, but not inside value texts. Code, links and emphasis as written.
+13. **Value text**: plain or code as section 6.5 says. In a `list` cell, each item by itself, as 8.1 says.
 
-In data and model sections, all columns except `note` hold value texts, also when the header has no type. In `{list}` tables, columns without a type are rich text. In `{values}` lists, each item is a value text.
+In the table of a tagged data or model section, all columns except `note` hold value texts, also when the header has no type. In `{list}` tables, columns without a type are rich text. In `{values}` lists, each item is a value text.
 
 Widths count characters, not how wide they look. Tables with wide characters may look uneven in an editor. The result is still the same everywhere.
 
@@ -641,7 +680,7 @@ tags   = "#" slug / tag [":" argument] *(space option) [space "#" slug]
 
 | Tag | Heading text | Holds | Section |
 |---|---|---|---|
-| `{data}` | a title | the root of one data tree | 12 |
+| `{data}`, `{data:Record}` | a title | the root of one data tree | 12 |
 | `{map}` | key path | a map | 12 |
 | `{item}` | key path of a list | one more item, a map, in that list | 12 |
 | `{list}` | key path | a list of maps, as a table | 12 |
@@ -656,19 +695,21 @@ tags   = "#" slug / tag [":" argument] *(space option) [space "#" slug]
 | `{parameters}`, `{request}`, `{responses}`, `{errors}` | free text | parts of an operation | 13 |
 | `{service}` | name | a set of remote calls | 13 |
 
-- `trim` is the only option. Only `values` takes an argument.
+- `trim` is the only option. `values` needs an argument, a type. `data` may have one, the name of a record (12.7). No other tag takes one. An argument in a tag may also hold `:`, as in `{values:enum:Level}`.
 - T1804, at column 1: an unknown tag; a wrong argument or option; a tag in the wrong place. The places:
   - `map`, `item`, `list`, `values`, `string` and `json` are inside a `data`, `map` or `item` section, directly under it. Every heading inside a `data` section has one of these tags.
   - `reserved` is directly under `record` or `enum`. The parts of an operation are directly under `operation`, each at most once.
   - `data`, `enum`, `record`, `api`, `operation` and `service` are not inside a section with any tag.
-- "Directly under" means that the nearest heading above with a lower level has that tag.
+  - Every heading inside a section with a tag has a tag itself. So `### Examples` under a `{record}` is T1804. Put it under an untagged heading of its own.
+- After a T1804, the body of that heading and the headings below it are not checked by sections 12 and 13. The places of the headings below are.
+- A heading is **inside** a section if it is below its heading, at any depth. "Directly under" means that the nearest heading above with a lower level has that tag.
 - Column names of the tables below are column keys. A document in another language can write `Kolom {#field}`. Only the key matters. These headers have no type (T1901, or T1803 in data).
 
 The **body** of a section is what comes before its next heading. Paragraphs in the body of a tagged section are notes for people. They are not data.
 
 ## 12. Data
 
-A `{data}` section describes one tree of maps, lists and plain values: the same things that JSON can hold. One document can have several, such as several Kubernetes manifests.
+A `{data}` section describes one tree of maps, lists and plain values: the same things that JSON can hold. One document can have several, such as several Kubernetes manifests. Which one goes into which file is chosen at export, by the section key ([`TARGETS.md`](TARGETS.md)).
 
 ### 12.1 Key tables
 
@@ -683,7 +724,7 @@ The body of `data`, `map` and `item` holds at most one table, and no other block
 
 - **Key** is a key path from the section's own map.
 - **Type** is `type [":" argument] [" list"]`, with any type from section 7 except `term`, `ref` and `evidence`. A `list` holds values with commas, as in 8.1. An unknown type is T1501. Another word after the type, or `list` after `quoted`, `null` or `empty`, is T1503. Both are at the cell.
-- **Value** is a value text of that type. It is never blank (T1607). For an empty text use `quoted`.
+- **Value** is a value text of that type, or for a `list` its items as in 8.1. It is never blank (T1607). For an empty text use `quoted`.
 - **Note** is rich text for people.
 
 ### 12.2 Key paths
@@ -695,6 +736,7 @@ bare   = 1*(alnum / "_" / "-")
 ```
 
 - `quoted` is a JSON string as in section 7.7. It is used only when the part is not `bare`: `metadata.labels."app.kubernetes.io/name"`.
+- A path always starts at the map of the section it is in. For a heading, that is the map of the nearest tagged heading above it with a lower level. So `#### env {list}` below `### containers {item}` is the `env` of that container, and `### env {list}` is not.
 - Each dot goes one map deeper. Maps on the way are made when they are first needed.
 - In a heading, the path is a value text that takes the whole heading. In a list table, the column name is a path.
 - A path has at most 32 parts. A bad path is T1805, at the cell, or at column 1 for a heading.
@@ -703,12 +745,12 @@ bare   = 1*(alnum / "_" / "-")
 
 - `### path {map}` opens the map at `path`. Its table and sub-headings fill it. The map may already exist because a dotted key made it, but one map is opened by a heading only once.
 - `### path {item}` adds a new map to the end of the list at `path`, and fills it. The first one makes the list. Use it when items have nested content.
-- `### path {list}` makes a list of maps from one table. Each column with a type is a key path. Each row is one map. A blank `optional` cell leaves its key out. Columns without a type are notes. `sum` is not allowed (T1503). The table has at least one typed column and one row.
+- `### path {list}` makes a list of maps from one table. Each column with a type is a key path. Each row is one map. A blank `optional` cell leaves its key out. Columns without a type are notes. `sum` is not allowed (T1503). The table has at least one typed column and one row. Columns are compared by their path: two different paths are never T1601, and the same path twice is T1801.
 - `### path {values:type}` makes a list from one bullet list. Each bullet is one value text of that type, with no nested blocks. The type can have an argument: `{values:enum:Level}`. `quoted`, `null` and `empty` are T1804 here. An unknown type is T1501, at the heading.
 - `### path {string}` makes a text from one code block. Each line ends with a line feed, also the last one. With `trim`, the last line feed is left out. An empty block is an empty text. The language after the fence is ignored.
 - `### path {json}` takes the JSON value in one code block with the language `json`. It is for what the other tags cannot say, such as a list in a list. A repeated key or bad JSON is T1806, at the fence. Numbers keep their exact text. Nesting goes up to 64 levels.
 
-A section must hold something. For an empty map or list, use the type `empty`.
+A section must hold something. For `data`, `map` and `item`, a table or at least one sub-heading is enough. For an empty map or list, use the type `empty`.
 
 | Code | When | Where |
 |---|---|---|
@@ -719,6 +761,11 @@ A section must hold something. For an empty map or list, use the type `empty`.
 A map made by `empty` or `json` is closed: nothing can be added to it (T1802).
 
 T1801 and T1802 differ like this: if the full path already has a value, it is T1801; if a part on the way is not a map, or if an `item` heading meets a value that was not made by `item`, it is T1802.
+
+**After an error:**
+
+- If the path of a heading fails (T1801, T1802 or T1805), what is below it is checked as usual, but in a new map of its own that is not part of the tree. So keys under a second `### b {map}` never clash with those under the first.
+- A key with a wrong or blank value, or with a wrong type or content, still counts as set. A path that goes through it gives no further error.
 
 ### 12.4 The JSON value
 
@@ -734,17 +781,26 @@ The order of keys is the order in which they first appear in the document.
 | `list` of a type | an array |
 | all others | a string with the value text, such as `"IDR 1500000"`, `"512 MiB"` |
 
-Section 12 stops at JSON. How a target such as TOML or Kubernetes YAML writes it, and what it refuses, is on the page of that target.
+This is the form for tests and for other programs. A `secret-ref` appears in it as its own text. How a file for a real program is written, and what is refused, is in [`TARGETS.md`](TARGETS.md). There a secret reference is never written as if it were the value.
 
 ### 12.5 No secrets
 
 A file holds a reference to a secret, never the secret (T1504, an error, meaning change).
 
-1. **By key.** Take the last part of a key path. Split it into words at `-`, `_`, `.`, `/` and where a lower-case letter or digit meets an upper-case letter. Lower-case the words. The key is a secret key if the last word ends with `password`, `passwd`, `passphrase`, `secret`, `token`, `apikey`, `credential` or `credentials`, or if the last two words are `api`, `private`, `access`, `secret`, `signing` or `encryption` followed by `key`. A secret key may not have a value of type `text`, or `quoted` that is not empty, nor be a `string`, `list` or `values` of `text`. Use `secret-ref`. In `{json}`, a secret key may not have a string that is not empty. It is at the value, or at the heading, or at the fence for `json`.
-2. **By name.** In a `list` table with the keys `name` and `value`, both `text`, a row whose name is a secret key by point 1 may not have a `value`. This is the shape of Kubernetes environment variables.
-3. **By content.** Anywhere in a document, a line with `-----BEGIN `, then any words of upper-case letters and digits, then `PRIVATE KEY-----`. It is at the first `-`.
+1. **By key.** Take the last part of a key path. Split it into words at `-`, `_`, `.`, `/`, spaces and where a lower-case letter or digit meets an upper-case letter. Lower-case the words, and drop one `s` at the end of the last one. The key is a **secret key** if the last word then ends with `password`, `passwd`, `passphrase`, `secret`, `token`, `apikey` or `credential`, or if the last two words are `api`, `private`, `access`, `secret`, `signing` or `encryption` followed by `key`.
 
-`secretName` and `token_url` are fine, because the last word is another one. This rule finds common mistakes. It does not prove that a file has no secrets.
+   A secret key may hold only these: a `secret-ref`, a `bool`, `null`, `empty`, the empty text, a map, or a list of these. Every other value is T1504, whatever its type is. One exception: if the last word is exactly `tokens`, a number is fine, as in `max_tokens`.
+2. **By name.** If a map has a text member `name` and a member `value`, and the name is a secret key by point 1, then `value` follows the rule of point 1. This is the shape of Kubernetes environment variables. It holds for every map in the data, however it was written: `{list}`, `{item}`, dotted keys or `{json}`. The name must be made only of ASCII letters, digits, `_`, `-`, `.` and `/`, so a label such as `Reset password` is not meant.
+3. **By value.** A text in a data section, of any type except `secret-ref`, may not be
+   - `NAME=x`, also with one or two `-` in front, where `NAME` is 1*(alnum / `_` / `-` / `.`) and a secret key, and `x` is not empty and does not start with `$`. For a last word `tokens`, `x` may be digits;
+   - a text with `://`, a user name or nothing, `:`, a password and `@`, where the password does not start with `$`. No `/` or space may be in the user name and password, and no `?`, `#`, `:` or `@` in the user name.
+
+   For `{string}` only the second one is checked, on the whole text.
+4. **By content.** Anywhere in a document, a line with `-----BEGIN `, then any words of upper-case letters and digits, then `PRIVATE KEY-----`. It is at the first `-`.
+
+The position for points 1 to 3 is the value cell, or for point 3 the list item or bullet; the heading for `string`, and for `values` in point 1; and the fence for `json`. T1504 is reported once at one position. A value that is already T1502 is not looked at again.
+
+`secretName` and `token_url` are fine, because the last word is another one. This rule finds common mistakes. It does not prove that a file has no secrets. For example, it does not see `PASSWORD=x` inside a `{string}`, or a secret under a key such as `pin`.
 
 ### 12.6 Worked example: a Kubernetes manifest
 
@@ -863,7 +919,31 @@ The second means exactly:
 
 (In the example, the tables of the first section are wider than the standard form needs. `fmt` makes them narrower.)
 
-### 12.7 What data cannot express
+### 12.7 Data that follows a record
+
+`## App {data:AppSettings}` says that the tree must fit the record `AppSettings` (section 13.2) of the same document. If there is no such record, it is T1501, at the heading. Everything that does not fit is T1807, once at one position:
+
+| Fault | Where |
+|---|---|
+| a key that is not a field of the record | the place that sets the key: its key cell, header cell or heading. In JSON, the fence |
+| a `required` or `nullable` field that is not there | the place that made the map: its heading, the key cell that first needed it, the first cell of its row in a `{list}`, or the fence |
+| a value of another type | the value: its cell, the heading, or the fence |
+| a value outside the `limits` of the field | the value |
+| a second field of one `oneof` group | the place that sets the second key |
+
+A value fits a field in these cases:
+
+- Its type, argument and `list` are the same as in the record.
+- For a field of type `text`, also `quoted`, `{string}` and `secret-ref`. Limits are not checked on a `secret-ref`.
+- `null` fits a `nullable` field. `empty` fits a list, a map or a record, by its kind.
+- A map fits a `record` field if it fits that record, and a `map` field if each value fits. A list of maps fits a `list` of a record in the same way.
+- A value inside `{json}` has no Tegas type. A number fits `count`, `number` and `port`, true and false fit `bool`, and a string fits any other type, if the text is a right spelling of that type.
+
+A key with a wrong value (T1502) counts as there and is not checked again. A program can check a JSON, YAML or TOML file against a record in the same way, as if the whole file were in one `{json}`.
+
+This also finds a section at the wrong heading level, because its key is then unknown in that place.
+
+### 12.8 What data cannot express
 
 - A root that is not a map.
 - A list in a list, or a list that mixes maps and plain values, except inside `{json}`.
@@ -876,7 +956,7 @@ The second means exactly:
 
 ## 13. Models
 
-Model sections describe the shape of data and of APIs. The body of each holds paragraphs, untagged lists and exactly one table. `operation` and `api` tables have `Key` and `Value`. A missing table, a second table, a missing or unknown column, a missing key, or columns that do not fit together is T1901. It is at the first `|` of the table, or at the heading if there is no table. Blank cells are allowed only where this section says so. Otherwise T1607. A cell with a word or number that does not fit is T1502, at the cell. A type cell follows the same rules as in 12.1.
+Model sections describe the shape of data and of APIs. The body of each holds paragraphs, untagged lists and exactly one table. `operation` and `api` tables have `Key` and `Value`. A missing table, a second table, another kind of block, a missing or unknown column, a missing key, or cells that do not fit together is T1901. It is at the block or the first `|` of the table, or at the heading if something is missing that is not in a table. If the columns or keys of a table are wrong, its rows are not checked, but everything outside that table is. So an operation without `path` and without responses has two errors. Blank cells are allowed only where this section says so. Otherwise T1607. A cell with a word or number that does not fit is T1502, at the cell. A type cell follows the same rules as in 12.1.
 
 A record name, enum name, operation name, service name, field name or method name is a `name` (T1502). Within their kind, names are different: records and enums share one set, operations and services share another, and fields, enum values, methods and parameters are compared in their own table (T1904, at the second one). Record names are used as `record:Name` and enum names as `enum:Name`. The order in the document does not matter. A record may refer to itself.
 
@@ -889,31 +969,68 @@ Columns: `value`, optional `number`, optional `note`.
 | Column | Needed | Holds |
 |---|---|---|
 | `field` | yes | the field name |
-| `type` | yes | `type [":" argument] [" list" / " map"]`. Any type from 7.1 to 7.5, `id`, or `record:Name` |
+| `type` | yes | `type [":" argument] [" list" / " map"]`. Any type from 7.1 to 7.5, `id`, or `record:Name`. For names that others give out, such as numbers or keys of another system, use `text` or `uuid`, because `id` starts with a letter |
 | `number` | no | the field number, for protocol buffers |
 | `presence` | yes | `required`, `optional`, `nullable` (there, but may be null) or `optional nullable` |
 | `limits` | no | see below. May be blank |
-| `default` | no | a value of the type, only for `optional` fields that are not a list or map (T1901). May be blank |
+| `default` | no | a value of the type, only for `optional` fields that are not a list, map or record (T1901, at the table). It must fit the type (T1502) and the limits (T1903). May be blank |
 | `oneof` | no | the name of a group. May be blank |
 | `wire` | no | the exact protocol buffer type. May be blank |
 | `note` | no | rich text. May be blank |
 
 The columns are in this order. A `map` has text keys and values of the type.
 
-**Limits** are `limit *("; " limit)`, in this order, each at most once: `min N`, `max N`, `min-length N`, `max-length N`, `min-items N`, `max-items N`, `pattern R`. `min` and `max` are for `count`, `number` and `percent` and take a `number`. The lengths count characters and are for `text`. The items are for lists. `pattern` is a `regex` for `text` and must match the whole value. It is the last one, so it may hold `;`. A minimum is not above its maximum. Otherwise T1903, at the cell.
+**Limits** are `limit *("; " limit)`, in the order of this table, each at most once. Anything else is T1903, at the cell.
+
+| Limit | For | Meaning |
+|---|---|---|
+| `min V`, `max V` | `count`, `number`, `percent`, `money`, `quantity`, `size`, `duration` | V is a value of the field's type, such as `min IDR 1`. For `percent` it is a `number` without the `%` |
+| `currency C` | `money` | one or more currency codes with one space between, such as `currency IDR USD` |
+| `min-length N`, `max-length N` | `text` | the number of characters |
+| `min-items N`, `max-items N` | any `list` or `map` | the number of items or keys |
+| `pattern R` | `text` | a `regex` that must match the whole value. It is last, so it may hold `;` |
+
+- `N` is a `count` that is not negative. A minimum is not above its maximum.
+- For a `list` or `map`, all limits except `min-items` and `max-items` are for each item, or for each value of the map.
+- `min`, `max` and `currency` of one field have the same currency, and `min` and `max` the same unit. A value with another currency or unit is then outside the limits.
+- An amount above zero is `min` with the smallest amount, such as `min IDR 0.01`.
 
 **Oneof**: at most one field of a group is present. Each field in it is `optional`, is not a list or map, and the group has at least two fields. Otherwise T1906, at the `oneof` cell.
 
-**Wire** is one of `double`, `float`, `int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, `fixed32`, `fixed64`, `sfixed32`, `sfixed64`, `bool`, `string`, `bytes` (T1502). If a target needs to know a width and `wire` is blank, it must stop and say so. It must not guess.
+**Wire** is one of `double`, `float`, `int32`, `int64`, `uint32`, `uint64`, `sint32`, `sint64`, `fixed32`, `fixed64`, `sfixed32`, `sfixed64`, `bool`, `string`, `bytes`. It must fit the type, by the table in [`TARGETS.md`](TARGETS.md). Otherwise T1502, at the cell. `double` and `float` fit only `number`, so money, counts and percentages can never become floating point. If a target needs to know a width and `wire` is blank, it must stop and say so. It must not guess.
 
 ### 13.3 Field numbers
 
 Numbers are always written by the author. No program gives them out.
 
 - If a table has the column `number`, every row has one. It is a `count`. In a record it is 1 to 536870911, but not 19000 to 19999. In an enum it is -2147483648 to 2147483647, and the first value has 0.
-- `### Not used again {reserved}` under the record or enum has the columns `number` and `name`, and optionally `note`. A number is `N` or `N to M`. One of the two may be blank, not both (T1901).
+- `### Not used again {reserved}` under the record or enum has the columns `number` and `name`, and optionally `note`. A number is `N`, `N to M` with M above N, or `N to max`, where `max` is the highest number allowed (T1502). One of the two may be blank, not both (T1901).
 - T1902, at the number: a number twice, out of range, or reserved. For a reserved name it is at the name of the field.
-- **Baseline check.** A program can compare a document with an older version of it. For each name and number in the old table, the first of these that fits is T1907: the name has another number now (at the number); the number belongs to another name now (at the number); the number is gone and is not reserved (at the heading of the record or enum). If a whole record or enum with numbers is gone, that is one T1907 at 1:1.
+
+**Baseline check.** A program can compare a document with an older version of it. The older one must have no errors. Things are matched by kind and name. Each fault below is T1907, once at one position.
+
+| Compared with the old version | Where |
+|---|---|
+| a record, enum, operation or service is gone | 1:1 |
+| **records and enums** | |
+| a field or value has another number, or none | at the number, or at the heading if there is none |
+| its number belongs to another name now | at the number |
+| it is gone, and its number is not reserved. Without numbers: it is gone | at the heading |
+| a number that was reserved is used | at the number |
+| a name that was reserved is used | at the name |
+| a number or name that was reserved is neither used nor reserved | at the heading |
+| a field has another type, argument, `list`, `map`, `wire` or `oneof`. A blank `wire` counts as the default of its type | at the field name |
+| a field became `required` or `nullable`, or is new and is so, in an old record that a request holds, directly or through other records | at the field name |
+| **operations** | |
+| another `method` or `path` | at the heading |
+| a parameter, a media type of the request, or a response is gone | at the heading |
+| one of these has another type | at its first cell |
+| a parameter or request became `required`, or a parameter is new and `required` | at its first cell |
+| **services** | |
+| a method is gone | at the heading |
+| a method has another request or response | at the method |
+
+Parameters are matched by `in` and `name`, responses by `status` and `media-type`. Changes to limits, defaults, errors, `auth` and notes are not compared.
 
 ### 13.4 API facts
 
@@ -928,14 +1045,16 @@ An `{api}` section, at most one in a document (T1804), has these keys:
 
 ### 13.5 Operations
 
-The table of an `{operation}` has the keys `method` and `path`, and optionally `summary`, `auth` and `deprecated`, in this order. `method` is `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` or `OPTIONS`. `path` is a `route`. `auth` is text. `deprecated` is a `bool`. Two operations with the same method and path are T1904, at the path.
+The table of an `{operation}` has the keys `method` and `path`, and optionally `summary`, `auth` and `deprecated`, in this order. `method` is `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` or `OPTIONS`. `path` is a `route`. `deprecated` is a `bool`. `auth` says how a caller proves who they are, and is one of `none`, `bearer`, `basic`, `api-key header NAME` and `api-key cookie NAME`, where the name is `1*(alnum / "_" / "-")` (T1502). Without `auth` the document does not say it, and the OpenAPI export stops. Rights and roles belong in a paragraph.
+
+Two operations with the same method and path are T1904, at the path. Names in braces do not make a path different: `/orders/{id}` and `/orders/{order-id}` are one path. Two spellings of one path are T1904 too, also with other methods.
 
 | Part | Columns, in order | Rules |
 |---|---|---|
-| `parameters` | `name`, `in`, `type`, `presence`, optional `limits`, optional `note` | `in` is `path`, `query`, `header` or `cookie`. The name is `1*(alnum / "_" / "-")`. The same name may appear once for each `in` |
-| `request` | `media-type`, `type`, `presence`, optional `note` | `presence` is `required` or `optional` |
-| `responses` | `status`, `media-type`, `type`, optional `note` | `status` is 100 to 599. `media-type` and `type` are both there or both blank |
-| `errors` | `status`, `code`, `type`, optional `note` | `status` is 400 to 599. `code` is an `id`, once in the table. `type` may be blank |
+| `parameters` | `name`, `in`, `type`, `presence`, optional `limits`, `default` and `note` | `in` is `path`, `query`, `header` or `cookie`. The name is `1*(alnum / "_" / "-")`. The same name may appear once for each `in`. Header names are compared without ASCII case. `presence` is `required` or `optional`. `limits` and `default` are as in 13.2 |
+| `request` | `media-type`, `type`, `presence`, optional `note` | `presence` is `required` or `optional`. Each media type once (T1904) |
+| `responses` | `status`, `media-type`, `type`, optional `note` | `status` is 100 to 599. `media-type` and `type` are both there or both blank (T1901, at the table). Each status and media type once, and a status without a media type only once and alone (T1904, at the status) |
+| `errors` | `status`, `code`, `type`, optional `note` | `status` is 400 to 599. `code` is an `id`, once in the table. `type` may be blank. Several codes may share a status, but not one that is in `responses` (T1904, at the status) |
 
 - `responses` is needed (T1901, at the heading of the operation).
 - The names in the route and the `path` parameters are the same set, and each is `required`. Otherwise T1905: at the parameter name, or at the `path` value if a parameter is missing.
@@ -943,7 +1062,7 @@ The table of an `{operation}` has the keys `method` and `path`, and optionally `
 
 ### 13.6 Services
 
-The table of a `{service}` has the columns `method`, `request`, `response` and optional `note`. `request` and `response` are `record:Name` or `stream record:Name`.
+The table of a `{service}` has the columns `method`, `request`, `response` and optional `note`. `request` and `response` are `record:Name`, `stream record:Name`, or `empty` for a message without fields.
 
 ### 13.7 The JSON model
 
@@ -956,18 +1075,18 @@ enum      { name, values: [ { value, number, note } ], reserved }
 record    { name, fields: [ field ], reserved }
 field     { name, type, number, presence, limits, default, oneof, wire, note }
 type      { name, argument, list: true, map: true }
-limits    { min, max, min-length, max-length, min-items, max-items, pattern }
+limits    { min, max, currency: [ text ], min-length, max-length, min-items, max-items, pattern }
 reserved  { numbers: [ [first, last] ], names: [ text ] }
 operation { name, method, path, summary, auth, deprecated,
-            parameters: [ { name, in, type, presence, limits, note } ],
+            parameters: [ { name, in, type, presence, limits, default, note } ],
             request:    [ { media-type, type, presence, note } ],
             responses:  [ { status, media-type, type, note } ],
             errors:     [ { status, code, type, note } ] }
 service   { name, methods: [ { name, request, response, note } ] }
-           request and response: { record, stream: true }
+           request and response: { record, stream: true } or { empty: true }
 ```
 
-`number`, `status` and the numbers in `reserved` are JSON numbers. `deprecated` is a JSON true or false. Everything else is text, also limits and defaults, so that no digit is lost.
+`number`, `status` and the numbers in `reserved` are JSON numbers. `max` in `reserved` is written as its number. `deprecated` is a JSON true or false. Everything else is text, also limits and defaults, so that no digit is lost.
 
 ### 13.8 Worked example: records and a service
 
@@ -1080,6 +1199,7 @@ This means exactly:
 | method  | GET                   |
 | path    | `/orders/{order-id}`  |
 | summary | Read one order        |
+| auth    | bearer                |
 
 ### Parameters {parameters}
 
@@ -1144,6 +1264,7 @@ This means exactly:
       "method": "GET",
       "path": "/orders/{order-id}",
       "summary": "Read one order",
+      "auth": "bearer",
       "parameters": [
         { "name": "order-id", "in": "path", "type": { "name": "id" }, "presence": "required" },
         { "name": "fields", "in": "query", "type": { "name": "text" }, "presence": "optional", "limits": { "max-length": "80" }, "note": "Names with ," }
@@ -1165,10 +1286,10 @@ This means exactly:
 - Records that inherit, records inside a record's table, unions other than `oneof`, and tuples. Give the inner record its own heading.
 - Rules between fields, such as "end is after start". Write them in a note.
 - Maps whose keys are not text. Lists of lists.
-- Of OpenAPI: callbacks, webhooks, links, examples, several servers, security scheme details, ranges of status codes such as `4XX`, headers of responses, multipart encoding, and `$ref` to other files.
-- Of protocol buffers: imports, custom options, extensions, groups, nested messages, map keys other than string, proto2 defaults, and HTTP mapping of services.
+- Of OpenAPI: callbacks, webhooks, links, examples, several servers, OAuth and OpenID security, keys in the query, two ways to log in for one operation, a `default` response, ranges of status codes such as `4XX`, the media type of errors, headers of responses, multipart encoding, and `$ref` to other files.
+- Of protocol buffers: imports such as `google.protobuf.Timestamp` or `google.type.Money`, custom options, extensions, groups, nested messages, map keys other than string, proto2 defaults, and HTTP mapping of services.
 
-An export that would lose something must stop with an error, unless the user allows it.
+An export that would lose something must stop with an error, unless the user allows it. [`TARGETS.md`](TARGETS.md) says which small losses are expected and written as comments.
 
 ## 14. Profiles
 
@@ -1217,7 +1338,7 @@ The JSON is strict: no repeated members, no unknown members, no numbers except i
 | `columns` | no | for a section key, the column keys that have a fixed type |
 | `rules` | yes | a list of rules. It may be empty |
 
-A type is `type [":" argument] [" list"]`, with any type from 7.1 to 7.6. An enum must be in the same file.
+A type in `columns` is `type [":" argument] [" list"]`, with any type from 7.1 to 7.6. A type in `fields` is `type [":" argument]`, with any type from 7.1 to 7.5 or `id`. It has no `list`, because front matter has no lists. An `id` there is checked for its spelling only. It gives no name. An enum must be in the same file.
 
 A program finds the profile by the exact name and version. If it does not have it, that is T2001, at the `profile` value. The other T20xx rules are then not checked, and neither is a type `enum:list` whose list the document does not define.
 
@@ -1241,7 +1362,7 @@ This set is closed. A new kind needs a new `rule-set` number.
 | `required-when` | `section`, `column`, `when: {column, in}` | In each data row where the other column has one of the values, this cell is not blank. T2006, at the cell. If a row needs the cell but the table does not have the column, T2005, at the table |
 | `unique` | `section`, `column` | No two data rows in one section have the same value. T2007, at the second one. Blank cells do not count |
 | `min-count` | `section`, `min` | The tables of the section have at least `min` data rows together. T2008, at the heading |
-| `min-count` | `type`, `min` | The document has at least `min` values of this type, inline or in ordinary tables. T2008, at the `profile` value |
+| `min-count` | `type`, `min` | The document has at least `min` values of this type, inline or in ordinary tables. Each item of a `list` cell counts as one. A value with an error counts as none. T2008, at the `profile` value |
 | `min-count` | `tags`, `min` | At least `min` headings have one of these tags. T2008, at the `profile` value |
 | `total-required` | `section` | Each table has a `{total}` row. T2009, at the table |
 | `product` | `section`, `factors: [a, b]`, `result` | In each data row where all three cells have a value, a times b is the result, exactly. T2010, at the result |
@@ -1310,8 +1431,9 @@ In data and model sections every value is printed as written. A theme file may b
 
 | Limit | Value | Code |
 |---|---|---|
-| File size | 10485760 bytes | T1009 at 1:1 |
-| Line length | 65536 characters, without the line ending | T1009 at character 65537 |
+| File size, also of the standard form | 10485760 bytes | T1009 at 1:1 |
+| Line length | 65536 characters, without the line ending | T1009 at character 65537, or at 1:1 for the standard form |
+| Lined-up table lines | 1000 characters | none, see section 10 |
 | Nested lists | 6 levels | T1009 at the marker |
 | Heading levels | 2 to 6 | T1303 |
 | Digits in a number | 100 before and 100 after the point | T1502 |
