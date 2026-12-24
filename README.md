@@ -2,6 +2,8 @@
 
 One strict document format. A `.tegas` file reads like Markdown, but every value is typed and checked.
 
+The promise: **one checked source for every output, which people can sign.** The same file gives PDF, Word, Excel, API and config files, and several people can sign it with no server of ours in between.
+
 **Status: early work, built in public. Signatures are previews. Do not use them for real sign-offs.**
 
 ```text
@@ -121,6 +123,7 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 
 ## Not proven yet
 
+- **Tegas does not claim to make AI more accurate.** In our own [test](bench/RESULTS.md), documents written in Tegas had more errors than plain Markdown or checked JSON. The checks still refuse a wrong table total, whoever wrote it.
 - Signatures are previews. Do not use them for real sign-offs.
 - No lawyer has reviewed this. Tegas makes no legal claim.
 - No outside security review has been done.

@@ -17,6 +17,7 @@ The owner approved the design and asked for all of it to be built, in public, wi
   - nothing says "certified", "legally valid" or "court-proof";
   - the README lists each one as open.
 - Stop test 1 (does it help AI?) can be run without people. Run it and publish the result, good or bad.
+  **Result: it failed.** The work goes on with a different promise. See [decision 0003](../decisions/0003-promise-after-test-1.md).
 - No server in the middle. No real client data. No secrets in the repository.
 
 ## Our calls
