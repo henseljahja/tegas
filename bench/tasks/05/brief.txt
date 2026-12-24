@@ -1,0 +1,13 @@
+Please write the handover document for the school website. Client is Example Green School, vendor Sample Studio, project name "School website", document version 1.0, contract SG/2026/031. Handover date 7 December 2026.
+
+What they get:
+W-1 the website, 14 pages. Live, see site-live.png
+W-2 editor manual, done, manual.pdf
+W-3 training for the staff, two sessions, done, attendance.pdf
+W-4 newsletter form. Only half there: people can sign up but the sending does not work yet. Nothing to show for it now.
+
+Money: design was 14 pages at Rp 1.250.000 each. Building the same 14 pages 1,75 jt per page. Training 2 sessions, 2,250,000 rupiah a session. And one time hosting setup, 900rb. All prices without tax and we don't add any here.
+
+They accept a thing when it is on the live site, two of their staff have checked it, and there is no open critical bug. We give 60 days of warranty from the handover date.
+
+Signed by Maya Contoh, school secretary, maya@greenschool.example and Tomas Sample, tomas@studio.example.

@@ -1,0 +1,16 @@
+Hi, can you turn my notes into the UAT report for the room booking portal? Client is Example Harbour Hotels, we are Sample Studio. The build we tested was 2.4.1. We tested from 9 to 12 November 2026 and the report goes out dated 13 November.
+
+Notes, sorry for the order:
+
+BK-01 search for a free room by date. Should list free rooms only. It did. Screenshot is search-ok.png
+BK-02 book a room and pay the Rp 750rb deposit by card. Should end with a booking number, and it did. Files: booking-card.png and receipt.pdf
+BK-04 cancel less than 24 hours before arrival, should keep the deposit. It was kept. cancel-late.png
+BK-03 cancel early, more than 24 hours before. The deposit should go back. It didn't, the refund stayed "in process". Fail. See refund-stuck.log
+BK-05 front desk changes the room type, price should update. Worked, change-room.png
+BK-06 monthly export for finance, should download a file with all bookings. Could not be tested because the finance login wasn't ready, so blocked.
+
+One defect came out of this: DF-11, belongs to BK-03, high, still open. The refund never leaves "in process".
+
+Signing: Lina Contoh, operations manager at the client, lina@harbour.example, and from us Tomas Sample, project lead, tomas@studio.example.
+
+Thanks! Need it before lunch.

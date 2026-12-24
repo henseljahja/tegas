@@ -1,0 +1,14 @@
+Sprint report for the Checkout team please. Sprint 24, ran 30 November to 11 December 2026. The goal was: a customer can pay with a saved card.
+
+Board export plus what I remember:
+
+CHK-201 save a card after payment, 5 points, done
+CHK-202 list saved cards, 3, done
+CHK-203 pay with a saved card, 8, done
+CHK-204 delete a saved card, 2, done
+CHK-207 ask for the PIN again above Rp 1.000.000, 5, not done, the bank has not given us the test account
+CHK-209 move old orders to the new table, 13, not finished. The copy is too slow and needs a new plan
+CHK-210 new icon for the cards page, 1, done
+CHK-212 pay in instalments, 3, dropped. The product owner took it out because no bank partner is ready
+
+Next sprint we start with CHK-207 as soon as we have the account.

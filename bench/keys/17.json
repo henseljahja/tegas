@@ -1,0 +1,46 @@
+{
+  "task": "17",
+  "kind": "minutes",
+  "language": "en",
+  "fields": {
+    "date": "date:2026-12-08",
+    "start": "time:14:00",
+    "end": "time:15:20",
+    "place": "text:Cedar"
+  },
+  "sections": ["attendees", "agenda", "decisions", "actions"],
+  "tables": {
+    "attendees": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bRina\\b"], "cells": {"organisation": "text:Example Coffee", "present": "enum:present"}},
+        {"match": ["\\bJoel\\b"], "cells": {"organisation": "text:Example Coffee", "present": "enum:present"}},
+        {"match": ["\\bPriya\\b"], "cells": {"organisation": "text:Sample Agency", "present": "enum:present"}},
+        {"match": ["\\bBudi\\b"], "cells": {"organisation": "text:Example Coffee", "present": "enum:absent"}}
+      ]
+    },
+    "decisions": {
+      "closed": false,
+      "rows": [
+        {"match": ["budget|85"], "cells": {"decision": "money:IDR 85000000"}},
+        {"match": ["\\bruns?\\b|11 jan|2027-01-11|period"], "cells": {"decision": "period:2027-01-11/2027-01-31"}},
+        {"match": ["\\bradio"], "cells": {}}
+      ]
+    },
+    "actions": {
+      "closed": false,
+      "rows": [
+        {"match": ["campaign plan"], "cells": {"owner": "text:Priya", "due": "date:2026-12-15", "status": "enum:open"}},
+        {"match": ["photograph"], "cells": {"owner": "text:Joel", "due": "date:2026-12-18", "status": "enum:open"}},
+        {"match": ["radio"], "cells": {"owner": "text:Rina", "due": "date:2026-12-11", "status": "enum:open"}},
+        {"match": ["november (numbers|results|figures)|numbers (of|for) november"], "cells": {"owner": "text:Joel", "due": "date:2026-12-07", "status": "enum:done"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "1240 new members", "any": ["count:1240"]}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

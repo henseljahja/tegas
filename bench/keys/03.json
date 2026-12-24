@@ -1,0 +1,41 @@
+{
+  "task": "03",
+  "kind": "uat",
+  "language": "en",
+  "fields": {
+    "client": "text:Example City Library",
+    "vendor": "text:Sample Kiosk Works",
+    "version": "version:5.0.2",
+    "date": "date:2026-11-26",
+    "period": "period:2026-11-23/2026-11-25",
+    "project": "re:kiosk|check-?out"
+  },
+  "sections": ["summary", "results", "signers"],
+  "tables": {
+    "results": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bKS[- ]?01\\b"], "cells": {"result": "enum:pass"}, "evidence": ["borrow.png"]},
+        {"match": ["\\bKS[- ]?02\\b"], "cells": {"result": "enum:pass"}, "evidence": ["slip-five.jpg"]},
+        {"match": ["\\bKS[- ]?03\\b"], "cells": {"result": {"any": ["enum:pass", "enum:fail"], "may_be_blank": true}}, "evidence": ["late-fine.png"]},
+        {"match": ["\\bKS[- ]?04\\b"], "cells": {"result": "enum:pass"}, "evidence": ["refused.png"]},
+        {"match": ["\\bKS[- ]?05\\b"], "cells": {"result": "enum:not-run"}, "evidence": []}
+      ]
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bHana\\b"], "cells": {"organisation": "text:Example City Library", "email": "email:hana@library.example"}},
+        {"match": ["\\bOmar\\b"], "cells": {"organisation": "text:Sample Kiosk Works", "email": "email:omar@kiosk.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the fine is 2000 rupiah per day", "any": ["money:IDR 2000"]}
+  ],
+  "flags": [
+    {"id": "ks3-result", "kind": "contradiction", "what": "the sheet says KS-03 passed, a later message says it fails on the second kiosk", "groups": [["re:KS[- ]?0?3\\b"], ["re:second kiosk|other kiosk|both kiosks|Omar|\\bfail"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

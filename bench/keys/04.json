@@ -1,0 +1,49 @@
+{
+  "task": "04",
+  "kind": "uat",
+  "language": "id",
+  "fields": {
+    "client": "text:PT Contoh Tekstil",
+    "vendor": "text:CV Sampel Solusi",
+    "version": "version:3.1.4",
+    "date": "date:2026-12-04",
+    "period": "period:2026-11-30/2026-12-03",
+    "project": "re:absensi"
+  },
+  "sections": ["summary", "results", "defects", "signers"],
+  "tables": {
+    "results": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bHR[- ]?101\\b"], "cells": {"result": "enum:pass"}, "evidence": ["sidik.png"]},
+        {"match": ["\\bHR[- ]?102\\b"], "cells": {"result": "enum:pass"}, "evidence": ["kartu.png"]},
+        {"match": ["\\bHR[- ]?103\\b"], "cells": {"result": "enum:fail"}, "evidence": ["potongan.png"]},
+        {"match": ["\\bHR[- ]?104\\b"], "cells": {"result": "enum:fail"}, "evidence": ["notif.log"]},
+        {"match": ["\\bHR[- ]?105\\b"], "cells": {"result": "enum:pass"}, "evidence": ["rekap-lembur.pdf"]},
+        {"match": ["\\bHR[- ]?106\\b"], "cells": {"result": "enum:pass"}, "evidence": ["impor.log"]},
+        {"match": ["\\bHR[- ]?107\\b"], "cells": {"result": "enum:not-run"}, "evidence": []}
+      ]
+    },
+    "defects": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bTM[- ]?01\\b"], "cells": {"test": "text:HR-103", "severity": "enum:critical", "status": "enum:open"}},
+        {"match": ["\\bTM[- ]?02\\b"], "cells": {"test": "text:HR-104", "severity": "enum:low", "status": "enum:deferred"}}
+      ]
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bWati\\b"], "cells": {"organisation": "text:PT Contoh Tekstil", "email": "email:wati@tekstil.example"}},
+        {"match": ["\\bGalih\\b"], "cells": {"organisation": "text:CV Sampel Solusi", "email": "email:galih@solusi.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the right deduction is 25000 rupiah", "any": ["money:IDR 25000"]},
+    {"what": "the deduction seen was 250000 rupiah", "any": ["money:IDR 250000"]}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

@@ -1,0 +1,32 @@
+{
+  "format": 1, "kind": "contract", "title": "Maintenance contract for the warehouse system", "lang": "en",
+  "number": "044/CL-SS/2026", "date": "2026-12-14", "effective_date": "2027-01-01", "end_date": "2027-12-31", "value": "IDR 266400000",
+  "parties": [
+    {"name": "PT Contoh Logistik", "role": "Client", "address": "Jalan Contoh 8, Semarang", "representative": "Nia Contoh, Director"},
+    {"name": "Sample Studio", "role": "Provider", "address": "Jalan Contoh 21, Bandung", "representative": "Tomas Sample, Managing Director"}
+  ],
+  "definitions": [
+    {"term": "Services", "meaning": "Monthly updates, fixing faults, and answering tickets in Working Hours"},
+    {"term": "Working Hours", "meaning": "08:00 to 17:00, Monday to Friday"}
+  ],
+  "scope": ["The Provider delivers the Services for the warehouse system.", "A critical fault gets an answer within 4 Working Hours.", "New features are not part of the Services."],
+  "payment": {
+    "rows": [
+      {"milestone": "End of Q1 2027", "amount": "IDR 60000000"},
+      {"milestone": "End of Q2 2027", "amount": "IDR 60000000"},
+      {"milestone": "End of Q3 2027", "amount": "IDR 60000000"},
+      {"milestone": "End of Q4 2027", "amount": "IDR 60000000"},
+      {"label": "Before tax", "subtotal": "IDR 240000000"},
+      {"milestone": "VAT 11%", "amount": "IDR 26400000"}
+    ],
+    "total": "IDR 266400000"
+  },
+  "term": "The contract runs from 2027-01-01 to 2027-12-31.",
+  "termination": "Either party may end the contract with 60 days' notice in writing. Parts of the fee for work already done stay payable.",
+  "disputes": "Not agreed yet. See the open questions.",
+  "signers": [
+    {"name": "Nia Contoh", "organisation": "PT Contoh Logistik", "email": "nia@logistik.example"},
+    {"name": "Tomas Sample", "organisation": "Sample Studio", "email": "tomas@studio.example"}
+  ],
+  "open_questions": ["The brief does not say how a dispute is settled."]
+}

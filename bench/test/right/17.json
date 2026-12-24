@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "kind": "minutes",
+  "title": "Marketing meeting",
+  "lang": "en",
+  "date": "2026-12-08",
+  "start": "14:00",
+  "end": "15:20",
+  "place": "Meeting room Cedar",
+  "attendees": [
+    {"name": "Rina Contoh", "organisation": "Example Coffee", "present": true},
+    {"name": "Joel Sample", "organisation": "Example Coffee", "present": true},
+    {"name": "Priya Sample", "organisation": "Sample Agency", "present": true},
+    {"name": "Budi Contoh", "organisation": "Example Coffee", "present": false}
+  ],
+  "agenda": ["Results of November", "January campaign", "Photo shoot"],
+  "decisions": [
+    {"id": "DEC-1", "decision": "The January campaign gets a budget of at most IDR 85000000."},
+    {"id": "DEC-2", "decision": "The campaign runs from 2027-01-11 to 2027-01-31."},
+    {"id": "DEC-3", "decision": "The radio ads are dropped."}
+  ],
+  "actions": [
+    {"id": "ACT-1", "action": "Send the campaign plan", "owner": "Priya Sample", "due": "2026-12-15", "status": "open"},
+    {"id": "ACT-2", "action": "Book the photographer", "owner": "Joel Sample", "due": "2026-12-18", "status": "open"},
+    {"id": "ACT-3", "action": "Tell the radio station that the ads stop", "owner": "Rina Contoh", "due": "2026-12-11", "status": "open"},
+    {"id": "ACT-4", "action": "Send the November numbers", "owner": "Joel Sample", "due": "2026-12-07", "status": "done"}
+  ],
+  "other_sections": [
+    {"heading": "Notes", "text": "The November numbers were good: 1240 new members."}
+  ]
+}

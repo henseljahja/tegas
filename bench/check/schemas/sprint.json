@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sprint report",
+  "type": "object",
+  "required": [
+    "format",
+    "kind",
+    "title",
+    "team",
+    "sprint",
+    "period",
+    "goal",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "kind": {
+      "const": "sprint"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "lang": {
+      "type": "string",
+      "enum": [
+        "en",
+        "id"
+      ]
+    },
+    "team": {
+      "$ref": "#/$defs/text"
+    },
+    "sprint": {
+      "$ref": "#/$defs/count"
+    },
+    "period": {
+      "$ref": "#/$defs/period"
+    },
+    "goal": {
+      "$ref": "#/$defs/prose"
+    },
+    "items": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "story": {
+                "$ref": "#/$defs/text"
+              },
+              "points": {
+                "$ref": "#/$defs/count"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "not-done",
+                  "dropped"
+                ]
+              },
+              "reason": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "required": [
+              "id",
+              "story",
+              "points",
+              "status"
+            ]
+          },
+          "minItems": 1,
+          "description": "An item is a row, or {\"subtotal\": ...} for the sum since the subtotal before it"
+        },
+        "total": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "rows",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    "open_questions": {
+      "$ref": "#/$defs/prose"
+    },
+    "other_sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "$ref": "#/$defs/text"
+          },
+          "text": {
+            "$ref": "#/$defs/prose"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "heading"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "x-rules": [
+    {
+      "kind": "total",
+      "section": "items",
+      "column": "points"
+    },
+    {
+      "kind": "required-when",
+      "section": "items",
+      "column": "reason",
+      "when": {
+        "column": "status",
+        "in": [
+          "not-done",
+          "dropped"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*([._-][A-Za-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "count": {
+      "type": "integer"
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "2026-01-01/2026-03-31"
+    },
+    "prose": {
+      "description": "One text, or a list of texts",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,62 @@
+---
+format: 1
+profile: contract@1.0
+title: Maintenance contract for the warehouse system
+lang: en
+number: 044/CL-SS/2026
+date: 2026-12-14
+effective-date: 2027-01-01
+end-date: 2027-12-31
+value: IDR 266400000
+---
+
+## Parties
+
+| Name {text} | Role | Address | Representative |
+|---|---|---|---|
+| PT Contoh Logistik | Client | Jalan Contoh 8, Semarang | Nia Contoh, Director |
+| Sample Studio | Provider | Jalan Contoh 21, Bandung | Tomas Sample, Managing Director |
+
+## Definitions
+
+- [Services]{term} means monthly updates, fixing faults, and answering tickets in [Working Hours]{ref}.
+- [Working Hours]{term} means [08:00]{time} to [17:00]{time}, Monday to Friday.
+
+## Scope
+
+The Provider delivers the [Services]{ref} for the warehouse system. A critical fault gets an answer within 4 [Working Hours]{ref}. New features are not part of it.
+
+## Payment
+
+| Milestone | Amount {money sum} |
+|---|---|
+| End of Q1 2027 | IDR 60000000 |
+| End of Q2 2027 | IDR 60000000 |
+| End of Q3 2027 | IDR 60000000 |
+| End of Q4 2027 | IDR 60000000 |
+| [Before tax]{subtotal} | IDR 240000000 |
+| VAT 11% | IDR 26400000 |
+| [Total]{total} | IDR 266400000 |
+
+## Term
+
+The contract runs for [2027-01-01/2027-12-31]{period}.
+
+## Termination
+
+Either party may end the contract with [60 days]{span} notice in writing. Parts of the fee for work already done stay payable.
+
+## Disputes
+
+Not agreed yet. See [Open questions](#open-questions).
+
+## Signers
+
+| Name {text} | Organisation {text} | Email {email} |
+|---|---|---|
+| Nia Contoh | PT Contoh Logistik | nia@logistik.example |
+| Tomas Sample | Sample Studio | tomas@studio.example |
+
+## Open questions
+
+- The brief does not say how a dispute is settled.

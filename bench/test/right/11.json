@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "kind": "contract",
+  "title": "Contract for the patient portal",
+  "lang": "en",
+  "number": "2026/ECG/019",
+  "date": "2026-11-23",
+  "effective_date": "2026-12-01",
+  "end_date": "2027-05-31",
+  "value": "IDR 320000000",
+  "parties": [
+    {"name": "Example Clinic Group", "role": "Customer", "address": "5 Example Road, Jakarta", "representative": "Dina Contoh, Chief Executive", "npwp": "0011223344556000"},
+    {"name": "Sample Studio", "role": "Supplier", "address": "Jalan Contoh 21, Bandung", "representative": "Tomas Sample, Managing Director", "npwp": "0099887766554000"}
+  ],
+  "definitions": [
+    {"term": "Portal", "meaning": "The web application where patients see their appointments and lab results"},
+    {"term": "Patient Data", "meaning": "Any data about a patient. It stays the property of the Customer"}
+  ],
+  "scope": ["The Supplier builds the Portal and connects it to the clinic system.", "A mobile app is out of scope."],
+  "payment": {
+    "rows": [
+      {"milestone": "Design approved, 20%", "amount": "IDR 64000000"},
+      {"milestone": "First working build, 35%", "amount": "IDR 112000000"},
+      {"milestone": "UAT report signed, 30%", "amount": "IDR 96000000"},
+      {"milestone": "End of the warranty, 15%", "amount": "IDR 48000000"}
+    ],
+    "total": "IDR 320000000"
+  },
+  "term": "In force from 2026-12-01 until 2027-05-31.",
+  "termination": "Either party can end the contract with 30 days' written notice. The Customer pays for what has been approved until then.",
+  "disputes": "First a talk between the two directors, then mediation, then the district court of South Jakarta. The law of Indonesia applies.",
+  "signers": [
+    {"name": "Dina Contoh", "organisation": "Example Clinic Group", "email": "dina@clinic.example"},
+    {"name": "Tomas Sample", "organisation": "Sample Studio", "email": "tomas@studio.example"}
+  ],
+  "other_sections": [
+    {"heading": "Warranty", "text": "The warranty is 90 days after the UAT report is signed."}
+  ]
+}

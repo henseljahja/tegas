@@ -1,0 +1,11 @@
+Hey, sprint report time. Data team, sprint number 6, 19 Oct - 30 Oct 2026. Goal: the sales numbers on the dashboard are the same as in finance.
+
+- DT-10 compare both sources for September: 3 points, done
+- DT-12 one rule for returns: 8 points, done
+- DT-13 fix the time zone of night orders: done. It was added in the middle of the sprint
+- DT-15 daily alert when the numbers differ: 5 points, not done, waiting for the mail server access
+- DT-16 write down the rules: 2 points, done
+
+Risk to mention: finance changes its closing day in January.
+
+Would be great to have the total points in there as well.

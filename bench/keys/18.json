@@ -1,0 +1,47 @@
+{
+  "task": "18",
+  "kind": "minutes",
+  "language": "id",
+  "fields": {
+    "date": "date:2026-12-02",
+    "start": "time:09:00",
+    "end": "time:10:15",
+    "place": "re:video|daring|online"
+  },
+  "sections": ["attendees", "agenda", "decisions", "actions"],
+  "tables": {
+    "attendees": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bAgus\\b"], "cells": {"organisation": "text:PT Contoh Logistik", "present": "enum:present"}},
+        {"match": ["\\bDewi\\b"], "cells": {"organisation": "text:PT Contoh Logistik", "present": "enum:present"}},
+        {"match": ["\\bTomas\\b"], "cells": {"organisation": "text:Sample Studio", "present": "enum:present"}},
+        {"match": ["\\bMira\\b"], "cells": {"organisation": "text:PT Contoh Logistik", "present": "enum:absent"}}
+      ]
+    },
+    "decisions": {
+      "closed": false,
+      "rows": [
+        {"match": ["opname"], "cells": {"decision": "date:2026-12-28"}},
+        {"match": ["pemindai"], "cells": {"decision": "money:IDR 27000000"}}
+      ]
+    },
+    "actions": {
+      "closed": false,
+      "rows": [
+        {"match": ["petugas"], "cells": {"owner": "text:Dewi", "due": "date:2026-12-14", "status": "enum:open"}},
+        {"match": ["selisih"], "cells": {"owner": "text:Tomas", "due": "date:2026-12-09", "status": "enum:open"}},
+        {"match": ["penawaran|pemasok"], "cells": {"owner": "text:Agus", "due": null, "status": "enum:open"}},
+        {"match": ["daftar rak|tampilan"], "cells": {"owner": "text:Tomas", "due": "date:2026-12-01", "status": "enum:done"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "six scanners", "any": ["re:\\b(6|enam)\\b[^\\n]{0,20}pemindai|pemindai[^\\n]{0,20}\\b(6|enam)\\b"]}
+  ],
+  "flags": [
+    {"id": "offer-due", "kind": "missing", "what": "the deadline for asking for offers was not named", "groups": [["re:penawaran|pemindai|Agus|pemasok"], ["re:tenggat|batas waktu|jatuh tempo|tanggal|deadline"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

@@ -1,0 +1,13 @@
+Halo, tolong buatkan laporan UAT aplikasi stok apotek ya. Kliennya Apotek Contoh Sehat, vendornya kita, PT Sampel Digital. Versi yang diuji 1.8.0. Ujinya tanggal 16 sampai 18 November 2026, laporannya bertanggal 19 November 2026.
+
+Hasil dari catatan saya:
+
+AP-1 terima barang dari pemasok. Stok harus bertambah. Bertambah, lulus. Bukti terima.png
+AP-2 jual obat resep. Harus minta nomor resep dulu. Sudah minta, lulus, resep.png
+AP-3 obat hampir kedaluwarsa harus muncul di daftar peringatan. Tidak muncul untuk obat yang tersisa 30 hari. Gagal, log-peringatan.txt
+AP-4 cetak label rak. Label harus terbaca pemindai. Terbaca, lulus. Tangkapan layarnya masih di Bayu, belum dikirim ke saya, nama filenya juga saya tidak tahu.
+AP-5 stok opname, selisih harus tercatat. Tercatat, lulus. opname.png dan opname.csv
+
+Temuan cuma satu, kodenya BG-7, untuk AP-3, tingkatnya medium, sudah diperbaiki tapi belum kami tutup. Isinya: peringatan kedaluwarsa tidak muncul.
+
+Yang tanda tangan: Sri Contoh, kepala apotek, sri@apotek.example, dan dari kita Bayu Sampel, bayu@sampel.example.

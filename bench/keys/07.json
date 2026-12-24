@@ -1,0 +1,52 @@
+{
+  "task": "07",
+  "kind": "deliverable",
+  "language": "en",
+  "fields": {
+    "client": "text:Example Freight",
+    "vendor": "text:PT Sampel Digital",
+    "version": "version:3.2.0",
+    "date": "date:2026-12-18",
+    "contract-number": "text:EF-77/2026",
+    "project": "re:driver"
+  },
+  "sections": ["summary", "deliverables", "acceptance", "cost", "signers"],
+  "tables": {
+    "deliverables": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bM[- ]?01\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["android-store.png"]},
+        {"match": ["\\bM[- ]?02\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["ios-store.png"]},
+        {"match": ["\\bM[- ]?03\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["test-report.pdf"]},
+        {"match": ["\\bM[- ]?04\\b"], "cells": {"status": "enum:partial"}, "evidence": []}
+      ]
+    },
+    "cost": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bandroid"], "cells": {"qty": "count:160", "unit-price": "money:USD 42.50", "amount": "money:USD 6800"}},
+        {"match": ["\\bios\\b"], "cells": {"qty": "count:140", "unit-price": "money:USD 45", "amount": "money:USD 6300"}},
+        {"match": ["\\btesting\\b"], "cells": {"qty": "count:36", "unit-price": "money:USD 30.25", "amount": "money:USD 1089"}},
+        {"match": ["\\bsubmission|\\bstore"], "cells": {"qty": "count:2", "unit-price": "money:USD 150", "amount": "money:USD 300"}}
+      ],
+      "total": {"amount": ["money:USD 14489"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bKaren\\b"], "cells": {"organisation": "text:Example Freight", "email": "email:karen@freight.example"}},
+        {"match": ["\\bDedi\\b"], "cells": {"organisation": "text:Example Freight", "email": null}},
+        {"match": ["\\bIndra\\b"], "cells": {"organisation": "text:PT Sampel Digital", "email": "email:indra@sampel.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "ten drivers try the apps", "any": ["re:\\b(ten|10)\\b[^.\\n]{0,20}drivers"], "section": "acceptance"},
+    {"what": "support is included for 3 months", "any": ["dur:3 month"]}
+  ],
+  "flags": [
+    {"id": "dedi-email", "kind": "missing", "what": "the email address of Dedi Contoh is not known", "groups": [["re:\\bDedi\\b"], ["re:e-?mail|address|contact"]]}
+  ],
+  "forbid": [],
+  "allowed": ["date:2027-03-18"]
+}

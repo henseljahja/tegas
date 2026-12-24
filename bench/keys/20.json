@@ -1,0 +1,45 @@
+{
+  "task": "20",
+  "kind": "minutes",
+  "language": "id",
+  "fields": {
+    "date": "date:2026-12-15",
+    "start": "time:13:30",
+    "end": "time:14:45",
+    "place": "re:lantai (2|dua)"
+  },
+  "sections": ["attendees", "agenda", "decisions", "actions"],
+  "tables": {
+    "attendees": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bDina\\b"], "cells": {"organisation": "text:Example Clinic Group", "present": "enum:present"}},
+        {"match": ["\\bArif\\b"], "cells": {"organisation": "text:Example Clinic Group", "present": "enum:absent"}},
+        {"match": ["\\bTomas\\b"], "cells": {"organisation": "text:Sample Studio", "present": "enum:present"}},
+        {"match": ["\\bVera\\b"], "cells": {"organisation": "text:Sample Studio", "present": "enum:present"}}
+      ]
+    },
+    "decisions": {
+      "closed": false,
+      "rows": [
+        {"match": ["dokter"], "cells": {}},
+        {"match": ["\\buji bersama|2027-03-01|1 maret|mulai"], "cells": {"decision": "date:2027-03-01"}},
+        {"match": ["server"], "cells": {"decision": "money:IDR 4750000"}}
+      ]
+    },
+    "actions": {
+      "closed": false,
+      "rows": [
+        {"match": ["contoh desain"], "cells": {"owner": "text:Vera", "due": "date:2026-12-11", "status": "enum:done"}},
+        {"match": ["aplikasi ponsel|aplikasi seluler"], "cells": {"owner": "text:Tomas", "due": "date:2026-12-14", "status": "enum:cancelled"}},
+        {"match": ["menunjuk|tunjuk|dokter penguji"], "cells": {"owner": "text:Dina", "due": "date:2027-01-08", "status": "enum:open"}},
+        {"match": ["mengubah|ubah|desain halaman"], "cells": {"owner": "text:Vera", "due": "date:2026-12-22", "status": "enum:open"}},
+        {"match": ["server"], "cells": {"owner": "text:Tomas", "due": "date:2027-01-18", "status": "enum:open"}}
+      ]
+    }
+  },
+  "facts": [],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

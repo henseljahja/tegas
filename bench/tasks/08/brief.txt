@@ -1,0 +1,22 @@
+Mohon dibuatkan berita acara serah terima paket belajar daring. Klien: Yayasan Contoh Cerdas. Vendor: PT Sampel Edukasi. Proyek: Paket belajar daring. Kontrak 07/YCC-SE/VIII/2026. Versi 2.0. Tanggal 27 November 2026.
+
+Barangnya:
+E-01 modul cetak, selesai, bukti tanda-terima.pdf
+E-02 video pelajaran, selesai, daftar-video.csv
+E-03 kuis daring, selesai, kuis.png
+E-04 pelatihan guru, selesai, hadir-guru.pdf dan foto-pelatihan.jpg
+E-05 laporan pemakaian, belum diserahkan, baru bisa dibuat setelah satu semester berjalan
+
+Rincian biaya (belum pajak):
+- modul cetak 240 eksemplar, Rp 47.500 per eksemplar
+- video 18 judul, 2,35 jt per judul
+- kuis 36 paket, 175.000
+- pelatihan 4 sesi, 3,75 juta per sesi
+- sewa studio 6 hari, Rp 1.200.000 sehari
+- lisensi musik, sekali bayar Rp 2.850.000
+- pengiriman ke 5 sekolah, 385rb per sekolah
+PPN 11% dihitung dari semua itu, tulis sebagai satu baris sendiri.
+
+Syarat terima: semua berkas bisa dibuka di komputer sekolah, dan tiap modul sudah diperiksa satu guru. Kerusakan modul cetak diganti selama 14 hari sejak tanggal serah terima.
+
+Yang tanda tangan Ratna Contoh, ketua yayasan, ratna@cerdas.example dan Fajar Sampel, direktur kami, fajar@edukasi.example.

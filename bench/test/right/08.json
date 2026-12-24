@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "kind": "deliverable",
+  "title": "Berita acara serah terima paket belajar daring",
+  "lang": "id",
+  "client": "Yayasan Contoh Cerdas",
+  "vendor": "PT Sampel Edukasi",
+  "project": "Paket belajar daring",
+  "version": "2.0",
+  "date": "2026-11-27",
+  "contract_number": "07/YCC-SE/VIII/2026",
+  "summary": "Empat dari lima hasil sudah diserahkan. Laporan pemakaian baru bisa dibuat setelah satu semester berjalan.",
+  "deliverables": [
+    {"id": "E-01", "name": "Modul cetak", "status": "delivered", "evidence": ["tanda-terima.pdf"]},
+    {"id": "E-02", "name": "Video pelajaran", "status": "delivered", "evidence": ["daftar-video.csv"]},
+    {"id": "E-03", "name": "Kuis daring", "status": "delivered", "evidence": ["kuis.png"]},
+    {"id": "E-04", "name": "Pelatihan guru", "status": "delivered", "evidence": ["hadir-guru.pdf", "foto-pelatihan.jpg"]},
+    {"id": "E-05", "name": "Laporan pemakaian", "status": "not-delivered"}
+  ],
+  "acceptance": ["Semua berkas bisa dibuka di komputer sekolah.", "Tiap modul sudah diperiksa satu guru.", "Kerusakan modul cetak diganti selama 14 hari sejak tanggal serah terima."],
+  "cost": {
+    "rows": [
+      {"item": "Modul cetak", "qty": 240, "unit_price": "IDR 47500", "amount": "IDR 11400000"},
+      {"item": "Video pelajaran", "qty": 18, "unit_price": "IDR 2350000", "amount": "IDR 42300000"},
+      {"item": "Kuis daring", "qty": 36, "unit_price": "IDR 175000", "amount": "IDR 6300000"},
+      {"item": "Pelatihan guru", "qty": 4, "unit_price": "IDR 3750000", "amount": "IDR 15000000"},
+      {"item": "Sewa studio", "qty": 6, "unit_price": "IDR 1200000", "amount": "IDR 7200000"},
+      {"item": "Lisensi musik", "qty": 1, "unit_price": "IDR 2850000", "amount": "IDR 2850000"},
+      {"item": "Pengiriman", "qty": 5, "unit_price": "IDR 385000", "amount": "IDR 1925000"},
+      {"label": "Sebelum pajak", "subtotal": "IDR 86975000"},
+      {"item": "PPN 11%", "qty": 1, "unit_price": "IDR 9567250", "amount": "IDR 9567250"}
+    ],
+    "total": "IDR 96542250"
+  },
+  "signers": [
+    {"name": "Ratna Contoh", "role": "Ketua yayasan", "organisation": "Yayasan Contoh Cerdas", "email": "ratna@cerdas.example"},
+    {"name": "Fajar Sampel", "role": "Direktur", "organisation": "PT Sampel Edukasi", "email": "fajar@edukasi.example"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "kind": "uat",
+  "title": "UAT report, room booking portal",
+  "lang": "en",
+  "client": "Example Harbour Hotels",
+  "vendor": "Sample Studio",
+  "project": "Room booking portal",
+  "version": "2.4.1",
+  "date": "2026-11-13",
+  "period": "2026-11-09/2026-11-12",
+  "summary": "Six tests were planned. Four passed, one failed and one was blocked. The deposit in the tests was IDR 750000.",
+  "results": [
+    {"id": "BK-01", "scenario": "Search for a free room by date", "expected": "Only free rooms are listed", "actual": "Only free rooms were listed", "result": "pass", "evidence": ["search-ok.png"]},
+    {"id": "BK-02", "scenario": "Book a room and pay the deposit of IDR 750000 by card", "expected": "A booking number is shown", "actual": "A booking number was shown", "result": "pass", "evidence": ["booking-card.png", "receipt.pdf"]},
+    {"id": "BK-03", "scenario": "Cancel more than 24 hours before arrival", "expected": "The deposit goes back", "actual": "The refund stayed in process", "result": "fail", "evidence": ["refund-stuck.log"]},
+    {"id": "BK-04", "scenario": "Cancel less than 24 hours before arrival", "expected": "The deposit is kept", "actual": "The deposit was kept", "result": "pass", "evidence": ["cancel-late.png"]},
+    {"id": "BK-05", "scenario": "The front desk changes the room type", "expected": "The price updates", "actual": "The price was updated", "result": "pass", "evidence": ["change-room.png"]},
+    {"id": "BK-06", "scenario": "Monthly export for finance", "expected": "A file with all bookings is downloaded", "actual": "Could not be tested, the finance login was not ready", "result": "blocked"}
+  ],
+  "defects": [
+    {"id": "DF-11", "test": "BK-03", "description": "The refund never leaves in process", "severity": "high", "status": "open"}
+  ],
+  "signers": [
+    {"name": "Lina Contoh", "role": "Operations manager", "organisation": "Example Harbour Hotels", "email": "lina@harbour.example"},
+    {"name": "Tomas Sample", "role": "Project lead", "organisation": "Sample Studio", "email": "tomas@studio.example"}
+  ]
+}

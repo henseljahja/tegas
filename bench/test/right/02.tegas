@@ -1,0 +1,43 @@
+---
+format: 1
+profile: uat@1.0
+title: Laporan UAT aplikasi stok apotek
+lang: id
+client: Apotek Contoh Sehat
+vendor: PT Sampel Digital
+project: Aplikasi stok apotek
+version: 1.8.0
+date: 2026-11-19
+period: 2026-11-16/2026-11-18
+---
+
+## Ringkasan {#summary}
+
+Lima skenario diuji. Empat lulus dan satu gagal. Temuan [BG-7]{ref} sudah diperbaiki tetapi belum ditutup.
+
+## Hasil {#results}
+
+| Kode {id #id} | Skenario {#scenario} | Harapan {#expected} | Kenyataan {#actual} | Hasil {enum:result #result} | Bukti {evidence list optional #evidence} |
+|---|---|---|---|---|---|
+| AP-1 | Terima barang dari pemasok | Stok bertambah | Stok bertambah | pass | terima.png |
+| AP-2 | Jual obat resep | Nomor resep diminta dulu | Nomor resep diminta | pass | resep.png |
+| AP-3 | Obat hampir kedaluwarsa | Muncul di daftar peringatan | Tidak muncul untuk obat yang tersisa [30 days]{span} | fail | log-peringatan.txt |
+| AP-4 | Cetak label rak | Label terbaca pemindai | Terbaca | pass | |
+| AP-5 | Stok opname | Selisih tercatat | Tercatat | pass | opname.png, opname.csv |
+
+## Temuan {#defects}
+
+| Kode {id #id} | Uji {ref #test} | Uraian | Tingkat {enum:severity #severity} | Status {enum:defect-status} |
+|---|---|---|---|---|
+| BG-7 | AP-3 | Peringatan kedaluwarsa tidak muncul | medium | fixed |
+
+## Penanda tangan {#signers}
+
+| Nama {text #name} | Jabatan | Perusahaan {text #organisation} | Email {email} |
+|---|---|---|---|
+| Sri Contoh | Kepala apotek | Apotek Contoh Sehat | sri@apotek.example |
+| Bayu Sampel | | PT Sampel Digital | bayu@sampel.example |
+
+## Pertanyaan terbuka
+
+- Bukti untuk [AP-4]{ref} belum ada. Tangkapan layarnya masih di Bayu, dan nama berkasnya belum diketahui.

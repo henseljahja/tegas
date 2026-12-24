@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "kind": "uat",
+  "title": "Laporan UAT sistem absensi pabrik",
+  "lang": "id",
+  "client": "PT Contoh Tekstil",
+  "vendor": "CV Sampel Solusi",
+  "project": "Sistem absensi pabrik",
+  "version": "3.1.4",
+  "date": "2026-12-04",
+  "period": "2026-11-30/2026-12-03",
+  "summary": "Tujuh skenario direncanakan. Empat lulus, dua gagal, dan satu belum dijalankan.",
+  "results": [
+    {"id": "HR-101", "scenario": "Masuk dengan sidik jari", "expected": "Jam masuk tercatat", "actual": "Tercatat", "result": "pass", "evidence": ["sidik.png"]},
+    {"id": "HR-102", "scenario": "Masuk dengan kartu cadangan", "expected": "Tercatat dengan tanda kartu", "actual": "Tercatat dengan tanda kartu", "result": "pass", "evidence": ["kartu.png"]},
+    {"id": "HR-103", "scenario": "Karyawan telat 10 menit", "expected": "Potongan IDR 25000", "actual": "Potongan IDR 250000", "result": "fail", "evidence": ["potongan.png"]},
+    {"id": "HR-104", "scenario": "Tukar sif antar karyawan", "expected": "Atasan mendapat pemberitahuan", "actual": "Pemberitahuan tidak sampai", "result": "fail", "evidence": ["notif.log"]},
+    {"id": "HR-105", "scenario": "Rekap lembur bulanan", "expected": "Jumlah jam sama dengan catatan manual", "actual": "Sama", "result": "pass", "evidence": ["rekap-lembur.pdf"]},
+    {"id": "HR-106", "scenario": "Impor 500 karyawan dari berkas lama", "expected": "Semua masuk", "actual": "Semua masuk", "result": "pass", "evidence": ["impor.log"]},
+    {"id": "HR-107", "scenario": "Mesin luring lalu tersambung lagi", "expected": "Data menyusul", "actual": "Mesin dipakai produksi", "result": "not-run"}
+  ],
+  "defects": [
+    {"id": "TM-01", "test": "HR-103", "description": "Potongan salah", "severity": "critical", "status": "open"},
+    {"id": "TM-02", "test": "HR-104", "description": "Pemberitahuan tidak sampai", "severity": "low", "status": "deferred"}
+  ],
+  "signers": [
+    {"name": "Wati Contoh", "role": "Manajer personalia", "organisation": "PT Contoh Tekstil", "email": "wati@tekstil.example"},
+    {"name": "Galih Sampel", "role": "Pimpinan proyek", "organisation": "CV Sampel Solusi", "email": "galih@solusi.example"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "kind": "sprint",
+  "title": "Laporan sprint 11 tim Kasir",
+  "lang": "id",
+  "team": "Kasir",
+  "sprint": 11,
+  "period": "2026-11-02/2026-11-13",
+  "goal": "Kasir bisa tetap jualan waktu internet mati.",
+  "items": {
+    "rows": [
+      {"id": "KS-41", "story": "Simpan transaksi di perangkat", "points": 5, "status": "done"},
+      {"id": "KS-42", "story": "Kirim ulang transaksi waktu tersambung", "points": 8, "status": "done"},
+      {"id": "KS-43", "story": "Tanda luring di layar", "points": 3, "status": "done"},
+      {"id": "KS-44", "story": "Cetak struk tanpa internet", "points": 5, "status": "not-done", "reason": "Printer uji rusak"},
+      {"id": "KS-45", "story": "Pesan salah yang lebih jelas", "points": 2, "status": "done"},
+      {"id": "KS-46", "story": "Cek stok waktu luring", "points": 8, "status": "dropped", "reason": "Stok pusat tidak bisa dibaca tanpa internet"}
+    ],
+    "total": 31
+  },
+  "other_sections": [
+    {"heading": "Sprint berikutnya", "text": "KS-44 dilanjutkan kalau printer pengganti sudah datang."}
+  ],
+  "open_questions": ["Catatan menyebut total 33 poin, tetapi pekerjaannya berjumlah 31 poin."]
+}

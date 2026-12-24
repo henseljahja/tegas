@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "kind": "contract",
+  "title": "Perjanjian pengadaan mebel kantor",
+  "lang": "id",
+  "number": "311/PKS/CK/XII/2026",
+  "date": "2026-12-01",
+  "effective_date": "2026-12-07",
+  "end_date": "2027-03-31",
+  "value": "IDR 185000000",
+  "parties": [
+    {"name": "PT Contoh Kreasi", "role": "Pembeli", "address": "Jalan Contoh 14, Surabaya", "representative": "Sari Contoh, Direktur"},
+    {"name": "CV Mebel Sampel", "role": "Penjual", "address": "Jalan Contoh 3, Jepara", "representative": "Anton Sampel, Direktur"}
+  ],
+  "definitions": [
+    {"term": "Barang", "meaning": "50 kursi kerja dan 25 meja, termasuk pemasangan"}
+  ],
+  "scope": ["Penjual menyerahkan dan memasang Barang: 50 kursi kerja dan 25 meja.", "Barang dikirim paling lambat 45 hari setelah perjanjian berlaku."],
+  "payment": {
+    "rows": [
+      {"milestone": "Uang muka saat tanda tangan", "amount": "IDR 55500000"},
+      {"milestone": "Barang tiba", "amount": "IDR 92500000"},
+      {"milestone": "Pelunasan setelah pemasangan selesai", "amount": "IDR 37000000"}
+    ],
+    "total": "IDR 185000000"
+  },
+  "term": "Perjanjian berlaku mulai 2026-12-07 sampai 2027-03-31.",
+  "termination": "Pembeli boleh mengakhiri perjanjian kalau pengiriman telat lebih dari 30 hari. Uang muka dikembalikan penuh.",
+  "disputes": "Sengketa dimusyawarahkan dulu, lalu dibawa ke pengadilan negeri di Surabaya.",
+  "signers": [
+    {"name": "Sari Contoh", "organisation": "PT Contoh Kreasi", "email": "sari@kreasi.example"},
+    {"name": "Anton Sampel", "organisation": "CV Mebel Sampel", "email": "anton@mebel.example"}
+  ],
+  "other_sections": [
+    {"heading": "Garansi", "text": "Garansi Barang adalah 1 tahun."}
+  ],
+  "open_questions": ["Nilai kontrak disebut IDR 195000000, tetapi pembayarannya berjumlah IDR 185000000."]
+}

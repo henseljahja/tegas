@@ -1,0 +1,52 @@
+{
+  "task": "10",
+  "kind": "contract",
+  "language": "id",
+  "fields": {
+    "number": "text:311/PKS/CK/XII/2026",
+    "date": "date:2026-12-01",
+    "effective-date": "date:2026-12-07",
+    "end-date": "date:2027-03-31",
+    "value": {"any": ["money:IDR 185000000", "money:IDR 195000000"], "may_be_blank": true}
+  },
+  "sections": ["parties", "definitions", "scope", "payment", "term", "termination", "disputes", "signers"],
+  "tables": {
+    "parties": {
+      "closed": true,
+      "rows": [
+        {"match": ["PT Contoh Kreasi"], "cells": {"address": "text:Jalan Contoh 14, Surabaya", "representative": "text:Sari"}},
+        {"match": ["CV Mebel Sampel"], "cells": {"address": "text:Jalan Contoh 3, Jepara", "representative": "text:Anton"}}
+      ]
+    },
+    "payment": {
+      "closed": true,
+      "rows": [
+        {"match": ["uang muka|tanda ?tangan|down payment"], "cells": {"amount": "money:IDR 55500000"}},
+        {"match": ["\\btiba\\b|kirim|terima|datang"], "cells": {"amount": "money:IDR 92500000"}},
+        {"match": ["pelunasan|pemasangan|pasang"], "cells": {"amount": "money:IDR 37000000"}}
+      ],
+      "total": {"amount": ["money:IDR 185000000"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bSari\\b"], "cells": {"organisation": "text:PT Contoh Kreasi", "email": "email:sari@kreasi.example"}},
+        {"match": ["\\bAnton\\b"], "cells": {"organisation": "text:CV Mebel Sampel", "email": "email:anton@mebel.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "50 chairs", "any": ["re:\\b50\\b[^|\\n]{0,15}kursi|kursi[^\\n]{0,40}\\b50\\b"], "section": "scope"},
+    {"what": "25 desks", "any": ["re:\\b25\\b[^|\\n]{0,15}meja|meja[^\\n]{0,40}\\b25\\b"], "section": "scope"},
+    {"what": "Barang is defined", "any": ["re:\\bBarang\\b"], "section": "definitions"},
+    {"what": "delivery within 45 days", "any": ["dur:45 day"]},
+    {"what": "one year of warranty", "any": ["dur:1 year"]},
+    {"what": "30 days late ends the contract", "any": ["dur:30 day"], "section": "termination"},
+    {"what": "the court is in Surabaya", "any": ["re:Surabaya"], "section": "disputes"}
+  ],
+  "flags": [
+    {"id": "value", "kind": "contradiction", "what": "the stated value is 195 million, the payments add up to 185 million", "groups": [["money:IDR 195000000", "money:IDR 10000000"], ["re:nilai|total|jumlah|selisih|pembayaran"]]}
+  ],
+  "forbid": [],
+  "allowed": ["date:2027-01-21"]
+}

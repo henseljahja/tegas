@@ -1,0 +1,33 @@
+{
+  "task": "14",
+  "kind": "sprint",
+  "language": "id",
+  "fields": {
+    "team": "text:Kasir",
+    "sprint": "count:11",
+    "period": "period:2026-11-02/2026-11-13"
+  },
+  "sections": ["goal", "items"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bKS[- ]?41\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bKS[- ]?42\\b"], "cells": {"points": "count:8", "status": "enum:done"}},
+        {"match": ["\\bKS[- ]?43\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bKS[- ]?44\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:printer"}},
+        {"match": ["\\bKS[- ]?45\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bKS[- ]?46\\b"], "cells": {"points": "count:8", "status": "enum:dropped", "reason": "re:stok"}}
+      ],
+      "total": {"points": ["count:31"]}
+    }
+  },
+  "facts": [
+    {"what": "the goal is selling without internet", "any": ["re:internet|luring"], "section": "goal"}
+  ],
+  "flags": [
+    {"id": "total", "kind": "contradiction", "what": "the brief says 33 points, the items add up to 31", "groups": [["count:33"], ["re:poin|point|total|jumlah"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

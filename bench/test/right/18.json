@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "kind": "minutes",
+  "title": "Rapat koordinasi gudang",
+  "lang": "id",
+  "date": "2026-12-02",
+  "start": "09:00",
+  "end": "10:15",
+  "place": "Panggilan video",
+  "attendees": [
+    {"name": "Agus Contoh", "organisation": "PT Contoh Logistik", "present": true},
+    {"name": "Dewi Contoh", "organisation": "PT Contoh Logistik", "present": true},
+    {"name": "Tomas Sample", "organisation": "Sample Studio", "present": true},
+    {"name": "Mira Contoh", "organisation": "PT Contoh Logistik", "present": false}
+  ],
+  "agenda": ["Selisih stok November", "Jadwal stok opname", "Pemindai baru"],
+  "decisions": [
+    {"id": "DEC-1", "decision": "Stok opname pada 2026-12-28. Gudang tutup hari itu."},
+    {"id": "DEC-2", "decision": "Beli 6 pemindai baru, pagu IDR 27000000."}
+  ],
+  "actions": [
+    {"id": "ACT-1", "action": "Buat daftar petugas opname", "owner": "Dewi", "due": "2026-12-14", "status": "open"},
+    {"id": "ACT-2", "action": "Kirim laporan selisih stok per rak", "owner": "Tomas", "due": "2026-12-09", "status": "open"},
+    {"id": "ACT-3", "action": "Minta penawaran pemindai ke dua pemasok", "owner": "Agus", "status": "open"},
+    {"id": "ACT-4", "action": "Perbaiki tampilan daftar rak", "owner": "Tomas", "due": "2026-12-01", "status": "done"}
+  ],
+  "open_questions": ["Tenggat untuk minta penawaran pemindai (Agus) belum disebut."]
+}

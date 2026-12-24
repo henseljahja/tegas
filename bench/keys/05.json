@@ -1,0 +1,49 @@
+{
+  "task": "05",
+  "kind": "deliverable",
+  "language": "en",
+  "fields": {
+    "client": "text:Example Green School",
+    "vendor": "text:Sample Studio",
+    "version": "version:1.0",
+    "date": "date:2026-12-07",
+    "contract-number": "text:SG/2026/031",
+    "project": "re:website"
+  },
+  "sections": ["summary", "deliverables", "acceptance", "cost", "signers"],
+  "tables": {
+    "deliverables": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bW[- ]?1\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["site-live.png"]},
+        {"match": ["\\bW[- ]?2\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["manual.pdf"]},
+        {"match": ["\\bW[- ]?3\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["attendance.pdf"]},
+        {"match": ["\\bW[- ]?4\\b"], "cells": {"status": "enum:partial"}, "evidence": []}
+      ]
+    },
+    "cost": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bdesign"], "cells": {"qty": "count:14", "unit-price": "money:IDR 1250000", "amount": "money:IDR 17500000"}},
+        {"match": ["\\bbuil[dt]|\\bdevelop"], "cells": {"qty": "count:14", "unit-price": "money:IDR 1750000", "amount": "money:IDR 24500000"}},
+        {"match": ["\\btraining"], "cells": {"qty": "count:2", "unit-price": "money:IDR 2250000", "amount": "money:IDR 4500000"}},
+        {"match": ["\\bhosting"], "cells": {"qty": "count:1", "unit-price": "money:IDR 900000", "amount": "money:IDR 900000"}}
+      ],
+      "total": {"amount": ["money:IDR 47400000"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bMaya\\b"], "cells": {"organisation": "text:Example Green School", "email": "email:maya@greenschool.example"}},
+        {"match": ["\\bTomas\\b"], "cells": {"organisation": "text:Sample Studio", "email": "email:tomas@studio.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the warranty is 60 days", "any": ["dur:60 day"]},
+    {"what": "two staff check each thing", "any": ["re:\\b(two|2)\\b[^.\\n]{0,40}(staff|people|person|member|employee)"], "section": "acceptance"}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": ["date:2027-02-05"]
+}

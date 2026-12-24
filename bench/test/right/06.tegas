@@ -1,0 +1,53 @@
+---
+format: 1
+profile: deliverable@1.0
+title: Serah terima jaringan kantor pusat
+lang: id
+client: Koperasi Contoh Jaya
+vendor: CV Jaringan Sampel
+project: Jaringan kantor pusat
+version: 1.1
+date: 2026-12-03
+contract-number: 118/KCJ/2026
+---
+
+## Ringkasan {#summary}
+
+Jaringan kantor pusat sudah terpasang. Pelatihan admin belum dilakukan, karena klien minta diundur ke Januari.
+
+## Hasil {#deliverables}
+
+| Kode {id #id} | Nama {#name} | Status {enum:delivery-status} | Bukti {evidence list optional #evidence} |
+|---|---|---|---|
+| J-01 | Titik akses nirkabel | delivered | foto-ap.jpg |
+| J-02 | Konfigurasi switch | delivered | konfigurasi.txt |
+| J-03 | Denah kabel | delivered | denah.pdf |
+| J-04 | Pelatihan admin | not-delivered | |
+
+## Syarat penerimaan {#acceptance}
+
+- Semua titik akses menyala.
+- Kecepatan di tiap ruang minimal 50 Mbps.
+
+Garansi pemasangan [6 months]{span}.
+
+## Biaya {#cost}
+
+| Uraian {text #item} | Banyak {count #qty} | Harga satuan {money #unit-price} | Jumlah {money sum #amount} |
+|---|---|---|---|
+| Titik akses | 12 | IDR 1850000 | IDR 22200000 |
+| Switch | 3 | IDR 4200000 | IDR 12600000 |
+| Tarik kabel | 40 | IDR 185000 | IDR 7400000 |
+| Jasa konfigurasi | 1 | IDR 6500000 | IDR 6500000 |
+| [Jumlah]{total} | | | IDR 48700000 |
+
+## Penanda tangan {#signers}
+
+| Nama {text #name} | Perusahaan {text #organisation} | Email {email} |
+|---|---|---|
+| Yuni Contoh | Koperasi Contoh Jaya | yuni@koperasi.example |
+| Hadi Sampel | CV Jaringan Sampel | hadi@jaringan.example |
+
+## Pertanyaan terbuka
+
+- Penawaran yang disetujui menyebut total [IDR 49700000]{money}, tetapi rincian biaya berjumlah [IDR 48700000]{money}. Mana yang benar?

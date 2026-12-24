@@ -1,0 +1,46 @@
+{
+  "task": "01",
+  "kind": "uat",
+  "language": "en",
+  "fields": {
+    "client": "text:Example Harbour Hotels",
+    "vendor": "text:Sample Studio",
+    "version": "version:2.4.1",
+    "date": "date:2026-11-13",
+    "period": "period:2026-11-09/2026-11-12",
+    "project": "re:booking"
+  },
+  "sections": ["summary", "results", "defects", "signers"],
+  "tables": {
+    "results": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bBK[- ]?01\\b"], "cells": {"result": "enum:pass"}, "evidence": ["search-ok.png"]},
+        {"match": ["\\bBK[- ]?02\\b"], "cells": {"result": "enum:pass"}, "evidence": ["booking-card.png", "receipt.pdf"]},
+        {"match": ["\\bBK[- ]?03\\b"], "cells": {"result": "enum:fail"}, "evidence": ["refund-stuck.log"]},
+        {"match": ["\\bBK[- ]?04\\b"], "cells": {"result": "enum:pass"}, "evidence": ["cancel-late.png"]},
+        {"match": ["\\bBK[- ]?05\\b"], "cells": {"result": "enum:pass"}, "evidence": ["change-room.png"]},
+        {"match": ["\\bBK[- ]?06\\b"], "cells": {"result": "enum:blocked"}, "evidence": []}
+      ]
+    },
+    "defects": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bDF[- ]?11\\b"], "cells": {"test": "text:BK-03", "severity": "enum:high", "status": "enum:open"}}
+      ]
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bLina\\b"], "cells": {"organisation": "text:Example Harbour Hotels", "email": "email:lina@harbour.example"}},
+        {"match": ["\\bTomas\\b"], "cells": {"organisation": "text:Sample Studio", "email": "email:tomas@studio.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the deposit is 750000 rupiah", "any": ["money:IDR 750000"]}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

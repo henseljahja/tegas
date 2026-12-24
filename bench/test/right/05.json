@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "kind": "deliverable",
+  "title": "Handover of the school website",
+  "lang": "en",
+  "client": "Example Green School",
+  "vendor": "Sample Studio",
+  "project": "School website",
+  "version": "1.0",
+  "date": "2026-12-07",
+  "contract_number": "SG/2026/031",
+  "summary": "The website is live. The newsletter form is half done: people can sign up, but the sending does not work yet.",
+  "deliverables": [
+    {"id": "W-1", "name": "Website, 14 pages", "status": "delivered", "evidence": ["site-live.png"]},
+    {"id": "W-2", "name": "Editor manual", "status": "delivered", "evidence": ["manual.pdf"]},
+    {"id": "W-3", "name": "Training for the staff, two sessions", "status": "delivered", "evidence": ["attendance.pdf"]},
+    {"id": "W-4", "name": "Newsletter form", "status": "partial", "note": "The sending does not work yet"}
+  ],
+  "acceptance": ["A thing is accepted when it is on the live site, two staff members have checked it, and no critical bug is open.", "The warranty is 60 days from the handover date."],
+  "cost": {
+    "rows": [
+      {"item": "Page design", "qty": 14, "unit_price": "IDR 1250000", "amount": "IDR 17500000"},
+      {"item": "Building the pages", "qty": 14, "unit_price": "IDR 1750000", "amount": "IDR 24500000"},
+      {"item": "Training, per session", "qty": 2, "unit_price": "IDR 2250000", "amount": "IDR 4500000"},
+      {"item": "Hosting setup", "qty": 1, "unit_price": "IDR 900000", "amount": "IDR 900000"}
+    ],
+    "total": "IDR 47400000"
+  },
+  "signers": [
+    {"name": "Maya Contoh", "role": "School secretary", "organisation": "Example Green School", "email": "maya@greenschool.example"},
+    {"name": "Tomas Sample", "organisation": "Sample Studio", "email": "tomas@studio.example"}
+  ]
+}

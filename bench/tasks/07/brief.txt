@@ -1,0 +1,19 @@
+Hi team, tolong bikin handover doc untuk driver app, in English please, the client is not local. Client: Example Freight. Vendor: PT Sampel Digital. Project: Driver app. Version 3.2.0. Date 18 December 2026. Contract no. EF-77/2026.
+
+Scope yang jadi:
+M-01 Android app, delivered, bukti android-store.png
+M-02 iOS app, delivered, ios-store.png
+M-03 test report, delivered, test-report.pdf
+M-04 offline maps, partial. Maps can be saved but do not update. No file for this one yet.
+
+Biaya, semua dalam dolar US:
+Android build 160 jam x $42.50
+iOS build 140 jam x $45
+Testing 36 hours at USD 30.25
+Store submission, 2 stores, $150 each
+
+No tax.
+
+They accept when both apps are in the stores and 10 drivers have used them for one week without a crash. Support is included for 3 months after the handover.
+
+Who signs: Karen Sample, head of transport, karen@freight.example. Dedi Contoh from their operations has to sign as well, I don't have his email. From our side Indra Contoh, indra@sampel.example.

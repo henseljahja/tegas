@@ -1,0 +1,45 @@
+---
+format: 1
+profile: minutes@1.0
+title: Launch meeting
+lang: en
+date: 2026-12-10
+start: 10:00
+end: 11:30
+place: Online
+---
+
+## Attendees
+
+| Name {text} | Organisation {text} | Present {bool} |
+|---|---|---|
+| Hana Contoh | Example City Library | true |
+| Leo Contoh | Example City Library | true |
+| Omar Sample | Sample Kiosk Works | true |
+| Nora Contoh | Example City Library | false |
+
+## Agenda
+
+1. Test results
+2. Launch date
+3. Training of the desk staff
+
+## Decisions
+
+| ID {id} | Decision |
+|---|---|
+| DEC-1 | The kiosks go live on [2027-01-11]{date} |
+| DEC-2 | The old desk stays open for the first [4 weeks]{span} |
+
+## Actions
+
+| ID {id} | Action | Owner {text} | Due {date} | Status {enum:action-status} |
+|---|---|---|---|---|
+| ACT-1 | Repair the second kiosk | Omar | 2026-12-17 | open |
+| ACT-2 | Write the notice for members | Hana | 2027-01-04 | open |
+| ACT-3 | Plan the staff training | Leo | 2026-12-21 | open |
+| ACT-4 | Look at a night mode | Omar | 2026-12-14 | cancelled |
+
+## Open questions
+
+- The go-live date: [DEC-1]{ref} says [2027-01-11]{date}, but a later note says [2027-01-18]{date}.

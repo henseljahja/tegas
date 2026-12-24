@@ -1,0 +1,13 @@
+Can you draft the maintenance contract for the warehouse system? Number 044/CL-SS/2026, dated 14 December 2026, it starts on 1 January 2027 and ends on 31 December 2027.
+
+Client is PT Contoh Logistik, Jalan Contoh 8, Semarang, represented by Nia Contoh, Director. Provider is Sample Studio, Jalan Contoh 21, Bandung, represented by Tomas Sample, Managing Director.
+
+The fee is 240 juta for the year before tax, paid in four equal parts at the end of each quarter (Q1 to Q4). VAT 11% comes on top, please show it as one line of its own. The value of the contract is with the VAT in it.
+
+What we do: monthly updates, fixing faults, and answering tickets in working hours. Call all of that "the Services". Working Hours means 08:00 to 17:00, Monday to Friday. A critical fault gets an answer within 4 working hours. New features are not part of it.
+
+Either side can stop the contract with 60 days' notice in writing. Parts of the fee for work already done stay payable.
+
+Signers are the same two people, nia@logistik.example and tomas@studio.example.
+
+I think that is everything, please send it back as a complete contract.

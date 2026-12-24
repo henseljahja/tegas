@@ -1,0 +1,27 @@
+{
+  "format": 1, "kind": "deliverable", "title": "Serah terima jaringan kantor pusat", "lang": "id",
+  "client": "Koperasi Contoh Jaya", "vendor": "CV Jaringan Sampel", "project": "Jaringan kantor pusat",
+  "version": "1.1", "date": "2026-12-03", "contract_number": "118/KCJ/2026",
+  "summary": "Jaringan kantor pusat sudah terpasang. Pelatihan admin belum dilakukan, karena klien minta diundur ke Januari.",
+  "deliverables": [
+    {"id": "J-01", "name": "Titik akses nirkabel", "status": "delivered", "evidence": ["foto-ap.jpg"]},
+    {"id": "J-02", "name": "Konfigurasi switch", "status": "delivered", "evidence": ["konfigurasi.txt"]},
+    {"id": "J-03", "name": "Denah kabel", "status": "delivered", "evidence": ["denah.pdf"]},
+    {"id": "J-04", "name": "Pelatihan admin", "status": "not-delivered", "note": "Diundur ke Januari atas permintaan klien"}
+  ],
+  "acceptance": ["Semua titik akses menyala.", "Kecepatan di tiap ruang minimal 50 Mbps.", "Garansi pemasangan 6 bulan."],
+  "cost": {
+    "rows": [
+      {"item": "Titik akses", "qty": 12, "unit_price": "IDR 1850000", "amount": "IDR 22200000"},
+      {"item": "Switch", "qty": 3, "unit_price": "IDR 4200000", "amount": "IDR 12600000"},
+      {"item": "Tarik kabel", "qty": 40, "unit_price": "IDR 185000", "amount": "IDR 7400000"},
+      {"item": "Jasa konfigurasi", "qty": 1, "unit_price": "IDR 6500000", "amount": "IDR 6500000"}
+    ],
+    "total": "IDR 48700000"
+  },
+  "signers": [
+    {"name": "Yuni Contoh", "role": "Ketua koperasi", "organisation": "Koperasi Contoh Jaya", "email": "yuni@koperasi.example"},
+    {"name": "Hadi Sampel", "organisation": "CV Jaringan Sampel", "email": "hadi@jaringan.example"}
+  ],
+  "open_questions": "Penawaran yang disetujui menyebut total IDR 49700000, tetapi rincian biaya berjumlah IDR 48700000. Mana yang benar?"
+}

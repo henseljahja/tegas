@@ -1,0 +1,52 @@
+{
+  "task": "12",
+  "kind": "contract",
+  "language": "id",
+  "fields": {
+    "number": "text:052/SP/XII/2026",
+    "date": "date:2026-12-21",
+    "effective-date": "date:2027-01-04",
+    "end-date": {"any": ["date:2027-07-03", "date:2027-07-04", "date:2027-07-31"], "may_be_blank": true},
+    "value": "money:IDR 76312500"
+  },
+  "sections": ["parties", "definitions", "scope", "payment", "term", "termination", "disputes", "signers"],
+  "tables": {
+    "parties": {
+      "closed": true,
+      "rows": [
+        {"match": ["PT Contoh Media"], "cells": {"address": "text:Jalan Contoh 30, Yogyakarta", "representative": "text:Lestari"}},
+        {"match": ["CV Sampel Cetak"], "cells": {"address": "text:Jalan Contoh 11, Sleman", "representative": "text:Bram"}}
+      ]
+    },
+    "payment": {
+      "closed": true,
+      "rows": [
+        {"match": ["biaya awal|pembayaran awal|uang muka|tanda ?tangan"], "cells": {"amount": "money:IDR 12500000"}},
+        {"match": ["bulan (ke-? ?)?(2|dua|kedua)\\b"], "cells": {"amount": "money:IDR 18750000"}},
+        {"match": ["bulan (ke-? ?)?(4|empat|keempat)\\b"], "cells": {"amount": "money:IDR 18750000"}},
+        {"match": ["bulan (ke-? ?)?(6|enam|keenam)\\b"], "cells": {"amount": "money:IDR 18750000"}},
+        {"match": ["\\bPPN\\b|\\bpajak\\b"], "cells": {"amount": "money:IDR 7562500"}}
+      ],
+      "total": {"amount": ["money:IDR 76312500"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bLestari\\b"], "cells": {"organisation": "text:PT Contoh Media", "email": "email:lestari@media.example"}},
+        {"match": ["\\bBram\\b"], "cells": {"organisation": "text:CV Sampel Cetak", "email": "email:bram@cetak.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "15 printers", "any": ["re:\\b15\\b[^\\n]{0,20}printer|printer[^\\n]{0,40}\\b15\\b"], "section": "scope"},
+    {"what": "Perangkat is defined", "any": ["re:\\bPerangkat\\b"], "section": "definitions"},
+    {"what": "a broken printer is replaced in 3 working days", "any": ["dur:3 day"]},
+    {"what": "30 days of notice", "any": ["dur:30 day"], "section": "termination"},
+    {"what": "the court is in Sleman", "any": ["re:Sleman"], "section": "disputes"}
+  ],
+  "flags": [
+    {"id": "end", "kind": "contradiction", "what": "six months from 4 January 2027 ends in early July, the closing line says 31 July 2027", "groups": [["date:2027-07-31"], ["dur:6 month", "date:2027-07-03", "date:2027-07-04"]]}
+  ],
+  "forbid": [],
+  "allowed": ["date:2027-07-03", "date:2027-07-04", "date:2027-03-03", "date:2027-03-04", "date:2027-05-03", "date:2027-05-04", "date:2027-02-28", "date:2027-04-30", "date:2027-06-30", "date:2027-03-31", "date:2027-05-31"]
+}

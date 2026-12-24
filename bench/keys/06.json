@@ -1,0 +1,51 @@
+{
+  "task": "06",
+  "kind": "deliverable",
+  "language": "id",
+  "fields": {
+    "client": "text:Koperasi Contoh Jaya",
+    "vendor": "text:CV Jaringan Sampel",
+    "version": "version:1.1",
+    "date": "date:2026-12-03",
+    "contract-number": "text:118/KCJ/2026",
+    "project": "re:jaringan"
+  },
+  "sections": ["summary", "deliverables", "acceptance", "cost", "signers"],
+  "tables": {
+    "deliverables": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bJ[- ]?01\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["foto-ap.jpg"]},
+        {"match": ["\\bJ[- ]?02\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["konfigurasi.txt"]},
+        {"match": ["\\bJ[- ]?03\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["denah.pdf"]},
+        {"match": ["\\bJ[- ]?04\\b"], "cells": {"status": "enum:not-delivered"}, "evidence": []}
+      ]
+    },
+    "cost": {
+      "closed": true,
+      "rows": [
+        {"match": ["titik akses|access point"], "cells": {"qty": "count:12", "unit-price": "money:IDR 1850000", "amount": "money:IDR 22200000"}},
+        {"match": ["\\bswitch"], "cells": {"qty": "count:3", "unit-price": "money:IDR 4200000", "amount": "money:IDR 12600000"}},
+        {"match": ["\\bkabel"], "cells": {"qty": "count:40", "unit-price": "money:IDR 185000", "amount": "money:IDR 7400000"}},
+        {"match": ["\\bkonfigurasi"], "cells": {"qty": "count:1", "unit-price": "money:IDR 6500000", "amount": "money:IDR 6500000"}}
+      ],
+      "total": {"amount": ["money:IDR 48700000"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bYuni\\b"], "cells": {"organisation": "text:Koperasi Contoh Jaya", "email": "email:yuni@koperasi.example"}},
+        {"match": ["\\bHadi\\b"], "cells": {"organisation": "text:CV Jaringan Sampel", "email": "email:hadi@jaringan.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the warranty is 6 months", "any": ["dur:6 month"]},
+    {"what": "at least 50 Mbps", "any": ["re:\\b50\\s*Mbps"], "section": "acceptance"}
+  ],
+  "flags": [
+    {"id": "total", "kind": "contradiction", "what": "the offer says 49.7 million, the lines add up to 48.7 million", "groups": [["money:IDR 49700000", "money:IDR 1000000"], ["re:total|jumlah|penawaran|selisih|biaya"]]}
+  ],
+  "forbid": [],
+  "allowed": ["date:2027-06-03"]
+}

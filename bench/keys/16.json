@@ -1,0 +1,35 @@
+{
+  "task": "16",
+  "kind": "sprint",
+  "language": "id",
+  "fields": {
+    "team": "text:Mobile",
+    "sprint": "count:18",
+    "period": "period:2026-11-16/2026-11-27"
+  },
+  "sections": ["goal", "items"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bMB[- ]?301\\b"], "cells": {"points": "count:8", "status": "enum:done"}},
+        {"match": ["\\bMB[- ]?302\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bMB[- ]?303\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:nomor|operator|penyamar"}},
+        {"match": ["\\bMB[- ]?304\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bMB[- ]?305\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bMB[- ]?306\\b"], "cells": {"points": "count:13", "status": "enum:not-done", "reason": "re:separuh|baterai|uji"}},
+        {"match": ["\\bMB[- ]?307\\b"], "cells": {"points": "count:3", "status": "enum:dropped", "reason": "re:tahun depan"}},
+        {"match": ["\\bMB[- ]?308\\b"], "cells": {"points": "count:1", "status": "enum:done"}},
+        {"match": ["\\bMB[- ]?309\\b"], "cells": {"points": "count:5", "status": "enum:done"}}
+      ],
+      "total": {"points": ["count:45"]}
+    }
+  },
+  "facts": [
+    {"what": "the goal is tracking a delivery", "any": ["re:lacak"], "section": "goal"},
+    {"what": "only two test phones", "any": ["re:\\b(dua|2)\\b[^\\n]{0,30}(ponsel|perangkat|unit)|ponsel[^\\n]{0,30}\\b(dua|2)\\b"]}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

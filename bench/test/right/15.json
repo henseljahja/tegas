@@ -1,0 +1,17 @@
+{
+  "format": 1, "kind": "sprint", "title": "Data team, sprint 6", "lang": "en",
+  "team": "Data", "sprint": 6, "period": "2026-10-19/2026-10-30",
+  "goal": "The sales numbers on the dashboard are the same as in finance.",
+  "items": {
+    "rows": [
+      {"id": "DT-10", "story": "Compare both sources for September", "points": 3, "status": "done"},
+      {"id": "DT-12", "story": "One rule for returns", "points": 8, "status": "done"},
+      {"id": "DT-13", "story": "Fix the time zone of night orders", "status": "done", "note": "Added in the middle of the sprint"},
+      {"id": "DT-15", "story": "Daily alert when the numbers differ", "points": 5, "status": "not-done", "reason": "Waiting for the mail server access"},
+      {"id": "DT-16", "story": "Write down the rules", "points": 2, "status": "done"}
+    ],
+    "total": 18
+  },
+  "other_sections": [{"heading": "Risks", "text": "Finance changes its closing day in January."}],
+  "open_questions": ["The points of DT-13 are not given, so the total does not have them."]
+}

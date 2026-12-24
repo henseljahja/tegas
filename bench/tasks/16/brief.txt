@@ -1,0 +1,9 @@
+Laporan sprint 18 tim Mobile ya, 16 s/d 27 Nov 2026. Tujuan sprint: pelanggan bisa melacak kiriman di ponsel.
+
+Yang selesai: MB-301 peta posisi kurir (8), MB-302 perkiraan jam tiba (5), MB-304 pemberitahuan kiriman tiba (3), MB-305 bagikan tautan lacak (2), MB-308 perbaiki teks Indonesia (1), MB-309 foto bukti terima (5).
+
+Yang belum: MB-303 telepon kurir dari aplikasi (5), nomor penyamaran belum disediakan operator. MB-306 mode hemat baterai (13), baru separuh, hasil uji baterainya masih buruk.
+
+MB-307 widget layar utama (3) dicoret, pindah ke rencana tahun depan.
+
+Angka dalam kurung itu poinnya. Hambatan utama: ponsel uji cuma dua. Sprint berikutnya fokus MB-306 dan MB-303.

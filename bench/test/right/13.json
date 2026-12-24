@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "kind": "sprint",
+  "title": "Checkout team, sprint 24",
+  "lang": "en",
+  "team": "Checkout",
+  "sprint": 24,
+  "period": "2026-11-30/2026-12-11",
+  "goal": "A customer can pay with a saved card.",
+  "items": {
+    "rows": [
+      {"id": "CHK-201", "story": "Save a card after payment", "points": 5, "status": "done"},
+      {"id": "CHK-202", "story": "List saved cards", "points": 3, "status": "done"},
+      {"id": "CHK-203", "story": "Pay with a saved card", "points": 8, "status": "done"},
+      {"id": "CHK-204", "story": "Delete a saved card", "points": 2, "status": "done"},
+      {"id": "CHK-207", "story": "Ask for the PIN again above IDR 1000000", "points": 5, "status": "not-done", "reason": "The bank has not given us the test account"},
+      {"id": "CHK-209", "story": "Move old orders to the new table", "points": 13, "status": "not-done", "reason": "The copy is too slow and needs a new plan"},
+      {"id": "CHK-210", "story": "New icon for the cards page", "points": 1, "status": "done"},
+      {"id": "CHK-212", "story": "Pay in instalments", "points": 3, "status": "dropped", "reason": "No bank partner is ready"}
+    ],
+    "total": 40
+  },
+  "other_sections": [
+    {"heading": "Next sprint", "text": "We start with CHK-207 as soon as we have the account."}
+  ]
+}

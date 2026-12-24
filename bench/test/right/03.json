@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "kind": "uat",
+  "title": "UAT report, self-checkout kiosk",
+  "lang": "en",
+  "client": "Example City Library",
+  "vendor": "Sample Kiosk Works",
+  "project": "Self-checkout kiosk",
+  "version": "5.0.2",
+  "date": "2026-11-26",
+  "period": "2026-11-23/2026-11-25",
+  "summary": "Five tests are on the sheet. One was not run. The result of KS-03 is not certain.",
+  "results": [
+    {"id": "KS-01", "scenario": "Borrow one book with a member card", "expected": "A due date is shown", "actual": "A due date was shown", "result": "pass", "evidence": ["borrow.png"]},
+    {"id": "KS-02", "scenario": "Borrow five books at once", "expected": "All five on one slip", "actual": "All five were on one slip", "result": "pass", "evidence": ["slip-five.jpg"]},
+    {"id": "KS-03", "scenario": "Return a late book", "expected": "The fine of IDR 2000 per day is shown", "actual": "The right fine was shown", "result": "pass", "evidence": ["late-fine.png"]},
+    {"id": "KS-04", "scenario": "Card of a blocked member", "expected": "A polite refusal", "actual": "A polite refusal", "result": "pass", "evidence": ["refused.png"]},
+    {"id": "KS-05", "scenario": "Power cut in the middle of a loan", "expected": "The loan is there after the restart", "actual": "Not tried, the site did not allow a power cut", "result": "not-run"}
+  ],
+  "signers": [
+    {"name": "Hana Contoh", "role": "Head of lending", "organisation": "Example City Library", "email": "hana@library.example"},
+    {"name": "Omar Sample", "role": "Test lead", "organisation": "Sample Kiosk Works", "email": "omar@kiosk.example"}
+  ],
+  "open_questions": ["KS-03: the test sheet says pass, but Omar wrote later that it still fails on the second kiosk. Which one is right?"]
+}

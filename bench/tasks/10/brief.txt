@@ -1,0 +1,14 @@
+Minta tolong dibuatkan perjanjian pengadaan mebel kantor. Nomor 311/PKS/CK/XII/2026, tanggal 1 Desember 2026, berlaku mulai 7 Desember 2026 sampai 31 Maret 2027. Nilai kontraknya 195 juta sudah termasuk pajak.
+
+Pembeli: PT Contoh Kreasi, Jalan Contoh 14, Surabaya, diwakili Sari Contoh, Direktur. Penjual: CV Mebel Sampel, Jalan Contoh 3, Jepara, diwakili Anton Sampel, Direktur.
+
+Yang dibeli 50 kursi kerja dan 25 meja, termasuk pemasangan. Itu yang disebut "Barang". Barang dikirim paling lambat 45 hari setelah perjanjian berlaku. Garansinya 1 tahun.
+
+Cara bayarnya, semua sudah termasuk pajak:
+uang muka 55,5 juta saat tanda tangan
+Rp 92.500.000 waktu barang tiba
+pelunasan 37 jt setelah pemasangan selesai
+
+Kalau pengiriman telat lebih dari 30 hari, pembeli boleh mengakhiri perjanjian dan uang muka dikembalikan penuh. Kalau ada sengketa dimusyawarahkan dulu, kalau tidak ketemu ke pengadilan negeri di Surabaya.
+
+Yang tanda tangan Sari (sari@kreasi.example) dan Anton (anton@mebel.example).

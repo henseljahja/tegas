@@ -1,0 +1,53 @@
+{
+  "task": "08",
+  "kind": "deliverable",
+  "language": "id",
+  "fields": {
+    "client": "text:Yayasan Contoh Cerdas",
+    "vendor": "text:PT Sampel Edukasi",
+    "version": "version:2.0",
+    "date": "date:2026-11-27",
+    "contract-number": "text:07/YCC-SE/VIII/2026",
+    "project": "re:belajar"
+  },
+  "sections": ["summary", "deliverables", "acceptance", "cost", "signers"],
+  "tables": {
+    "deliverables": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bE[- ]?01\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["tanda-terima.pdf"]},
+        {"match": ["\\bE[- ]?02\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["daftar-video.csv"]},
+        {"match": ["\\bE[- ]?03\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["kuis.png"]},
+        {"match": ["\\bE[- ]?04\\b"], "cells": {"status": "enum:delivered"}, "evidence": ["hadir-guru.pdf", "foto-pelatihan.jpg"]},
+        {"match": ["\\bE[- ]?05\\b"], "cells": {"status": "enum:not-delivered"}, "evidence": []}
+      ]
+    },
+    "cost": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bmodul"], "cells": {"qty": "count:240", "unit-price": "money:IDR 47500", "amount": "money:IDR 11400000"}},
+        {"match": ["\\bvideo"], "cells": {"qty": "count:18", "unit-price": "money:IDR 2350000", "amount": "money:IDR 42300000"}},
+        {"match": ["\\bkuis"], "cells": {"qty": "count:36", "unit-price": "money:IDR 175000", "amount": "money:IDR 6300000"}},
+        {"match": ["\\bpelatihan"], "cells": {"qty": "count:4", "unit-price": "money:IDR 3750000", "amount": "money:IDR 15000000"}},
+        {"match": ["\\bstudio"], "cells": {"qty": "count:6", "unit-price": "money:IDR 1200000", "amount": "money:IDR 7200000"}},
+        {"match": ["\\blisensi|\\bmusik"], "cells": {"qty": "count:1", "unit-price": "money:IDR 2850000", "amount": "money:IDR 2850000"}},
+        {"match": ["\\bpengiriman|\\bkirim"], "cells": {"qty": "count:5", "unit-price": "money:IDR 385000", "amount": "money:IDR 1925000"}},
+        {"match": ["\\bppn\\b|\\bpajak"], "cells": {"amount": "money:IDR 9567250"}}
+      ],
+      "total": {"amount": ["money:IDR 96542250"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bRatna\\b"], "cells": {"organisation": "text:Yayasan Contoh Cerdas", "email": "email:ratna@cerdas.example"}},
+        {"match": ["\\bFajar\\b"], "cells": {"organisation": "text:PT Sampel Edukasi", "email": "email:fajar@edukasi.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "damaged modules are replaced for 14 days", "any": ["dur:14 day"]}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": ["date:2026-12-11"]
+}

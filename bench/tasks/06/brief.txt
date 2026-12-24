@@ -1,0 +1,19 @@
+Tolong siapkan dokumen serah terima pekerjaan jaringan kantor untuk Koperasi Contoh Jaya. Kita CV Jaringan Sampel. Nama proyeknya "Jaringan kantor pusat". Nomor kontrak 118/KCJ/2026. Dokumen versi 1.1, tanggal 3 Desember 2026.
+
+Yang diserahkan:
+J-01 titik akses nirkabel terpasang, sudah, foto-ap.jpg
+J-02 konfigurasi switch, sudah, konfigurasi.txt
+J-03 denah kabel, sudah, denah.pdf
+J-04 pelatihan admin, belum, klien minta diundur ke Januari
+
+Biayanya:
+titik akses 12 buah, satunya Rp 1.850.000
+switch 3 buah @ 4,2 juta
+tarik kabel 40 titik @ 185rb
+jasa konfigurasi sekali, Rp 6.500.000
+
+Total di penawaran yang disetujui 49,7 juta, tidak pakai pajak.
+
+Diterima kalau semua titik akses menyala dan kecepatan di tiap ruang minimal 50 Mbps. Garansi pemasangan 6 bulan.
+
+Tanda tangan: Yuni Contoh, ketua koperasi, yuni@koperasi.example. Dari kita Hadi Sampel, hadi@jaringan.example.

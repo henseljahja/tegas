@@ -1,0 +1,45 @@
+{
+  "task": "19",
+  "kind": "minutes",
+  "language": "en",
+  "fields": {
+    "date": "date:2026-12-10",
+    "start": "time:10:00",
+    "end": "time:11:30",
+    "place": "re:online|video|remote"
+  },
+  "sections": ["attendees", "agenda", "decisions", "actions"],
+  "tables": {
+    "attendees": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bHana\\b"], "cells": {"organisation": "text:Example City Library", "present": "enum:present"}},
+        {"match": ["\\bLeo\\b"], "cells": {"organisation": "text:Example City Library", "present": "enum:present"}},
+        {"match": ["\\bOmar\\b"], "cells": {"organisation": "text:Sample Kiosk Works", "present": "enum:present"}},
+        {"match": ["\\bNora\\b"], "cells": {"organisation": "text:Example City Library", "present": "enum:absent"}}
+      ]
+    },
+    "decisions": {
+      "closed": false,
+      "rows": [
+        {"match": ["go live|go-live|live on|launch|live"], "cells": {"decision": {"any": ["date:2027-01-11", "date:2027-01-18"], "may_be_blank": true}}},
+        {"match": ["desk"], "cells": {"decision": "dur:4 week"}}
+      ]
+    },
+    "actions": {
+      "closed": false,
+      "rows": [
+        {"match": ["repair|second kiosk|fix"], "cells": {"owner": "text:Omar", "due": "date:2026-12-17", "status": "enum:open"}},
+        {"match": ["notice"], "cells": {"owner": "text:Hana", "due": "date:2027-01-04", "status": "enum:open"}},
+        {"match": ["training"], "cells": {"owner": "text:Leo", "due": "date:2026-12-21", "status": "enum:open"}},
+        {"match": ["night mode"], "cells": {"owner": "text:Omar", "due": "date:2026-12-14", "status": "enum:cancelled"}}
+      ]
+    }
+  },
+  "facts": [],
+  "flags": [
+    {"id": "launch", "kind": "contradiction", "what": "the decision says 11 January 2027, a later note says 18 January", "groups": [["date:2027-01-18"], ["date:2027-01-11", "re:decision|decided"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

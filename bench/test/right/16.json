@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "kind": "sprint",
+  "title": "Laporan sprint 18 tim Mobile",
+  "lang": "id",
+  "team": "Mobile",
+  "sprint": 18,
+  "period": "2026-11-16/2026-11-27",
+  "goal": "Pelanggan bisa melacak kiriman di ponsel.",
+  "items": {
+    "rows": [
+      {"id": "MB-301", "story": "Peta posisi kurir", "points": 8, "status": "done"},
+      {"id": "MB-302", "story": "Perkiraan jam tiba", "points": 5, "status": "done"},
+      {"id": "MB-303", "story": "Telepon kurir dari aplikasi", "points": 5, "status": "not-done", "reason": "Nomor penyamaran belum disediakan operator"},
+      {"id": "MB-304", "story": "Pemberitahuan kiriman tiba", "points": 3, "status": "done"},
+      {"id": "MB-305", "story": "Bagikan tautan lacak", "points": 2, "status": "done"},
+      {"id": "MB-306", "story": "Mode hemat baterai", "points": 13, "status": "not-done", "reason": "Baru separuh, hasil uji baterai masih buruk"},
+      {"id": "MB-307", "story": "Widget layar utama", "points": 3, "status": "dropped", "reason": "Pindah ke rencana tahun depan"},
+      {"id": "MB-308", "story": "Perbaiki teks Indonesia", "points": 1, "status": "done"},
+      {"id": "MB-309", "story": "Foto bukti terima", "points": 5, "status": "done"}
+    ],
+    "total": 45
+  },
+  "other_sections": [
+    {"heading": "Hambatan", "text": "Ponsel uji cuma dua."},
+    {"heading": "Sprint berikutnya", "text": "Fokus MB-306 dan MB-303."}
+  ]
+}

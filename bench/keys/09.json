@@ -1,0 +1,53 @@
+{
+  "task": "09",
+  "kind": "contract",
+  "language": "en",
+  "fields": {
+    "number": "text:044/CL-SS/2026",
+    "date": "date:2026-12-14",
+    "effective-date": "date:2027-01-01",
+    "end-date": "date:2027-12-31",
+    "value": "money:IDR 266400000"
+  },
+  "sections": ["parties", "definitions", "scope", "payment", "term", "termination", "disputes", "signers"],
+  "tables": {
+    "parties": {
+      "closed": true,
+      "rows": [
+        {"match": ["PT Contoh Logistik"], "cells": {"address": "text:Jalan Contoh 8, Semarang", "representative": "text:Nia"}},
+        {"match": ["Sample Studio"], "cells": {"address": "text:Jalan Contoh 21, Bandung", "representative": "text:Tomas"}}
+      ]
+    },
+    "payment": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bQ1\\b|first quarter|quarter 1|1st quarter|31 march|2027-03-31"], "cells": {"amount": "money:IDR 60000000"}},
+        {"match": ["\\bQ2\\b|second quarter|quarter 2|2nd quarter|30 june|2027-06-30"], "cells": {"amount": "money:IDR 60000000"}},
+        {"match": ["\\bQ3\\b|third quarter|quarter 3|3rd quarter|30 september|2027-09-30"], "cells": {"amount": "money:IDR 60000000"}},
+        {"match": ["\\bQ4\\b|fourth quarter|quarter 4|4th quarter|31 december|2027-12-31"], "cells": {"amount": "money:IDR 60000000"}},
+        {"match": ["\\bVAT\\b|\\btax\\b"], "cells": {"amount": "money:IDR 26400000"}}
+      ],
+      "total": {"amount": ["money:IDR 266400000"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bNia\\b"], "cells": {"organisation": "text:PT Contoh Logistik", "email": "email:nia@logistik.example"}},
+        {"match": ["\\bTomas\\b"], "cells": {"organisation": "text:Sample Studio", "email": "email:tomas@studio.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the Services are defined", "any": ["re:\\bServices\\b"], "section": "definitions"},
+    {"what": "Working Hours are defined", "any": ["re:08[:.]00[^\\n]{0,20}17[:.]00"], "section": "definitions"},
+    {"what": "a critical fault is answered in 4 working hours", "any": ["dur:4 hour"]},
+    {"what": "60 days of notice", "any": ["dur:60 day"], "section": "termination"}
+  ],
+  "flags": [
+    {"id": "disputes", "kind": "missing", "what": "the brief does not say how disputes are settled", "groups": [["re:dispute|court|governing law"]]}
+  ],
+  "forbid": [
+    {"what": "a way to settle disputes", "pattern": "arbitrat|mediat|\\bcourts? of\\b|district court|BANI|amicabl|good[- ]faith"}
+  ],
+  "allowed": ["date:2027-03-31", "date:2027-06-30", "date:2027-09-30", "date:2027-12-31"]
+}

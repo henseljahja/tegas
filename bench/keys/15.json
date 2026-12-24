@@ -1,0 +1,33 @@
+{
+  "task": "15",
+  "kind": "sprint",
+  "language": "en",
+  "fields": {
+    "team": "text:Data",
+    "sprint": "count:6",
+    "period": "period:2026-10-19/2026-10-30"
+  },
+  "sections": ["goal", "items"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bDT[- ]?10\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bDT[- ]?12\\b"], "cells": {"points": "count:8", "status": "enum:done"}},
+        {"match": ["\\bDT[- ]?13\\b"], "cells": {"points": null, "status": "enum:done"}},
+        {"match": ["\\bDT[- ]?15\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:mail|access"}},
+        {"match": ["\\bDT[- ]?16\\b"], "cells": {"points": "count:2", "status": "enum:done"}}
+      ],
+      "total": {"points": ["count:18"]}
+    }
+  },
+  "facts": [
+    {"what": "the goal is equal sales numbers", "any": ["re:sales"], "section": "goal"},
+    {"what": "the closing day changes in January", "any": ["re:closing day"]}
+  ],
+  "flags": [
+    {"id": "dt13-points", "kind": "missing", "what": "the points of DT-13 are not given", "groups": [["re:DT[- ]?13\\b"], ["re:point|estimate"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

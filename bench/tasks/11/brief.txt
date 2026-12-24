@@ -1,0 +1,16 @@
+Please prepare the contract for the patient portal. No. 2026/ECG/019, dated 23 November 2026, in force from 1 December 2026 until 31 May 2027.
+
+Customer: Example Clinic Group, 5 Example Road, Jakarta. Represented by Dina Contoh, Chief Executive. Tax number (NPWP) 01.122.334.4-556.000.
+Supplier: Sample Studio, Jalan Contoh 21, Bandung. Represented by Tomas Sample, Managing Director. NPWP 0099887766554000.
+
+The price is Rp 320 juta, tax already inside. They pay
+20% when the design is approved,
+35% on the first working build,
+30% when the UAT report is signed,
+the last 15% when the warranty is over.
+
+The Supplier builds a web portal where patients see their appointments and lab results, and connects it to the clinic system. "Portal" means that web application. "Patient Data" means any data about a patient, it stays the property of the Customer. A mobile app is out of scope.
+
+Warranty is 90 days after the UAT report is signed. Either party can end the contract with 30 days' written notice, and the Customer pays for what has been approved until then. Disputes: first a talk between the two directors, then mediation, then the district court of South Jakarta. The law of Indonesia applies.
+
+Signers: dina@clinic.example and tomas@studio.example (the two named above).

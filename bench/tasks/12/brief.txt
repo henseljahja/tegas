@@ -1,0 +1,19 @@
+Tolong draf kontrak sewa printer dan dukungannya.
+
+Nomor 052/SP/XII/2026, tanggal kontrak 21 Desember 2026. Mulai berlaku 4 Januari 2027. Masa sewanya 6 bulan.
+
+Penyewa PT Contoh Media, Jalan Contoh 30, Yogyakarta, diwakili Lestari Contoh, Direktur Utama. Pemberi sewa CV Sampel Cetak, Jalan Contoh 11, Sleman, diwakili Bram Sampel, Direktur.
+
+Isinya 15 printer, tinta, dan kunjungan teknisi sebulan sekali. Sebut saja "Perangkat" untuk 15 printer itu. Kertas ditanggung penyewa.
+
+Pembayaran belum termasuk pajak:
+biaya awal 12,5 jt waktu tanda tangan
+lalu tiga kali Rp 18.750.000, di akhir bulan ke-2, bulan ke-4 dan bulan ke-6
+PPN 11% dari jumlah semuanya, jadikan satu baris sendiri, dibayar bersama pembayaran terakhir
+Nilai kontrak itu yang sudah dengan PPN.
+
+Printer rusak harus diganti dalam 3 hari kerja. Penyewa boleh berhenti dengan pemberitahuan tertulis 30 hari sebelumnya. Sengketa diselesaikan lewat musyawarah, lalu pengadilan negeri di Sleman.
+
+Tanda tangan: lestari@media.example, bram@cetak.example.
+
+Oh ya, semua printer dikembalikan waktu kontrak berakhir, 31 Juli 2027.

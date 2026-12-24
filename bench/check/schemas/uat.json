@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "User acceptance test report",
+  "type": "object",
+  "required": [
+    "format",
+    "kind",
+    "title",
+    "client",
+    "project",
+    "version",
+    "date",
+    "summary",
+    "results",
+    "signers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "kind": {
+      "const": "uat"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "lang": {
+      "type": "string",
+      "enum": [
+        "en",
+        "id"
+      ]
+    },
+    "client": {
+      "$ref": "#/$defs/text"
+    },
+    "vendor": {
+      "$ref": "#/$defs/text"
+    },
+    "project": {
+      "$ref": "#/$defs/text"
+    },
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "date": {
+      "$ref": "#/$defs/date"
+    },
+    "period": {
+      "$ref": "#/$defs/period"
+    },
+    "summary": {
+      "$ref": "#/$defs/prose"
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "scenario": {
+            "$ref": "#/$defs/text"
+          },
+          "expected": {
+            "$ref": "#/$defs/text"
+          },
+          "actual": {
+            "$ref": "#/$defs/text"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "blocked",
+              "not-run"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scenario",
+          "expected",
+          "actual",
+          "result"
+        ]
+      },
+      "minItems": 1
+    },
+    "signers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "organisation": {
+            "$ref": "#/$defs/text"
+          },
+          "email": {
+            "$ref": "#/$defs/email"
+          }
+        },
+        "required": [
+          "name",
+          "organisation",
+          "email"
+        ]
+      },
+      "minItems": 1
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "test": {
+            "$ref": "#/$defs/ref"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "closed",
+              "deferred"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "test",
+          "severity",
+          "status"
+        ]
+      }
+    },
+    "open_questions": {
+      "$ref": "#/$defs/prose"
+    },
+    "other_sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "$ref": "#/$defs/text"
+          },
+          "text": {
+            "$ref": "#/$defs/prose"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "heading"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "x-rules": [
+    {
+      "kind": "required-when",
+      "section": "results",
+      "column": "evidence",
+      "when": {
+        "column": "result",
+        "in": [
+          "pass"
+        ]
+      }
+    },
+    {
+      "kind": "unique",
+      "section": "signers",
+      "column": "email"
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*([._-][A-Za-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An id or a term of this document"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "2026-12-31"
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "2026-01-01/2026-03-31"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?)?$",
+      "description": "2.1.3"
+    },
+    "email": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_%+-]+(\\.[A-Za-z0-9_%+-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+    },
+    "evidence": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$",
+      "description": "The name of an attached file"
+    },
+    "prose": {
+      "description": "One text, or a list of texts",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    }
+  }
+}

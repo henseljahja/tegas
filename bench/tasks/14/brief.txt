@@ -1,0 +1,12 @@
+Bikinkan laporan sprint dong. Tim Kasir, sprint 11, tanggal 2 sampai 13 November 2026. Tujuannya kasir bisa tetap jualan waktu internet mati.
+
+KS-41 simpan transaksi di perangkat, 5 poin, selesai
+KS-42 kirim ulang transaksi waktu tersambung, 8 poin, selesai
+KS-43 tanda "luring" di layar, 3, selesai
+KS-44 cetak struk tanpa internet, 5, belum selesai karena printer uji rusak
+KS-45 pesan salah yang lebih jelas, 2, selesai
+KS-46 cek stok waktu luring, 8, dibatalkan karena stok pusat tidak bisa dibaca tanpa internet
+
+Totalnya 33 poin yang masuk sprint ini.
+
+Sprint depan KS-44 dilanjutkan kalau printer pengganti sudah datang.

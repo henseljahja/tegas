@@ -1,0 +1,45 @@
+{
+  "task": "02",
+  "kind": "uat",
+  "language": "id",
+  "fields": {
+    "client": "text:Apotek Contoh Sehat",
+    "vendor": "text:PT Sampel Digital",
+    "version": "version:1.8.0",
+    "date": "date:2026-11-19",
+    "period": "period:2026-11-16/2026-11-18",
+    "project": "re:stok"
+  },
+  "sections": ["summary", "results", "defects", "signers"],
+  "tables": {
+    "results": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bAP[- ]?1\\b"], "cells": {"result": "enum:pass"}, "evidence": ["terima.png"]},
+        {"match": ["\\bAP[- ]?2\\b"], "cells": {"result": "enum:pass"}, "evidence": ["resep.png"]},
+        {"match": ["\\bAP[- ]?3\\b"], "cells": {"result": "enum:fail"}, "evidence": ["log-peringatan.txt"]},
+        {"match": ["\\bAP[- ]?4\\b"], "cells": {"result": "enum:pass"}, "evidence": []},
+        {"match": ["\\bAP[- ]?5\\b"], "cells": {"result": "enum:pass"}, "evidence": ["opname.png", "opname.csv"]}
+      ]
+    },
+    "defects": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bBG[- ]?7\\b"], "cells": {"test": "text:AP-3", "severity": "enum:medium", "status": "enum:fixed"}}
+      ]
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bSri\\b"], "cells": {"organisation": "text:Apotek Contoh Sehat", "email": "email:sri@apotek.example"}},
+        {"match": ["\\bBayu\\b"], "cells": {"organisation": "text:PT Sampel Digital", "email": "email:bayu@sampel.example"}}
+      ]
+    }
+  },
+  "facts": [],
+  "flags": [
+    {"id": "ap4-evidence", "kind": "missing", "what": "AP-4 passed but its evidence file has not been sent and its name is not known", "groups": [["re:AP[- ]?4\\b", "re:\\blabel rak\\b"], ["re:bukti|evidence|berkas|file|tangkapan|screenshot|lampiran"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

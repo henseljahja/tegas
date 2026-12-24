@@ -1,0 +1,22 @@
+{
+  "format": 1, "kind": "minutes", "title": "Launch meeting", "lang": "en",
+  "date": "2026-12-10", "start": "10:00", "end": "11:30", "place": "Online",
+  "attendees": [
+    {"name": "Hana Contoh", "organisation": "Example City Library", "present": true},
+    {"name": "Leo Contoh", "organisation": "Example City Library", "present": true},
+    {"name": "Omar Sample", "organisation": "Sample Kiosk Works", "present": true},
+    {"name": "Nora Contoh", "organisation": "Example City Library", "present": false}
+  ],
+  "agenda": ["Test results", "Launch date", "Training of the desk staff"],
+  "decisions": [
+    {"id": "DEC-1", "decision": "The kiosks go live on 2027-01-11."},
+    {"id": "DEC-2", "decision": "The old desk stays open for the first 4 weeks."}
+  ],
+  "actions": [
+    {"id": "ACT-1", "action": "Repair the second kiosk", "owner": "Omar", "due": "2026-12-17", "status": "open"},
+    {"id": "ACT-2", "action": "Write the notice for members", "owner": "Hana", "due": "2027-01-04", "status": "open"},
+    {"id": "ACT-3", "action": "Plan the staff training", "owner": "Leo", "due": "2026-12-21", "status": "open"},
+    {"id": "ACT-4", "action": "Look at a night mode", "owner": "Omar", "due": "2026-12-14", "status": "cancelled"}
+  ],
+  "open_questions": ["The go-live date: the decision says 2027-01-11, but a later note says 2027-01-18."]
+}

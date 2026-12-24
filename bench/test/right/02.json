@@ -1,0 +1,21 @@
+{
+  "format": 1, "kind": "uat", "title": "Laporan UAT aplikasi stok apotek", "lang": "id",
+  "client": "Apotek Contoh Sehat", "vendor": "PT Sampel Digital", "project": "Aplikasi stok apotek",
+  "version": "1.8.0", "date": "2026-11-19", "period": "2026-11-16/2026-11-18",
+  "summary": "Lima skenario diuji. Empat lulus dan satu gagal. Temuan BG-7 sudah diperbaiki tetapi belum ditutup.",
+  "results": [
+    {"id": "AP-1", "scenario": "Terima barang dari pemasok", "expected": "Stok bertambah", "actual": "Stok bertambah", "result": "pass", "evidence": ["terima.png"]},
+    {"id": "AP-2", "scenario": "Jual obat resep", "expected": "Nomor resep diminta dulu", "actual": "Nomor resep diminta", "result": "pass", "evidence": ["resep.png"]},
+    {"id": "AP-3", "scenario": "Obat hampir kedaluwarsa", "expected": "Muncul di daftar peringatan", "actual": "Tidak muncul untuk obat yang tersisa 30 hari", "result": "fail", "evidence": ["log-peringatan.txt"]},
+    {"id": "AP-4", "scenario": "Cetak label rak", "expected": "Label terbaca pemindai", "actual": "Terbaca", "result": "pass"},
+    {"id": "AP-5", "scenario": "Stok opname", "expected": "Selisih tercatat", "actual": "Tercatat", "result": "pass", "evidence": ["opname.png", "opname.csv"]}
+  ],
+  "defects": [
+    {"id": "BG-7", "test": "AP-3", "description": "Peringatan kedaluwarsa tidak muncul", "severity": "medium", "status": "fixed"}
+  ],
+  "signers": [
+    {"name": "Sri Contoh", "role": "Kepala apotek", "organisation": "Apotek Contoh Sehat", "email": "sri@apotek.example"},
+    {"name": "Bayu Sampel", "organisation": "PT Sampel Digital", "email": "bayu@sampel.example"}
+  ],
+  "open_questions": ["Bukti untuk AP-4 belum ada. Tangkapan layarnya masih di Bayu, dan nama berkasnya belum diketahui."]
+}

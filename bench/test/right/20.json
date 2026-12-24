@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "kind": "minutes",
+  "title": "Rapat proyek portal pasien",
+  "lang": "id",
+  "date": "2026-12-15",
+  "start": "13:30",
+  "end": "14:45",
+  "place": "Ruang rapat lantai 2, Example Clinic Group",
+  "attendees": [
+    {"name": "Dina Contoh", "organisation": "Example Clinic Group", "present": true},
+    {"name": "Arif Contoh", "organisation": "Example Clinic Group", "present": false},
+    {"name": "Tomas Sample", "organisation": "Sample Studio", "present": true},
+    {"name": "Vera Sample", "organisation": "Sample Studio", "present": true}
+  ],
+  "agenda": ["Tindak lanjut rapat lalu", "Desain halaman hasil lab", "Jadwal uji"],
+  "decisions": [
+    {"id": "DEC-1", "decision": "Hasil lab baru tampil setelah dokter menyetujui."},
+    {"id": "DEC-2", "decision": "Uji bersama klien mulai 2027-03-01."},
+    {"id": "DEC-3", "decision": "Biaya tambahan server uji disetujui, IDR 4750000 sekali bayar."}
+  ],
+  "actions": [
+    {"id": "ACT-1", "action": "Mengirim contoh desain", "owner": "Vera", "due": "2026-12-11", "status": "done"},
+    {"id": "ACT-2", "action": "Menyiapkan aplikasi ponsel percobaan", "owner": "Tomas", "due": "2026-12-14", "status": "cancelled"},
+    {"id": "ACT-3", "action": "Menunjuk dua dokter penguji", "owner": "Dina", "due": "2027-01-08", "status": "open"},
+    {"id": "ACT-4", "action": "Mengubah desain halaman hasil lab", "owner": "Vera", "due": "2026-12-22", "status": "open"},
+    {"id": "ACT-5", "action": "Memesan server uji", "owner": "Tomas", "due": "2027-01-18", "status": "open"}
+  ]
+}

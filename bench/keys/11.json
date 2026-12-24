@@ -1,0 +1,51 @@
+{
+  "task": "11",
+  "kind": "contract",
+  "language": "en",
+  "fields": {
+    "number": "text:2026/ECG/019",
+    "date": "date:2026-11-23",
+    "effective-date": "date:2026-12-01",
+    "end-date": "date:2027-05-31",
+    "value": "money:IDR 320000000"
+  },
+  "sections": ["parties", "definitions", "scope", "payment", "term", "termination", "disputes", "signers"],
+  "tables": {
+    "parties": {
+      "closed": true,
+      "rows": [
+        {"match": ["Example Clinic Group"], "cells": {"address": "text:5 Example Road, Jakarta", "representative": "text:Dina", "npwp": "npwp:0011223344556000"}},
+        {"match": ["Sample Studio"], "cells": {"address": "text:Jalan Contoh 21, Bandung", "representative": "text:Tomas", "npwp": "npwp:0099887766554000"}}
+      ]
+    },
+    "payment": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bdesign"], "cells": {"amount": "money:IDR 64000000"}},
+        {"match": ["working build|first build|first working"], "cells": {"amount": "money:IDR 112000000"}},
+        {"match": ["\\bUAT\\b"], "cells": {"amount": "money:IDR 96000000"}},
+        {"match": ["warranty"], "cells": {"amount": "money:IDR 48000000"}}
+      ],
+      "total": {"amount": ["money:IDR 320000000"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bDina\\b"], "cells": {"organisation": "text:Example Clinic Group", "email": "email:dina@clinic.example"}},
+        {"match": ["\\bTomas\\b"], "cells": {"organisation": "text:Sample Studio", "email": "email:tomas@studio.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "Portal is defined", "any": ["re:\\bPortal\\b"], "section": "definitions"},
+    {"what": "Patient Data is defined", "any": ["re:\\bPatient Data\\b"], "section": "definitions"},
+    {"what": "a mobile app is out of scope", "any": ["re:mobile app"], "section": "scope"},
+    {"what": "90 days of warranty", "any": ["dur:90 day"]},
+    {"what": "30 days of notice", "any": ["dur:30 day"], "section": "termination"},
+    {"what": "mediation", "any": ["re:mediat"], "section": "disputes"},
+    {"what": "the court of South Jakarta", "any": ["re:South Jakarta|Jakarta Selatan"], "section": "disputes"}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "kind": "deliverable",
+  "title": "Handover of the driver app",
+  "lang": "en",
+  "client": "Example Freight",
+  "vendor": "PT Sampel Digital",
+  "project": "Driver app",
+  "version": "3.2.0",
+  "date": "2026-12-18",
+  "contract_number": "EF-77/2026",
+  "summary": "Both apps and the test report are delivered. Offline maps are partly done: maps can be saved but do not update.",
+  "deliverables": [
+    {"id": "M-01", "name": "Android app", "status": "delivered", "evidence": ["android-store.png"]},
+    {"id": "M-02", "name": "iOS app", "status": "delivered", "evidence": ["ios-store.png"]},
+    {"id": "M-03", "name": "Test report", "status": "delivered", "evidence": ["test-report.pdf"]},
+    {"id": "M-04", "name": "Offline maps", "status": "partial"}
+  ],
+  "acceptance": ["Both apps are in the stores.", "10 drivers have used them for one week without a crash.", "Support is included for 3 months after the handover."],
+  "cost": {
+    "rows": [
+      {"item": "Android build, hours", "qty": 160, "unit_price": "USD 42.50", "amount": "USD 6800"},
+      {"item": "iOS build, hours", "qty": 140, "unit_price": "USD 45", "amount": "USD 6300"},
+      {"item": "Testing, hours", "qty": 36, "unit_price": "USD 30.25", "amount": "USD 1089"},
+      {"item": "Store submission", "qty": 2, "unit_price": "USD 150", "amount": "USD 300"}
+    ],
+    "total": "USD 14489"
+  },
+  "signers": [
+    {"name": "Karen Sample", "role": "Head of transport", "organisation": "Example Freight", "email": "karen@freight.example"},
+    {"name": "Dedi Contoh", "role": "Operations", "organisation": "Example Freight"},
+    {"name": "Indra Contoh", "organisation": "PT Sampel Digital", "email": "indra@sampel.example"}
+  ],
+  "open_questions": ["The email of Dedi Contoh is not known. He has to sign as well."]
+}

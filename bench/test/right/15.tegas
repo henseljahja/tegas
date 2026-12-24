@@ -1,0 +1,32 @@
+---
+format: 1
+profile: sprint@1.0
+title: Data team, sprint 6
+lang: en
+team: Data
+sprint: 6
+period: 2026-10-19/2026-10-30
+---
+
+## Goal
+
+The sales numbers on the dashboard are the same as in finance.
+
+## Items
+
+| ID {id} | Story | Points {count sum optional} | Status {enum:item-status} | Reason |
+|---|---|---|---|---|
+| DT-10 | Compare both sources for September | 3 | done | |
+| DT-12 | One rule for returns | 8 | done | |
+| DT-13 | Fix the time zone of night orders | | done | |
+| DT-15 | Daily alert when the numbers differ | 5 | not-done | Waiting for the mail server access |
+| DT-16 | Write down the rules | 2 | done | |
+| [Total]{total} | | 18 | | |
+
+## Risks
+
+Finance changes its closing day in January.
+
+## Open questions
+
+- The points of [DT-13]{ref} are not given, so the total does not have them.

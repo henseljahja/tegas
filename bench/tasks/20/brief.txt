@@ -1,0 +1,11 @@
+Mohon dibuatkan notulen rapat proyek portal pasien. Selasa 15 Desember 2026, pukul 13.30 - 14.45, di ruang rapat lantai 2 Example Clinic Group.
+
+Peserta dari Example Clinic Group: Dina Contoh, Arif Contoh. Dari Sample Studio: Tomas Sample, Vera Sample. Arif tidak jadi hadir, sisanya hadir.
+
+Agenda: tindak lanjut rapat lalu, desain halaman hasil lab, jadwal uji.
+
+Dari rapat lalu: Vera mengirim contoh desain, tenggat 11 Desember 2026, sudah. Tomas menyiapkan aplikasi ponsel percobaan, tenggat 14 Desember 2026, dibatalkan karena di luar lingkup.
+
+Putusan rapat: hasil lab baru tampil setelah dokter menyetujui. Uji bersama klien mulai 1 Maret 2027. Biaya tambahan server uji disetujui, 4,75 juta sekali bayar.
+
+Tugas baru: Dina menunjuk dua dokter penguji, tenggat 8 Januari 2027. Vera mengubah desain halaman hasil lab, 22 Des 2026. Tomas memesan server uji sebelum 18 Januari 2027.

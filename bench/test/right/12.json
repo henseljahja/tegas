@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "kind": "contract",
+  "title": "Kontrak sewa printer dan dukungan",
+  "lang": "id",
+  "number": "052/SP/XII/2026",
+  "date": "2026-12-21",
+  "effective_date": "2027-01-04",
+  "end_date": "2027-07-31",
+  "value": "IDR 76312500",
+  "parties": [
+    {"name": "PT Contoh Media", "role": "Penyewa", "address": "Jalan Contoh 30, Yogyakarta", "representative": "Lestari Contoh, Direktur Utama"},
+    {"name": "CV Sampel Cetak", "role": "Pemberi sewa", "address": "Jalan Contoh 11, Sleman", "representative": "Bram Sampel, Direktur"}
+  ],
+  "definitions": [
+    {"term": "Perangkat", "meaning": "15 printer yang disewa"}
+  ],
+  "scope": ["Pemberi sewa menyediakan 15 printer, tinta, dan kunjungan teknisi sebulan sekali.", "Kertas ditanggung penyewa.", "Printer rusak diganti dalam 3 hari kerja."],
+  "payment": {
+    "rows": [
+      {"milestone": "Biaya awal saat tanda tangan", "amount": "IDR 12500000"},
+      {"milestone": "Akhir bulan ke-2", "amount": "IDR 18750000"},
+      {"milestone": "Akhir bulan ke-4", "amount": "IDR 18750000"},
+      {"milestone": "Akhir bulan ke-6", "amount": "IDR 18750000"},
+      {"label": "Sebelum pajak", "subtotal": "IDR 68750000"},
+      {"milestone": "PPN 11%", "amount": "IDR 7562500"}
+    ],
+    "total": "IDR 76312500"
+  },
+  "term": "Masa sewa 6 bulan mulai 2027-01-04. Semua Perangkat dikembalikan waktu kontrak berakhir.",
+  "termination": "Penyewa boleh berhenti dengan pemberitahuan tertulis 30 hari sebelumnya.",
+  "disputes": "Musyawarah, lalu pengadilan negeri di Sleman.",
+  "signers": [
+    {"name": "Lestari Contoh", "organisation": "PT Contoh Media", "email": "lestari@media.example"},
+    {"name": "Bram Sampel", "organisation": "CV Sampel Cetak", "email": "bram@cetak.example"}
+  ],
+  "open_questions": ["Tanggal akhir: masa sewa 6 bulan sejak 2027-01-04 berakhir awal Juli 2027, tetapi catatan menyebut 2027-07-31."]
+}

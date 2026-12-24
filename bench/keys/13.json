@@ -1,0 +1,34 @@
+{
+  "task": "13",
+  "kind": "sprint",
+  "language": "en",
+  "fields": {
+    "team": "text:Checkout",
+    "sprint": "count:24",
+    "period": "period:2026-11-30/2026-12-11"
+  },
+  "sections": ["goal", "items"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bCHK[- ]?201\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bCHK[- ]?202\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bCHK[- ]?203\\b"], "cells": {"points": "count:8", "status": "enum:done"}},
+        {"match": ["\\bCHK[- ]?204\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bCHK[- ]?207\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:test account"}},
+        {"match": ["\\bCHK[- ]?209\\b"], "cells": {"points": "count:13", "status": "enum:not-done", "reason": "re:slow|plan"}},
+        {"match": ["\\bCHK[- ]?210\\b"], "cells": {"points": "count:1", "status": "enum:done"}},
+        {"match": ["\\bCHK[- ]?212\\b"], "cells": {"points": "count:3", "status": "enum:dropped", "reason": "re:bank|partner|product owner"}}
+      ],
+      "total": {"points": ["count:40"]}
+    }
+  },
+  "facts": [
+    {"what": "the goal is paying with a saved card", "any": ["re:saved card"], "section": "goal"},
+    {"what": "the PIN limit is 1000000 rupiah", "any": ["money:IDR 1000000"]}
+  ],
+  "flags": [],
+  "forbid": [],
+  "allowed": []
+}

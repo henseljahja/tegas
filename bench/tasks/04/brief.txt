@@ -1,0 +1,15 @@
+Selamat pagi. Mohon dibuatkan laporan UAT untuk sistem absensi pabrik. Rilis 3.1.4. Klien PT Contoh Tekstil. Kami (CV Sampel Solusi) sebagai vendor.
+
+Tanggal laporan 4 Des 2026. Pengujian 30 Nov s/d 3 Des 2026.
+
+- HR-101: masuk dengan sidik jari, jam masuk harus tercatat. Tercatat. OK (sidik.png)
+- HR-102: masuk dengan kartu cadangan, harus tercatat juga dan diberi tanda "kartu". OK, kartu.png
+- HR-103: karyawan telat 10 menit, potongan harus Rp 25.000. Yang keluar Rp 250.000. Gagal! potongan.png
+- HR-104: tukar sif antar karyawan, atasan harus dapat pemberitahuan. Pemberitahuan tidak sampai. Gagal, notif.log
+- HR-105: rekap lembur bulanan, jumlah jam harus sama dengan catatan manual. Sama. OK, rekap-lembur.pdf
+- HR-106: impor 500 karyawan dari berkas lama, semua harus masuk. Masuk semua. OK, impor.log
+- HR-107: mesin absen luring lalu tersambung lagi, data harus menyusul. Belum dijalankan, mesinnya dipakai produksi.
+
+Soal temuan: TM-01 itu yang potongan salah, critical, masih open. TM-02 yang pemberitahuan tidak sampai (HR-104), low, ditunda ke rilis berikutnya, jadi deferred.
+
+Penanda tangan dari klien Wati Contoh, manajer personalia, wati@tekstil.example. Dari kami Galih Sampel, galih@solusi.example, pimpinan proyek.
