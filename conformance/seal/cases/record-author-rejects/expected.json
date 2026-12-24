@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S4003", "S4011"],
+  "fields": {"signed":0,"logins":1,"logins-confirmed":1}
+}

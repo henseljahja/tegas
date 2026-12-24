@@ -1,0 +1,14 @@
+{
+  "about": "The name of a signer holds a character that changes the direction of text",
+  "spec": "3",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/statement-hidden-name/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": null,
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

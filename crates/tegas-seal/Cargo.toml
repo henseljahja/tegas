@@ -7,4 +7,18 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-tegas-core = { path = "../tegas-core" }
+tegas-core.workspace = true
+tegas-theme = { path = "../tegas-theme" }
+sha2.workspace = true
+unicode-normalization.workspace = true
+base64 = "0.22"
+zeroize = { version = "1.8", features = ["derive"] }
+# Verifying only, and signing with the throwaway Ed25519 key. No random
+# numbers are made here: the caller gives them.
+ed25519-dalek = { version = "3", default-features = false, features = ["alloc", "zeroize"] }
+rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"] }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic"] }
+
+[dev-dependencies]
+proptest.workspace = true
+rand_core = "0.10"

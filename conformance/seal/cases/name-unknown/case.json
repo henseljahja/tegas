@@ -1,0 +1,14 @@
+{
+  "about": "A file that has no place in a sealed file",
+  "spec": "2",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/name-unknown/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": null,
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

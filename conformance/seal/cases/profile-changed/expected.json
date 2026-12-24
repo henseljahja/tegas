@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S3002", "S3007"],
+  "fields": {"profile":{"id":"uat@1.0","state":"wrong","rules":"not-checked"}}
+}

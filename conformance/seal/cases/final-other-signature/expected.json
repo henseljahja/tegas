@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S7005", "S7006"],
+  "fields": {"final-pdf":"not-confirmed","content-unchanged":"yes","complete":true}
+}

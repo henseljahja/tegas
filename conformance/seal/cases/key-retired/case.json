@@ -1,0 +1,14 @@
+{
+  "about": "The provider had withdrawn the key two days before the login. A leaked old key looks like this",
+  "spec": "8",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/key-retired/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "cases/key-retired/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

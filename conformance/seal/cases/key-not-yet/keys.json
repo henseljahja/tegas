@@ -1,0 +1,11 @@
+{
+  "key-list-version": 1,
+  "keys": [
+    {"issuer": "https://accounts.google.com", "kid": "google-1", "alg": "RS256", "n": "ulwWNH6NylOl_N0X1S0UHLuMbaoT8P5FMM4afP1kVF6Sk3x15IkuETmzeRaZPT4qOIWVpRBmJw6_C9uIe4YobOERgeDiBcWqn1K-Eaw96cIahjATjNgd9wqEQl4AcbdCbNpYP8_c9FJCQT6HpPxfqZ7vpDjaf7Pr-vKQ-KuhCz4U_TjYhZD9RYsdO5K9nnN3f9XvcdoGJTpp41tTK2VO0LL9xxFGjHtwqlN5wwOCnu3Z6Ye_n9zpKukx3VW2oIP5mR3w8LvJW2gGZWlpi86W8MA4r9vSCfd-uxr9nXRNaQOMIZOvRh3yx8vh0V2ejXZ62-Jh6BctQsSy3GAaHZR-SQ", "e": "AQAB",
+     "first-seen": "2026-12-01T00:00:00Z", "last-seen": "2026-12-24T10:00:00Z", "not-seen-at": null, "gone-at": null, "source": "provider"},
+    {"issuer": "https://login.microsoftonline.com/11111111-2222-4333-8444-555555555555/v2.0", "kid": "entra-1", "alg": "RS256", "n": "raF-T0t4Ifaas35vfk7yt_EXFPBUF5EnnEZvrLkw5OU8IE9YQVTfI-aNf5dq1mb3ZcaG23ZZehBaOlLOs8Dnl3kD8VbpS3uXca-coooyOdc1jxzdcnTTeEdL7uvgG8rD011WonYdMCtbH7q9U2OmPhMYqu04VGzOvhoYTwoVW72WPG4fgs2up4fU47a6WR5jUjtmN-ZZR_JykJX92_04plhmPJeCAagfF_D7xq2RkkK5jSy0aqtvkeqq4rutSZQDrzhxt0EnsYOlhiU_SdxmfEereszs9WEWkOPbJe4sTRhdXajVU6EZAU3mWuLvcLalArENRsqdduPPH57VirBU3Q", "e": "AQAB",
+     "first-seen": "2026-12-01T00:00:00Z", "last-seen": "2026-12-24T10:00:00Z", "not-seen-at": null, "gone-at": null, "source": "provider"},
+    {"issuer": "https://login.client.example/realms/staff", "kid": "client-1", "alg": "ES256", "x": "il_hsK22xrrlgB7eDMmGHvIUimJUQlmzbrH27W641Mo", "y": "bI5r_5J4npd8NhgItwTM8J7QP8il6m4trfYOTNQXE84",
+     "first-seen": "2026-12-28T00:00:00Z", "last-seen": "2026-12-28T00:00:00Z", "not-seen-at": "2026-12-26T10:00:00Z", "gone-at": null, "source": "provider"}
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S1010", "S3006"],
+  "fields": {"unused-attachments":["more.txt"]}
+}

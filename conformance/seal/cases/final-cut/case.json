@@ -1,0 +1,14 @@
+{
+  "about": "The signature page was cut off",
+  "spec": "12.2",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/final-cut/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": "cases/final-cut/engine-final.pdf"},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": "cases/final-cut/final.pdf",
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

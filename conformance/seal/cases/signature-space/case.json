@@ -1,0 +1,14 @@
+{
+  "about": "A signature file with a space that its one spelling does not have",
+  "spec": "4.3",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/signature-space/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

@@ -1,0 +1,14 @@
+{
+  "about": "The key was last seen four days before, and was gone 23 hours before the login. That is inside the margin",
+  "spec": "8",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/key-retired-margin/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "cases/key-retired-margin/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

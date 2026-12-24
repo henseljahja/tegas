@@ -1,0 +1,80 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 333 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(engine 0.3.0 input 05bb6d7f2f1f87f05fd350196f32e32f5b8a1b31b72dce37b1a628949238812d) Tj T*
+(---) Tj T*
+(format: 1) Tj T*
+(profile: site-note@1.0) Tj T*
+(title: Gate check) Tj T*
+(---) Tj T*
+() Tj T*
+(## Result) Tj T*
+() Tj T*
+(The gate opens in [3]{count} seconds. See [gate-01.txt]{evidence}.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 1
+0000000000 65535 f 
+1 1
+0000000009 00000 n 
+2 1
+0000000058 00000 n 
+3 1
+0000000115 00000 n 
+4 1
+0000000241 00000 n 
+5 1
+0000000625 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+695
+%%EOF
+
+%tegas-final 1-preview engine=0.1.5 attach=no
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 406 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(Gate check) Tj T*
+(891fb1962797dd4bd1b0e0360c5ead1d7f1867527521b860b29a83e393d7bb39) Tj T*
+(0.1.5) Tj T*
+(Hana \(name entered by the author\), hana@vendor.example, https://accounts.google.com, Author sealed, 2026-12-24T09:59:00Z) Tj T*
+(Budi \(name entered by the author\), budi@client.example, https://login.client.example/realms/staff, Signed, 2026-12-24T09:59:00Z) Tj T*
+ET
+endstream
+endobj
+xref
+2 1
+0000000945 00000 n 
+6 1
+0000001008 00000 n 
+7 1
+0000001134 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R /Prev 695 >>
+startxref
+1591
+%%EOF

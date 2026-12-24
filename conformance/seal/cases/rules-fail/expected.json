@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S3001", "S3007"],
+  "fields": {"profile":{"id":"site-note@1.0","state":"custom","rules":"fail"}}
+}

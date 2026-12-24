@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S4013"],
+  "fields": {"complete":false,"signed":0,"rejected":["budi@client.example"]}
+}

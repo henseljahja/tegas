@@ -1,0 +1,5 @@
+{
+  "exit-code": 1,
+  "codes": ["S7002"],
+  "fields": {"final-pdf":"does-not-match","content-unchanged":"yes","complete":true}
+}
