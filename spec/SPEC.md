@@ -1418,21 +1418,42 @@ A theme is a JSON file with the same strict rules as a profile, named `name@vers
 }
 ```
 
-- All members are needed, except `symbols`, `bool` and the locales beyond the first. Unknown members are an error.
+- All members are needed, except `symbols`, `bool` and the locales beyond the first. Unknown members are an error. The file is at most 65536 bytes. `name` is a `slug`, `version` is `int "." int`, and `title` is not empty.
+- A document without `theme` in its front matter uses `straventa@1.0`.
 - `size` is `A4`, `A5`, `Letter` or `Legal`. A length is `dec " mm"` or `dec " pt"`. `line-height` is a `dec`. A colour is `#` and six `hex`. `headings` has five sizes, for levels 2 to 6.
-- Fonts are names. A program must have the font. If it does not, it stops. It does not use another one silently.
+- Fonts are names. A program must have the font. If it does not, it stops. It does not use another one silently. The built-in fonts are `Host Grotesk` and `JetBrains Mono`, in [`../themes/fonts`](../themes/fonts).
+
+**Nothing may be hidden.** A theme that breaks one of these is wrong.
+
+- Each font size is from 6 pt to 72 pt. Each margin is at most 50 mm. `line-height` is from 1 to 3. A millimetre is exactly 360/127 pt.
+- The luma of a colour is (299 R + 587 G + 114 B) / 1000, with R, G and B from 0 to 255. The luma of `text`, `muted` and `accent` differs by at least 100 from that of `background` and of `fill`. `line` carries no content and may be any colour.
 
 **Locale.** Take the `lang` of the document. Use the locale with the same tag, else the one with only its language part, else `default-locale`.
 
-**Numbers.** `group` is put between groups of three digits before the decimal mark. It is one character or empty. `decimal` is one character and differs from `group`. This is used for `count`, `number`, `percent`, `money`, `quantity` and `size`. Never for `port`, `id`, `version`, code or data sections.
+**Numbers.** `group` is put between groups of three digits before the decimal mark. It is empty, or one of `.`, `,`, `'`, a space, U+00A0, U+2009 or U+202F. `decimal` is `.` or `,` and differs from `group`. This is used for `count`, `number`, `percent`, `money`, `quantity` and `size`. Never for `port`, `id`, `version`, code or data sections.
 
-**Money.** `{symbol}` is the entry in `symbols`, or else the currency code. `{amount}` is the number without its sign. `negative` puts the sign on the whole text. `money` and `negative` each hold every placeholder once. `money-decimals` is `when-needed` (only when not zero) or `always`. Decimals that are not zero are always shown. There is no rounding and no setting that hides them. Two currencies must not have the same symbol. So `IDR 1500000` prints as `Rp 1.500.000` here, and `IDR -500000.50` as `-Rp 500.000,50`.
+**Money.** `{symbol}` is the entry in `symbols`, or else the currency code. `{amount}` is the number without its sign. `negative` puts the sign on the whole text. `money` holds `{symbol}` and `{amount}` once each, and nothing else but spaces, U+00A0 and U+202F. `negative` is `-{money}`, `({money})`, or `{money}` after a U+2212 minus sign. `money-decimals` is `when-needed` (only when not zero) or `always`. Decimals that are not zero are always shown. There is no rounding and no setting that hides them. A symbol is the currency code itself or one from this list, so no two currencies share a symbol and no amount can look like another currency:
 
-**Dates.** The placeholders are `{d}`, `{dd}`, `{month}` (from `months`), `{mm}` and `{yyyy}`. The pattern has the day, the month and the year once each. Dates in `period` use it too. `time`, `datetime` and all other types are printed as written.
+| Code | Symbols | Code | Symbols |
+|---|---|---|---|
+| IDR | `Rp` | MYR | `RM` |
+| USD | `$`, `US$` | AUD | `A$` |
+| EUR | `€` | NZD | `NZ$` |
+| GBP | `£` | HKD | `HK$` |
+| JPY | `¥`, `JP¥` | INR | `₹` |
+| CNY | `CN¥` | KRW | `₩` |
+| SGD | `S$` | THB | `฿` |
+| PHP | `₱` | VND | `₫` |
 
-**Bool.** Without `bool`, the words are `true` and `false`.
+So `IDR 1500000` prints as `Rp 1.500.000` here, and `IDR -500000.50` as `-Rp 500.000,50`.
 
-In data and model sections every value is printed as written. A theme file may be released in the same way as a profile (14.4).
+**Dates.** The placeholders are `{d}`, `{dd}`, `{month}` (from `months`), `{mm}` and `{yyyy}`. The pattern has the day, the month and the year once each. Between two of them there is at least one of space, `-`, `/`, `.` or `,`, and the pattern holds no other text. `months` has twelve different words without digits. In a locale whose language is `id` or `en`, they are the full month names of that language, as in the example and in `straventa@1.0`. Dates in `period` use the pattern too, with ` – ` (U+2013 between two spaces) between the two dates. `time`, `datetime` and all other types are printed as written.
+
+**Bool.** Without `bool`, the words are `true` and `false`. With it, the two words differ and hold no digits. In a locale whose language is `id` they are `Ya` and `Tidak`, or `true` and `false`. For `en` they are `Yes` and `No`, or `true` and `false`.
+
+In data and model sections every value is printed as written.
+
+A theme cannot add, remove or rename any label or heading. A theme file may be released in the same way as a profile (14.4). The released themes are in [`../themes`](../themes), with their hashes in [`../themes/SHA256SUMS`](../themes/SHA256SUMS). A file with a released name but another hash is wrong. A theme that a program does not know as released is shown as "custom".
 
 ## 16. Limits
 

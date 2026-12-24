@@ -1,0 +1,36 @@
+{
+  "theme-format": 1,
+  "name": "straventa",
+  "version": "1.0",
+  "title": "Straventa",
+  "page": { "size": "A4", "margin": { "top": "25 mm", "right": "20 mm", "bottom": "25 mm", "left": "20 mm" } },
+  "fonts": { "text": "Host Grotesk", "code": "JetBrains Mono" },
+  "sizes": { "text": "10.5 pt", "code": "9.5 pt", "table": "9.5 pt", "title": "22 pt", "headings": ["16 pt", "13 pt", "11.5 pt", "10.5 pt", "10.5 pt"] },
+  "line-height": "1.45",
+  "colors": { "text": "#1f2429", "muted": "#5b6670", "line": "#d5dae0", "fill": "#f3f5f7", "accent": "#3b4a5a", "background": "#ffffff" },
+  "locales": {
+    "id": {
+      "group": ".",
+      "decimal": ",",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      "bool": { "true": "Ya", "false": "Tidak" }
+    },
+    "en": {
+      "group": ",",
+      "decimal": ".",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "bool": { "true": "Yes", "false": "No" }
+    }
+  },
+  "default-locale": "id"
+}
