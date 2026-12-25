@@ -380,7 +380,10 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     style?.checked();
     show();
     const again = held ? panel.querySelector<HTMLElement>(`#${held}`) : null;
-    if (fixed || inPanel) (again ?? panel.querySelector<HTMLElement>(".jump") ?? area).focus();
+    // A focus that is still in the panel is left alone.
+    if (fixed || (inPanel && !panel.contains(document.activeElement))) {
+      (again ?? panel.querySelector<HTMLElement>(".jump") ?? area).focus();
+    }
     fixed = false;
   }
 

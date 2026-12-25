@@ -186,7 +186,7 @@ mod tests {
     fn the_engine_version_is_pinned_to_the_render_crate() {
         let made = tegas_render::engine_version();
         assert!(
-            made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 6 "),
+            made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 7 "),
             "the render crate changed ({made}): add a version to engine::RELEASED"
         );
     }

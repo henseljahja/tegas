@@ -348,4 +348,9 @@ test("on a narrow screen a button by the status goes to the preview", async ({ p
   await go.click();
   await expect(preview(page)).toBeInViewport({ ratio: 0.9 });
   await expect(preview(page)).toBeFocused();
+  // A check that ends now draws the preview again, and nothing moves.
+  await source(page).dispatchEvent("input");
+  await page.waitForTimeout(600);
+  await expect(preview(page)).toBeFocused();
+  await expect(preview(page)).toBeInViewport({ ratio: 0.9 });
 });

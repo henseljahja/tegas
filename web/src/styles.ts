@@ -154,13 +154,16 @@ export function styleView(tegas: Tegas, source: StyleSource) {
     note.hidden = !note.textContent;
     if (drawn === text) return;
     drawn = text;
-    const read = shown.querySelector(".preview")?.scrollTop ?? 0;
+    const old = shown.querySelector(".preview");
+    const read = old?.scrollTop ?? 0;
+    const focused = old !== null && old === document.activeElement;
     shown.replaceChildren(...source.preview());
-    const host = shown.querySelector(".preview");
+    const host = shown.querySelector<HTMLElement>(".preview");
     fit.disconnect();
     if (!host) return;
     host.scrollTop = read;
     fit.observe(host);
+    if (focused) host.focus({ preventScroll: true });
   }
 
   /** The text was checked again. The preview depends on the result, so the next
