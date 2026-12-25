@@ -17,6 +17,7 @@ mod embed;
 mod guess;
 mod ink;
 mod limits;
+mod omml;
 mod read_docx;
 mod read_xlsx;
 mod render;

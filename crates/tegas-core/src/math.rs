@@ -805,6 +805,16 @@ impl Parser {
     }
 }
 
+/// The command of one sign, without its `\`, for a writer of LaTeX.
+pub fn command_of(c: char) -> Option<&'static str> {
+    SYMBOLS.iter().find(|s| s.1 == c).map(|s| s.0)
+}
+
+/// Whether `name` is a function of the subset, such as `sin`.
+pub fn is_function(name: &str) -> bool {
+    FUNCTIONS.iter().any(|f| f.0 == name)
+}
+
 fn symbol(name: &str) -> Option<char> {
     SYMBOLS.iter().find(|s| s.0 == name).map(|s| s.1)
 }

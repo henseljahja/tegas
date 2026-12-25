@@ -57,6 +57,8 @@ fn runs(list: &[Run]) -> String {
     let mut out = String::new();
     for r in list {
         let marks: String = [
+            (r.math == Some(false), "[formula]"),
+            (r.math == Some(true), "[formula on its own line]"),
             (r.hidden, "[hidden]"),
             (r.struck, "[struck out]"),
             (r.bold, "[bold]"),

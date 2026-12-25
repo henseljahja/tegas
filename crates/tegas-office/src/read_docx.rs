@@ -8,6 +8,7 @@ use roxmltree::Node;
 use crate::embed::hash;
 use crate::ink::{self, Rgb};
 use crate::limits::{self, note, MAX_GRID, MAX_IMAGE_BYTES, MAX_TEXT_BYTES};
+use crate::omml;
 use crate::xml::{self, attr, child, children, Rel};
 use crate::zip::Package;
 use crate::OfficeError;
@@ -21,6 +22,8 @@ pub(crate) struct Run {
     pub struck: bool,
     pub hidden: bool,
     pub link: Option<Rc<str>>,
+    /// The text is a formula in the maths subset; true for one on its own line.
+    pub math: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -486,7 +489,9 @@ impl Paragraph {
         }
         if let Some(last) = self.runs.last_mut() {
             // Compared without copying the text, which grows.
-            let same = last.bold == run.bold
+            let same = last.math.is_none()
+                && run.math.is_none()
+                && last.bold == run.bold
                 && last.italic == run.italic
                 && last.code == run.code
                 && last.struck == run.struck
@@ -577,13 +582,15 @@ impl Reader<'_> {
                     self.odd("tracked change: added text");
                     self.inline(node, paragraph, base);
                 }
-                "oMath" | "oMathPara" => {
-                    let text: String = node
-                        .descendants()
-                        .filter(|n| n.tag_name().name() == "t")
-                        .filter_map(|n| n.text())
-                        .collect();
-                    self.odd(format!("formula: {text}"));
+                "oMath" => self.formula(node, false, paragraph, base),
+                "oMathPara" => {
+                    for part in node.children().filter(Node::is_element) {
+                        match part.tag_name().name() {
+                            "oMath" => self.formula(part, true, paragraph, base),
+                            "oMathParaPr" => {}
+                            name => self.odd(format!("unknown content in a formula: {name}")),
+                        }
+                    }
                 }
                 "AlternateContent" => {
                     self.odd("alternate content");
@@ -605,6 +612,32 @@ impl Reader<'_> {
                     self.inline(node, paragraph, base);
                 }
             }
+        }
+    }
+
+    /// One `m:oMath`. Anything in it that the subset cannot say is reported.
+    fn formula(&mut self, node: Node, block: bool, paragraph: &mut Paragraph, base: &Run) {
+        let text = || -> String {
+            node.descendants()
+                .filter(|n| n.tag_name().name() == "t")
+                .filter_map(|n| n.text())
+                .take(100)
+                .collect()
+        };
+        // The look of the runs inside can hide a part of it.
+        let hidden = node
+            .descendants()
+            .filter(|n| n.tag_name().name() == "rPr" && n.tag_name().namespace() != Some(omml::NS))
+            .any(|p| text_props(Some(p), &self.colours).over(self.inner).unseen());
+        match omml::read(node, block) {
+            Ok(latex) => paragraph.push(Run {
+                text: latex,
+                math: Some(block),
+                hidden,
+                link: base.link.clone(),
+                ..Run::default()
+            }),
+            Err(why) => self.odd(format!("formula: {} ({why})", text())),
         }
     }
 
@@ -632,6 +665,7 @@ impl Reader<'_> {
             struck: shown.struck(),
             hidden: shown.unseen(),
             link: base.link.clone(),
+            math: None,
         };
         let text = |t: &str| Run {
             text: t.to_string(),

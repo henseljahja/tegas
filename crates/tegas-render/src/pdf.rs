@@ -132,9 +132,11 @@ fn symbol_or_part(node: &math::Node) -> Value {
         Node::Group(inner) => formula(inner),
         Node::Frac(a, b) => dict([("k", text("frac")), ("a", formula(a)), ("b", formula(b))]),
         Node::Binom(a, b) => dict([("k", text("binom")), ("a", formula(a)), ("b", formula(b))]),
-        Node::Root { index, body } => {
-            dict([("k", text("root")), ("i", some(index)), ("x", formula(body))])
-        }
+        Node::Root { index, body } => dict([
+            ("k", text("root")),
+            ("i", some(index)),
+            ("x", formula(body)),
+        ]),
         Node::Attach {
             base,
             sub,
@@ -182,7 +184,11 @@ fn symbol_or_part(node: &math::Node) -> Value {
                 Accent::Overline => return dict([("k", text("over")), ("x", formula(body))]),
                 Accent::Underline => return dict([("k", text("under")), ("x", formula(body))]),
             };
-            dict([("k", text("accent")), ("a", text(mark)), ("x", formula(body))])
+            dict([
+                ("k", text("accent")),
+                ("a", text(mark)),
+                ("x", formula(body)),
+            ])
         }
         Node::Space(space) => dict([
             ("k", text("space")),
@@ -215,9 +221,8 @@ fn math_value(math: &model::Formula, depth: Option<i64>) -> Value {
 
 /// `most` is the longest word left whole.
 fn inline(nodes: &[Node], most: usize, depth: Option<i64>) -> Value {
-    let one = |kind: &str, body: &[Node]| {
-        dict([("k", text(kind)), ("c", inline(body, most, depth))])
-    };
+    let one =
+        |kind: &str, body: &[Node]| dict([("k", text(kind)), ("c", inline(body, most, depth))]);
     list(nodes.iter().map(|node| match node {
         Node::Text(t) => text(breakable(t, most)),
         Node::Code(t) => dict([("k", text("code")), ("t", text(breakable(t, most)))]),
@@ -371,11 +376,7 @@ fn titles(title: &str) -> [(&'static str, Value); 3] {
     ]
 }
 
-fn blocks(
-    source: &[Block],
-    attachments: &Attachments,
-    depth: i64,
-) -> Result<Value, RenderError> {
+fn blocks(source: &[Block], attachments: &Attachments, depth: i64) -> Result<Value, RenderError> {
     let mut out = Vec::new();
     for block in source {
         out.push(match block {
@@ -384,9 +385,7 @@ fn blocks(
                 ("level", Value::Int(*level as i64 - 1)),
                 ("c", inline(content, 24, Some(depth))),
             ]),
-            Block::Paragraph(c) => {
-                dict([("k", text("par")), ("c", inline(c, 40, Some(depth)))])
-            }
+            Block::Paragraph(c) => dict([("k", text("par")), ("c", inline(c, 40, Some(depth)))]),
             Block::Math(math) => dict([("k", text("block")), ("f", math_value(math, Some(depth)))]),
             Block::List {
                 ordered,

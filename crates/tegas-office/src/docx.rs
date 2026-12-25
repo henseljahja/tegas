@@ -7,6 +7,7 @@ use tegas_core::ast::{Block, BlockKind, CellContent, Inline, InlineKind, RowKind
 use tegas_core::value::TypeName;
 use tegas_theme::{Length, PageSize, Theme, Unit};
 
+use crate::omml::{self, NS as M};
 use crate::render::{Loaded, Sections};
 use crate::xml::{esc, HEAD};
 use crate::{embed, zip, OfficeError};
@@ -193,6 +194,9 @@ impl Writer<'_> {
                     };
                     self.inlines(out, content, link, verbatim)?;
                     out.push_str("</w:hyperlink>");
+                }
+                InlineKind::Value(v) if v.type_name == "math" && !verbatim => {
+                    formula(out, &v.raw, v.argument.is_some())?;
                 }
                 InlineKind::Value(v) => {
                     let text = match TypeName::from_name(&v.type_name) {
@@ -462,6 +466,16 @@ impl Writer<'_> {
                         self.inlines(&mut runs, content, look, verbatim)?
                     }
                     CellContent::Blank => {}
+                    CellContent::Value { raw, .. }
+                        if !verbatim
+                            && column
+                                .ty
+                                .as_ref()
+                                .and_then(tegas_core::ast::TypeSpec::known)
+                                == Some(TypeName::Math) =>
+                    {
+                        formula(&mut runs, raw, false)?;
+                    }
                     _ => {
                         let text = self.doc.cell_text(cell, column, verbatim)?;
                         run(&mut runs, &text, look);
@@ -505,6 +519,14 @@ impl Writer<'_> {
         self.paragraph("<w:pStyle w:val=\"TableText\"/>", "");
         Ok(())
     }
+}
+
+/// A formula as Word maths. The export has checked the document.
+fn formula(out: &mut String, source: &str, block: bool) -> Result<(), OfficeError> {
+    let tree = tegas_core::math::parse(source, true)
+        .map_err(|e| OfficeError::new(format!("A formula is wrong: {}", e.message)))?;
+    omml::write(&tree, block, out);
+    Ok(())
 }
 
 /// The bookmark name of each section key. An explicit id wins.
@@ -831,7 +853,7 @@ pub(crate) fn write(doc: &Loaded, source: Option<&[u8]>) -> Result<Vec<u8>, Offi
     let m = &doc.theme.margin;
     // The header and footer part ids follow the order above.
     let document = format!(
-        "{HEAD}<w:document xmlns:w=\"{W}\" xmlns:r=\"{R}\" xmlns:a=\"{A}\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>{}\
+        "{HEAD}<w:document xmlns:w=\"{W}\" xmlns:m=\"{M}\" xmlns:r=\"{R}\" xmlns:a=\"{A}\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>{}\
          <w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId4\"/><w:footerReference w:type=\"default\" r:id=\"rId5\"/><w:pgSz w:w=\"{}\" w:h=\"{}\"/>\
          <w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"567\" w:footer=\"567\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
         w.body,

@@ -83,8 +83,24 @@ impl Draft {
         }
     }
 
+    /// A formula that the reader of the file has checked.
+    fn formula(&mut self, latex: &str, block: bool, allowed: bool, cell: bool) -> String {
+        let code = if cell {
+            latex.replace('|', "\\|")
+        } else {
+            latex.to_string()
+        };
+        if allowed && tegas_core::math::parse(latex, block).is_ok() {
+            let block = if block { ":block" } else { "" };
+            format!("[`{code}`]{{math{block}}}")
+        } else {
+            self.drop_note(format!("A formula was kept as code: {latex}"));
+            format!("`{code}`")
+        }
+    }
+
     /// Runs as inline content of one line.
-    fn inline(&mut self, runs: &[Run], marks: bool) -> String {
+    fn inline(&mut self, runs: &[Run], marks: bool, cell: bool) -> String {
         let mut out = String::new();
         for (i, run) in runs.iter().enumerate() {
             let text = clean(&run.text);
@@ -98,6 +114,16 @@ impl Draft {
             let core = text.trim();
             if core.is_empty() {
                 out.push_str(&text);
+                continue;
+            }
+            if run.math.is_some() {
+                // On its own line only when nothing else is in the paragraph.
+                let alone = !cell
+                    && runs
+                        .iter()
+                        .enumerate()
+                        .all(|(j, r)| j == i || r.text.trim().is_empty());
+                out.push_str(&self.formula(core, run.math == Some(true) && alone, marks, cell));
                 continue;
             }
             let lead = &text[..text.len() - text.trim_start().len()];
@@ -375,12 +401,12 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             Block::Paragraph(Kind::Title, runs) if title.is_empty() => title = plain(&runs),
             Block::Paragraph(Kind::Title, runs) => {
                 in_list = false;
-                let text = draft.inline(&runs, false);
+                let text = draft.inline(&runs, false, false);
                 draft.heading(2, &text);
             }
             Block::Paragraph(Kind::Heading(n), runs) => {
                 in_list = false;
-                let text = draft.inline(&runs, false);
+                let text = draft.inline(&runs, false, false);
                 draft.heading(n + 1, &text);
             }
             Block::Paragraph(kind @ (Kind::Bullet(_) | Kind::Number(..)), runs) => {
@@ -389,7 +415,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     Kind::Bullet(l) => (l, None),
                     _ => (0, None),
                 };
-                let text = draft.inline(&runs, true);
+                let text = draft.inline(&runs, true, false);
                 if text.is_empty() {
                     continue;
                 }
@@ -409,7 +435,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 ));
             }
             Block::Paragraph(kind, runs) => {
-                let text = draft.inline(&runs, true);
+                let text = draft.inline(&runs, true, false);
                 match kind {
                     Kind::Continue(level) if in_list && !text.is_empty() => {
                         let indent: usize = list.iter().take(level).sum();
@@ -467,10 +493,20 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 let mut shown = Vec::new();
                 let mut rich = Vec::new();
                 for row in body {
-                    shown.push(row.iter().map(|c| plain(&c.runs)).collect::<Vec<_>>());
+                    shown.push(
+                        row.iter()
+                            .map(|c| {
+                                if c.runs.iter().any(|r| r.math.is_some()) {
+                                    draft.inline(&c.runs, true, true)
+                                } else {
+                                    plain(&c.runs)
+                                }
+                            })
+                            .collect::<Vec<_>>(),
+                    );
                     rich.push(
                         row.iter()
-                            .map(|c| draft.inline(&c.runs, true))
+                            .map(|c| draft.inline(&c.runs, true, true))
                             .collect::<Vec<_>>(),
                     );
                 }
