@@ -348,7 +348,7 @@ test("checked controls can be seen in the dark theme", async ({ page }) => {
   await page.goto("/");
   await open(page, `${cases}/incomplete/sealed.tegasx`);
   const radio = page.getByRole("radio", { name: "Sign" });
-  expect(await radio.evaluate((e) => getComputedStyle(e).accentColor)).toBe("rgb(143, 164, 245)");
+  expect(await radio.evaluate((e) => getComputedStyle(e).accentColor)).toBe("rgb(98, 195, 207)");
 });
 
 test("the report shows what was not checked, and compares an expected author", async ({ browser }, info) => {
