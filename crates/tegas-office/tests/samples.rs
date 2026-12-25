@@ -136,8 +136,52 @@ fn the_default_style_gives_the_recorded_bytes() {
     }
     // Only for a change that is meant to alter the default output.
     if std::env::var_os("TEGAS_BLESS").is_some() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/default-style.sha256");
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/data/default-style.sha256"
+        );
         fs::write(path, &found).unwrap();
     }
     assert_eq!(found, include_str!("data/default-style.sha256"));
+}
+
+/// The same text of a file in every style: it opens, its source still counts as
+/// the same content, and reading it without the source gives the same draft.
+#[test]
+fn every_style_reads_back_as_the_default_one() {
+    for (name, source) in samples() {
+        let files = files(&source);
+        let text = String::from_utf8(source).unwrap();
+        let styled = |id: &str| {
+            // `format` stays the first key.
+            let front = format!("\ntheme: {id}\nprofile:");
+            text.replacen("\nprofile:", &front, 1).into_bytes()
+        };
+        let draft = |source: &[u8]| {
+            let options = ExportOptions {
+                files: &files,
+                ..ExportOptions::default()
+            };
+            let word = export_docx(source, &options).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            import_docx(&word, &ImportOptions::default()).unwrap().tegas
+        };
+        // A sample that names its own theme keeps it.
+        if text.contains("\ntheme: ") {
+            continue;
+        }
+        let plain = draft(&styled(tegas_theme::DEFAULT_THEME));
+        for (id, _) in &tegas_theme::BUILTIN_THEMES[1..] {
+            let source = styled(id);
+            let options = ExportOptions {
+                files: &files,
+                embed_source: true,
+                ..ExportOptions::default()
+            };
+            let word = export_docx(&source, &options).unwrap();
+            keep(&format!("{name}-{id}.docx"), &word);
+            let import = import_docx(&word, &ImportOptions::default()).unwrap();
+            same(&source, &import, &format!("{name} {id}"));
+            assert_eq!(draft(&source), plain, "{name} {id}");
+        }
+    }
 }

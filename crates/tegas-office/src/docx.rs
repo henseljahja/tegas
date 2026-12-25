@@ -5,7 +5,9 @@ use std::fmt::Write;
 
 use tegas_core::ast::{Block, BlockKind, CellContent, Inline, InlineKind, RowKind, Table};
 use tegas_core::value::TypeName;
-use tegas_theme::{Length, PageSize, Theme, Unit};
+use tegas_theme::{
+    Edge, Footer, Headings, Layout, Length, PageSize, Palette, Tables, Theme, Title, Unit,
+};
 
 use crate::omml::{self, NS as M};
 use crate::render::{Loaded, Sections};
@@ -62,8 +64,24 @@ fn page(theme: &Theme) -> Page {
     }
 }
 
-fn hex(color: &tegas_theme::Color) -> &str {
-    color.as_str().trim_start_matches('#')
+fn hex(color: &str) -> &str {
+    color.trim_start_matches('#')
+}
+
+/// A fill in a colour of the theme part, for a paragraph or a cell.
+fn shade(color: &str, name: &str) -> String {
+    format!(
+        "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\" w:themeFill=\"{name}\"/>",
+        hex(color)
+    )
+}
+
+/// One line of a border, `size` in eighths of a point.
+fn edge(side: &str, kind: &str, size: u32, space: u32, color: &str, name: &str) -> String {
+    format!(
+        "<w:{side} w:val=\"{kind}\" w:sz=\"{size}\" w:space=\"{space}\" w:color=\"{}\" w:themeColor=\"{name}\"/>",
+        hex(color)
+    )
 }
 
 /// The pixel size of a PNG or JPEG picture.
@@ -143,6 +161,11 @@ struct Writer<'a> {
     /// One `w:num` for each numbered list, by level.
     numbered: Vec<usize>,
     pictures: usize,
+    /// The choices of the theme, as far as this document can use them.
+    layout: Layout,
+    colors: Palette,
+    /// The text now written is on a band of the accent colour.
+    on_accent: bool,
 }
 
 impl Writer<'_> {
@@ -189,7 +212,11 @@ impl Writer<'_> {
                         }
                     }
                     let link = Look {
-                        style: Some("Hyperlink"),
+                        style: Some(if self.on_accent {
+                            "HyperlinkOnAccent"
+                        } else {
+                            "Hyperlink"
+                        }),
                         ..look
                     };
                     self.inlines(out, content, link, verbatim)?;
@@ -237,11 +264,13 @@ impl Writer<'_> {
                 if let Some(name) = &name {
                     let _ = write!(runs, "<w:bookmarkStart w:id=\"{at}\" w:name=\"{name}\"/>");
                 }
+                let style = h.level.saturating_sub(1).clamp(1, 5);
+                self.on_accent = style == 1 && self.layout.headings == Headings::Band;
                 self.inlines(&mut runs, &h.content, Look::default(), verbatim)?;
+                self.on_accent = false;
                 if name.is_some() {
                     let _ = write!(runs, "<w:bookmarkEnd w:id=\"{at}\"/>");
                 }
-                let style = h.level.saturating_sub(1).clamp(1, 5);
                 self.paragraph(&format!("<w:pStyle w:val=\"Heading{style}\"/>"), &runs);
             }
             BlockKind::Paragraph(content) => {
@@ -438,6 +467,14 @@ impl Writer<'_> {
         self.grid(&widths, "");
         self.body
             .push_str("<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>");
+        let head = match self.layout.tables {
+            Tables::Rows | Tables::Grid => shade(&self.colors.fill, "background2"),
+            Tables::Open => format!(
+                "<w:tcBorders>{}</w:tcBorders>",
+                edge("bottom", "single", 4, 0, &self.colors.text, "text1")
+            ),
+            Tables::Stripes => shade(&self.colors.accent, "accent1"),
+        };
         for (column, &width) in table.columns.iter().zip(&widths) {
             let mut runs = String::new();
             let look = Look {
@@ -445,15 +482,20 @@ impl Writer<'_> {
                 ..Look::default()
             };
             run(&mut runs, &column.name, look);
-            let fill = format!(
-                "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\" w:themeFill=\"background2\"/>",
-                hex(&self.doc.theme.colors.fill)
-            );
-            self.cell(width, &fill, "TableHeading", &runs);
+            self.cell(width, &head, "TableHeading", &runs);
         }
         self.body.push_str("</w:tr>");
-        for row in &table.rows {
+        for (place, row) in table.rows.iter().enumerate() {
             self.body.push_str("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+            // Every second row is filled, but never a total row.
+            let stripe = self.layout.tables == Tables::Stripes
+                && place % 2 == 1
+                && row.kind == RowKind::Data;
+            let fill = if stripe {
+                shade(&self.colors.fill, "background2")
+            } else {
+                String::new()
+            };
             let look = Look {
                 bold: row.kind != RowKind::Data,
                 size,
@@ -489,7 +531,7 @@ impl Writer<'_> {
                         .is_some_and(TypeName::can_sum)
                     && !matches!(cell.content, CellContent::Marker { .. });
                 let style = if number { "TableNumber" } else { "TableText" };
-                self.cell(width, "", style, &runs);
+                self.cell(width, &fill, style, &runs);
             }
             self.body.push_str("</w:tr>");
         }
@@ -499,16 +541,24 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn fields(&mut self) -> Result<(), OfficeError> {
-        let fields = self.doc.fields()?;
+    fn fields(&mut self, fields: &[(String, String)]) -> Result<(), OfficeError> {
+        // The paragraph after a cover ends its page.
+        let end = if self.layout.title == Title::Cover {
+            "<w:r><w:br w:type=\"page\"/></w:r>"
+        } else {
+            ""
+        };
         if fields.is_empty() {
+            if !end.is_empty() {
+                self.paragraph("", end);
+            }
             return Ok(());
         }
         let widths = [self.page.text / 4, self.page.text - self.page.text / 4];
         self.grid(&widths, "<w:tblCaption w:val=\"tegas-fields\"/>");
         for (key, value) in fields {
             self.body.push_str("<w:tr>");
-            for (text, width) in [key, value].iter().zip(widths) {
+            for (text, width) in [key, value].into_iter().zip(widths) {
                 let mut runs = String::new();
                 run(&mut runs, text, Look::default());
                 self.cell(width, "", "TableText", &runs);
@@ -516,7 +566,7 @@ impl Writer<'_> {
             self.body.push_str("</w:tr>");
         }
         self.body.push_str("</w:tbl>");
-        self.paragraph("<w:pStyle w:val=\"TableText\"/>", "");
+        self.paragraph("<w:pStyle w:val=\"TableText\"/>", end);
         Ok(())
     }
 }
@@ -555,9 +605,9 @@ fn style(id: &str, name: &str, paragraph: &str, text: &str) -> String {
     )
 }
 
-fn styles(theme: &Theme, lang: Option<&str>) -> String {
-    let c = &theme.colors;
-    let color = |value: &tegas_theme::Color, name: &str| {
+fn styles(theme: &Theme, layout: Layout, lang: Option<&str>) -> String {
+    let c = Palette::of(theme);
+    let color = |value: &str, name: &str| {
         format!(
             "<w:color w:val=\"{}\" w:themeColor=\"{name}\"/>",
             hex(value)
@@ -575,16 +625,8 @@ fn styles(theme: &Theme, lang: Option<&str>) -> String {
     }) * 240
         / 1000;
     let lang = lang.map_or(String::new(), |l| format!("<w:lang w:val=\"{}\"/>", esc(l)));
-    let border = |side: &str| {
-        format!(
-            "<w:{side} w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{}\" w:themeColor=\"accent2\"/>",
-            hex(&c.line)
-        )
-    };
-    let fill = format!(
-        "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\" w:themeFill=\"background2\"/>",
-        hex(&c.fill)
-    );
+    let border = |side: &str| edge(side, "single", 4, 0, &c.line, "accent2");
+    let fill = shade(&c.fill, "background2");
     let mut out = format!(
         "{HEAD}<w:styles xmlns:w=\"{W}\"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:asciiTheme=\"minorHAnsi\" w:hAnsiTheme=\"minorHAnsi\" w:eastAsiaTheme=\"minorEastAsia\" w:cstheme=\"minorBidi\"/>{}{}{lang}</w:rPr></w:rPrDefault>\
          <w:pPrDefault><w:pPr><w:spacing w:after=\"120\" w:line=\"{line}\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults>\
@@ -592,23 +634,62 @@ fn styles(theme: &Theme, lang: Option<&str>) -> String {
         color(&c.text, "text1"),
         size(half_points(&theme.sizes.text)),
     );
+    let accent = shade(&c.accent, "accent1");
+    // Text on the accent colour is in the background colour.
+    let (on_title, on_band) = (
+        matches!(layout.title, Title::Band | Title::Cover),
+        layout.headings == Headings::Band,
+    );
+    let ink = |on_accent: bool| {
+        if on_accent {
+            color(&c.background, "background1")
+        } else {
+            color(&c.accent, "accent1")
+        }
+    };
+    let title = match layout.title {
+        Title::Plain | Title::Side => "<w:spacing w:after=\"200\"/>".to_string(),
+        Title::Band => format!("{accent}<w:spacing w:after=\"200\"/>"),
+        Title::Centered => format!(
+            "<w:pBdr>{}</w:pBdr><w:spacing w:after=\"200\"/><w:jc w:val=\"center\"/>",
+            edge("bottom", "double", 12, 4, &c.accent, "accent1")
+        ),
+        Title::Cover => format!(
+            "{accent}<w:spacing w:before=\"{}\" w:after=\"400\"/>",
+            page(theme).tall * 3 / 10
+        ),
+    };
     out.push_str(&style(
         "Title",
         "Title",
-        "<w:spacing w:after=\"200\"/>",
+        &title,
         &format!(
             "{major}<w:b/>{}{}",
-            color(&c.accent, "accent1"),
+            ink(on_title),
             size(half_points(&theme.sizes.title))
         ),
     ));
     for (i, heading) in theme.sizes.headings.iter().enumerate() {
         let n = i + 1;
+        // The layout is for level 2; `centered` also takes level 3.
+        let line = |side: &str, size: u32, space: u32| {
+            format!(
+                "<w:pBdr>{}</w:pBdr>",
+                edge(side, "single", size, space, &c.accent, "accent1")
+            )
+        };
+        let (before, after) = match layout.headings {
+            Headings::Ruled if i == 0 => (line("top", 12, 4), ""),
+            Headings::Marker if i == 0 => (line("left", 32, 6), ""),
+            Headings::Band if i == 0 => (accent.clone(), ""),
+            Headings::Centered if i < 2 => (String::new(), "<w:jc w:val=\"center\"/>"),
+            _ => (String::new(), ""),
+        };
         out.push_str(&style(
             &format!("Heading{n}"),
             &format!("heading {n}"),
-            &format!("<w:keepNext/><w:keepLines/><w:spacing w:before=\"240\" w:after=\"120\"/><w:outlineLvl w:val=\"{i}\"/>"),
-            &format!("{major}<w:b/>{}{}", color(&c.accent, "accent1"), size(half_points(heading))),
+            &format!("<w:keepNext/><w:keepLines/>{before}<w:spacing w:before=\"240\" w:after=\"120\"/>{after}<w:outlineLvl w:val=\"{i}\"/>"),
+            &format!("{major}<w:b/>{}{}", ink(on_band && i == 0), size(half_points(heading))),
         ));
     }
     let table = size(half_points(&theme.sizes.table));
@@ -624,7 +705,11 @@ fn styles(theme: &Theme, lang: Option<&str>) -> String {
         "TableHeading",
         "Table Heading",
         &format!("<w:keepNext/>{tight}"),
-        &format!("<w:b/>{table}"),
+        &if layout.tables == Tables::Stripes {
+            format!("<w:b/>{}{table}", color(&c.background, "background1"))
+        } else {
+            format!("<w:b/>{table}")
+        },
     ));
     out.push_str(&style(
         "ListParagraph",
@@ -657,32 +742,64 @@ fn styles(theme: &Theme, lang: Option<&str>) -> String {
         "",
         &format!("{}{table}", color(&c.muted, "text2")),
     ));
+    let align = if layout.footer == Footer::Centered {
+        "center"
+    } else {
+        "right"
+    };
+    let rule = if layout.footer == Footer::Ruled {
+        format!(
+            "<w:pBdr>{}</w:pBdr>",
+            edge("top", "single", 6, 4, &c.accent, "accent1")
+        )
+    } else {
+        String::new()
+    };
+    // This file has always set its foot as large as table text. A theme that
+    // gives its own foot size is followed.
+    let foot = match half_points(&theme.sizes.footer) {
+        16 => table.clone(),
+        own => size(own),
+    };
     out.push_str(&style(
         "Footer",
         "footer",
-        "<w:jc w:val=\"right\"/>",
-        &format!("{}{table}", color(&c.muted, "text2")),
+        &format!("{rule}<w:jc w:val=\"{align}\"/>"),
+        &format!("{}{foot}", color(&c.muted, "text2")),
     ));
+    let mut lines: String = match layout.tables {
+        Tables::Rows | Tables::Grid => ["top", "left", "bottom", "right", "insideH", "insideV"]
+            .map(border)
+            .concat(),
+        Tables::Open => ["top", "bottom"]
+            .map(|side| edge(side, "single", 8, 0, &c.text, "text1"))
+            .concat(),
+        Tables::Stripes => String::new(),
+    };
+    if !lines.is_empty() {
+        lines = format!("<w:tblBorders>{lines}</w:tblBorders>");
+    }
+    if on_band {
+        let _ = write!(
+            out,
+            "<w:style w:type=\"character\" w:styleId=\"HyperlinkOnAccent\"><w:name w:val=\"Hyperlink On Accent\"/><w:rPr>{}<w:u w:val=\"single\"/></w:rPr></w:style>",
+            color(&c.background, "background1")
+        );
+    }
     let _ = write!(
         out,
         "<w:style w:type=\"character\" w:styleId=\"CodeChar\"><w:name w:val=\"Code Char\"/><w:rPr>{code}</w:rPr></w:style>\
          <w:style w:type=\"character\" w:styleId=\"Hyperlink\"><w:name w:val=\"Hyperlink\"/><w:rPr>{}<w:u w:val=\"single\"/></w:rPr></w:style>\
-         <w:style w:type=\"table\" w:styleId=\"TegasTable\"><w:name w:val=\"Tegas Table\"/><w:tblPr><w:tblBorders>{}{}{}{}{}{}</w:tblBorders>\
+         <w:style w:type=\"table\" w:styleId=\"TegasTable\"><w:name w:val=\"Tegas Table\"/><w:tblPr>{lines}\
          <w:tblCellMar><w:left w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"80\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style></w:styles>",
         color(&c.accent, "hyperlink"),
-        border("top"),
-        border("left"),
-        border("bottom"),
-        border("right"),
-        border("insideH"),
-        border("insideV"),
     );
     out
 }
 
 /// The theme part, with the colours and fonts that styles name.
 pub(crate) fn theme_part(theme: &Theme) -> String {
-    let c = &theme.colors;
+    let c = Palette::of(theme);
     let colors: String = [
         ("dk1", &c.text),
         ("lt1", &c.background),
@@ -700,10 +817,13 @@ pub(crate) fn theme_part(theme: &Theme) -> String {
     .iter()
     .map(|(name, color)| format!("<a:{name}><a:srgbClr val=\"{}\"/></a:{name}>", hex(color)))
     .collect();
-    let font = format!(
-        "<a:latin typeface=\"{}\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/>",
-        esc(&theme.text_font)
-    );
+    let font = |name: &str| {
+        format!(
+            "<a:latin typeface=\"{}\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/>",
+            esc(name)
+        )
+    };
+    let (major, minor) = (font(&theme.heading_font), font(&theme.text_font));
     let fills = "<a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill>".repeat(3);
     let lines =
         "<a:ln w=\"6350\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln>".repeat(3);
@@ -711,7 +831,7 @@ pub(crate) fn theme_part(theme: &Theme) -> String {
     let name = esc(&theme.name);
     format!(
         "{HEAD}<a:theme xmlns:a=\"{A}\" name=\"{name}\"><a:themeElements><a:clrScheme name=\"{name}\">{colors}</a:clrScheme>\
-         <a:fontScheme name=\"{name}\"><a:majorFont>{font}</a:majorFont><a:minorFont>{font}</a:minorFont></a:fontScheme>\
+         <a:fontScheme name=\"{name}\"><a:majorFont>{major}</a:majorFont><a:minorFont>{minor}</a:minorFont></a:fontScheme>\
          <a:fmtScheme name=\"{name}\"><a:fillStyleLst>{fills}</a:fillStyleLst><a:lnStyleLst>{lines}</a:lnStyleLst>\
          <a:effectStyleLst>{effects}</a:effectStyleLst><a:bgFillStyleLst>{fills}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>"
     )
@@ -819,6 +939,8 @@ pub(crate) const PROPS_TYPE: &str =
     "application/vnd.openxmlformats-officedocument.customXmlProperties+xml";
 
 pub(crate) fn write(doc: &Loaded, source: Option<&[u8]>) -> Result<Vec<u8>, OfficeError> {
+    let fields = doc.fields()?;
+    let layout = doc.theme.layout_for(doc.title(), &fields);
     let mut w = Writer {
         doc,
         page: page(&doc.theme),
@@ -828,6 +950,9 @@ pub(crate) fn write(doc: &Loaded, source: Option<&[u8]>) -> Result<Vec<u8>, Offi
         bookmarks: bookmarks(&doc.document.blocks),
         numbered: Vec::new(),
         pictures: 0,
+        layout,
+        colors: Palette::of(&doc.theme),
+        on_accent: false,
     };
     for (kind, target) in [
         ("styles", "styles.xml"),
@@ -840,7 +965,7 @@ pub(crate) fn write(doc: &Loaded, source: Option<&[u8]>) -> Result<Vec<u8>, Offi
         w.rel(kind, target, false);
     }
     w.text_paragraph("Title", doc.title());
-    w.fields()?;
+    w.fields(&fields)?;
     let mut sections = Sections::default();
     for block in &doc.document.blocks {
         let verbatim = sections.verbatim(block);
@@ -851,11 +976,28 @@ pub(crate) fn write(doc: &Loaded, source: Option<&[u8]>) -> Result<Vec<u8>, Offi
     }
 
     let m = &doc.theme.margin;
+    // Page edges are page borders, at most 12 pt thick.
+    let accent = &w.colors.accent;
+    let side =
+        |name: &str, size: u32, space: u32| edge(name, "single", size, space, accent, "accent1");
+    let borders = match layout.edge {
+        Edge::None => String::new(),
+        Edge::Top => side("top", 96, 0),
+        Edge::Side => side("left", 96, 0),
+        Edge::Frame => ["top", "left", "bottom", "right"]
+            .map(|name| side(name, 6, 23))
+            .concat(),
+    };
+    let borders = if borders.is_empty() {
+        borders
+    } else {
+        format!("<w:pgBorders w:offsetFrom=\"page\">{borders}</w:pgBorders>")
+    };
     // The header and footer part ids follow the order above.
     let document = format!(
         "{HEAD}<w:document xmlns:w=\"{W}\" xmlns:m=\"{M}\" xmlns:r=\"{R}\" xmlns:a=\"{A}\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>{}\
          <w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId4\"/><w:footerReference w:type=\"default\" r:id=\"rId5\"/><w:pgSz w:w=\"{}\" w:h=\"{}\"/>\
-         <w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"567\" w:footer=\"567\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
+         <w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"567\" w:footer=\"567\" w:gutter=\"0\"/>{borders}</w:sectPr></w:body></w:document>",
         w.body,
         w.page.width,
         w.page.height,
@@ -900,7 +1042,7 @@ pub(crate) fn write(doc: &Loaded, source: Option<&[u8]>) -> Result<Vec<u8>, Offi
         text("docProps/core.xml", core_props(doc.title(), doc.lang())),
         text("word/document.xml", document),
         text("word/_rels/document.xml.rels", relationships(&w.rels)),
-        text("word/styles.xml", styles(&doc.theme, doc.lang())),
+        text("word/styles.xml", styles(&doc.theme, layout, doc.lang())),
         text("word/numbering.xml", numbering(&w.numbered)),
         text(
             "word/settings.xml",
