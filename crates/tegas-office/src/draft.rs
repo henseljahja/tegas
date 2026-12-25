@@ -99,6 +99,15 @@ impl Draft {
         }
     }
 
+    /// The plain text of runs. What that loses is said.
+    fn flat(&mut self, runs: &[Run], place: &str) -> String {
+        let (text, lost) = flat(runs, place);
+        for what in lost {
+            self.drop_note(what);
+        }
+        text
+    }
+
     /// Runs as inline content of one line.
     fn inline(&mut self, runs: &[Run], marks: bool, cell: bool) -> String {
         let mut out = String::new();
@@ -213,14 +222,15 @@ impl Draft {
         });
     }
 
-    /// A table from the header names and the shown text of each row.
+    /// A table from the header names and the shown text of each row. `rich`
+    /// holds each cell with its marks, and what a typed value of it loses.
     /// `known` holds a type for columns whose cells carry it, and `marks` the
     /// rows that are totals, with `true` for the last total.
     fn table(
         &mut self,
         header: &[String],
         rows: &[Vec<String>],
-        rich: &[Vec<String>],
+        rich: &[Vec<(String, Vec<String>)>],
         known: &[Option<Guessed>],
         marks: &BTreeMap<usize, (bool, Vec<usize>)>,
         lang: Option<&str>,
@@ -315,17 +325,19 @@ impl Draft {
                 let shown = row.get(i).map_or(String::new(), |s| {
                     clean(s).split_whitespace().collect::<Vec<_>>().join(" ")
                 });
+                let rich = rich.get(r).and_then(|row| row.get(i));
                 let cell = match (marks.get(&r), column) {
                     (Some(mark), _) if i == 0 && !shown.is_empty() => {
                         let kind = if mark.0 { "total" } else { "subtotal" };
                         format!("[{}]{{{kind}}}", escape(&shown))
                     }
-                    (_, Some(c)) => escape(c.values.get(r).map_or("", String::as_str)),
-                    _ => rich
-                        .get(r)
-                        .and_then(|row| row.get(i))
-                        .cloned()
-                        .unwrap_or_else(|| escape(&shown)),
+                    (_, Some(c)) => {
+                        for what in rich.into_iter().flat_map(|cell| &cell.1) {
+                            self.drop_note(what.clone());
+                        }
+                        escape(c.values.get(r).map_or("", String::as_str))
+                    }
+                    _ => rich.map_or_else(|| escape(&shown), |cell| cell.0.clone()),
                 };
                 let _ = write!(out, " {cell} |");
             }
@@ -378,6 +390,31 @@ fn plain(runs: &[Run]) -> String {
         .filter(|r| !r.hidden)
         .map(|r| r.text.as_str())
         .collect()
+}
+
+/// The text of runs that become plain text, and what that loses. `place` says
+/// where the text goes.
+fn flat(runs: &[Run], place: &str) -> (String, Vec<String>) {
+    let mut lost = Vec::new();
+    for run in runs {
+        if run.hidden {
+            lost.push("Hidden text was left out".to_string());
+            continue;
+        }
+        if run.math.is_some() {
+            lost.push(format!(
+                "A formula in {place} was kept as LaTeX source: {}",
+                run.text
+            ));
+        }
+        if run.struck {
+            lost.push("Struck-out text was kept without the line through it".to_string());
+        }
+        if let Some(link) = &run.link {
+            lost.push(format!("A link was left out: {link}"));
+        }
+    }
+    (plain(runs), lost)
 }
 
 /// A fence that no line of the text closes.
@@ -441,18 +478,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             }
             Block::Paragraph(Kind::Title, runs) if title.is_empty() => {
                 // A title is plain text: it holds no formula and no line.
-                for run in runs.iter().filter(|r| !r.hidden) {
-                    if run.math.is_some() {
-                        draft.drop_note(format!(
-                            "A formula in the title was kept as LaTeX source: {}",
-                            run.text
-                        ));
-                    }
-                    if run.struck {
-                        draft.drop_note("Struck-out text was kept without the line through it");
-                    }
-                }
-                title = plain(&runs);
+                title = draft.flat(&runs, "the title");
             }
             Block::Paragraph(Kind::Title, runs) => {
                 in_list = false;
@@ -551,7 +577,8 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     );
                     (vec!["Field".into(), "Value".into()], &rows[..])
                 } else {
-                    (rows[0].iter().map(|c| plain(&c.runs)).collect(), &rows[1..])
+                    let names = rows[0].iter().map(|c| draft.flat(&c.runs, "a header cell"));
+                    (names.collect(), &rows[1..])
                 };
                 names.resize(width, String::new());
                 let mut shown = Vec::new();
@@ -570,7 +597,10 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     );
                     rich.push(
                         row.iter()
-                            .map(|c| draft.inline(&c.runs, true, true))
+                            .map(|c| {
+                                let lost = flat(&c.runs, "a typed column").1;
+                                (draft.inline(&c.runs, true, true), lost)
+                            })
                             .collect::<Vec<_>>(),
                     );
                 }
@@ -591,6 +621,9 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
     }
     for odd in &read.odd {
         draft.drop_note(format!("Left out: {odd}"));
+    }
+    for check in read.checks {
+        draft.drop_note(check);
     }
     draft.finish(&title, lang.as_deref(), source)
 }
@@ -825,4 +858,42 @@ pub(crate) fn from_xlsx(read: Xlsx, source: EmbeddedSource) -> Import {
         draft.drop_note(format!("Left out: {odd}"));
     }
     draft.finish(&title, None, source)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::read_docx::Cell as TextCell;
+
+    #[test]
+    fn hidden_text_of_a_title_or_header_is_said() {
+        let run = |text: &str, hidden| Run {
+            text: text.into(),
+            hidden,
+            ..Run::default()
+        };
+        let cell = |runs| TextCell {
+            runs,
+            merged: false,
+        };
+        let title = Block::Paragraph(Kind::Title, vec![run("Offer", false), run("secret", true)]);
+        let table = Block::Table {
+            rows: vec![
+                vec![cell(vec![run("Name", false), run("secret", true)])],
+                vec![cell(vec![run("Ink", false)])],
+            ],
+            header: true,
+            fields: false,
+        };
+        for block in [title, table] {
+            let read = Docx {
+                blocks: vec![block],
+                ..Docx::default()
+            };
+            let import = from_docx(read, EmbeddedSource::None);
+            assert!(!import.tegas.contains("secret"), "{}", import.tegas);
+            let dropped = import.report.dropped.join("\n");
+            assert!(dropped.contains("Hidden text"), "{dropped}");
+        }
+    }
 }

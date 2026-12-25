@@ -352,6 +352,14 @@ impl Read {
     }
 }
 
+/// Whether a formula looks like words: two or more of two letters or more.
+fn has_words(latex: &str) -> bool {
+    let word = |w: &&str| w.len() > 1 && w.chars().all(char::is_alphabetic);
+    let words = latex.split_whitespace();
+    let words = words.map(|w| w.trim_matches(|c: char| c.is_ascii_punctuation()));
+    !latex.contains('\\') && words.filter(word).count() > 1
+}
+
 /// The text after the metadata at the very top, if it has some. The parser
 /// would also take two rules in the body for metadata, and drop what is between.
 fn after_metadata(text: &str) -> Option<&str> {
@@ -397,7 +405,15 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
     let mut read = Read::default();
     let text = match after_metadata(text) {
         Some(body) => {
-            read.odd("the metadata at the top");
+            // Without the two fences.
+            let lines: Vec<&str> = text[..text.len() - body.len()].lines().collect();
+            let lines = &lines[1..lines.len() - 1];
+            let first = lines.iter().find(|line| !line.trim().is_empty());
+            let first: String = first.map_or("", |l| l.trim()).chars().take(80).collect();
+            read.odd(&format!(
+                "the metadata at the top ({} lines, the first is `{first}`)",
+                lines.len()
+            ));
             body
         }
         None => text,
@@ -419,7 +435,15 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
                     || text[at.end..].starts_with(|c: char| c.is_ascii_digit())
                 {
                     read.run(&format!("${t}$"), false, None);
+                    // Marks inside it were not read.
+                    let kept = format!("Text between dollar signs was kept as text: ${t}$");
+                    note(&mut read.out.checks, &kept);
                 } else {
+                    if has_words(&t) {
+                        let words =
+                            format!("Check a formula between dollar signs that has words: {t}");
+                        note(&mut read.out.checks, &words);
+                    }
                     read.formula(&t, false);
                 }
             }
