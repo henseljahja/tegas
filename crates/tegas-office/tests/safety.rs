@@ -808,3 +808,25 @@ fn a_lost_link_of_a_word_picture_or_formula_is_said() {
         assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
     }
 }
+
+#[test]
+fn what_else_a_word_picture_or_footer_loses_is_said() {
+    let dropped = linked("<w:r><w:drawing><wp:inline xmlns:wp=\"urn:wp\" xmlns:a=\"urn:a\"><wp:docPr id=\"1\" name=\"p\" title=\"June view\"><a:hlinkClick r:id=\"rIdNone\" tooltip=\"old list\"/></wp:docPr></wp:inline></w:drawing></w:r>");
+    for wanted in [
+        "the title of a picture: June view",
+        "the title of a link: old list",
+        "a link whose address is missing",
+    ] {
+        assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
+    }
+    let dropped = linked("<w:hyperlink r:id=\"rIdX\"><w:r><w:pict/></w:r></w:hyperlink>");
+    let wanted = "the link of a picture: https://client.example/offer";
+    assert!(dropped.contains(wanted), "{dropped}");
+    let import = word_import(
+        "word/footer1.xml",
+        "</w:p>",
+        "<w:hyperlink w:anchor=\"terms\"><w:r><w:t>Terms</w:t></w:r></w:hyperlink></w:p>",
+    );
+    let dropped = import.report.dropped.join("\n");
+    assert!(dropped.contains("link in a footer: #terms"), "{dropped}");
+}
