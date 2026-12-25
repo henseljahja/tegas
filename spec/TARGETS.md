@@ -335,11 +335,18 @@ The layout of these files is not fixed by this spec, and the same output bytes a
 
 **Word** (`docx`) shows the whole document. Front matter keys are shown as labels (SPEC 14.4), so a draft imported from Word holds the labels, not the keys. Expected losses, which do not stop the export: column types and options, heading ids, tags, the front matter keys `format`, `profile`, `lang` and `theme`, embedded fonts, and formulas (totals are text).
 
+**Maths** (SPEC 7.9) is written as Word maths (OMML), and a `{math:block}` as a maths paragraph. Import reads the maths that it can say in the subset of SPEC 7.9 and writes a formula in the draft; other maths is reported and dropped. The comparison with an embedded source compares the formulas in the form that import would write, so the spelling of the source does not matter, and a changed formula differs.
+
 **Excel** (`xlsx`) holds only tables, one sheet for each, named by the heading above it. A document with any other block, or with front matter that Word would show under the title, stops the export. The loss *may be allowed* by the name `tables-only`. A document without a table always stops.
 
-- Expected losses in a workbook: column types and options, heading ids and tags, headings that name no sheet, and links, bold and italic in cells.
+- Expected losses in a workbook: formulas as maths (a cell holds the text of the formula), column types and options, heading ids and tags, headings that name no sheet, and links, bold and italic in cells.
 - A number with more than 15 significant digits stops the export. It may be allowed by the name `long-numbers`, and is then written as text.
 - A number with more than 30 decimal places, a date before 1 March 1900, and `datetime`, `size`, `duration`, `span`, `month` and `period` values are text.
 - A total or subtotal row is a `SUBTOTAL` formula, except where a cell that it sums is written as text. It is then a plain value.
 
 **Import** of either file is extraction, as in section 12: a draft, a list of guesses and of what was dropped, and confirmation by the user. A source embedded in the file is given back only if it shows the same content as the file. Text that cannot be seen and content that the importer does not know count as differences. Pictures are not proven, because the source does not hold their bytes, and the result must say so.
+
+## 14. PDF and HTML
+
+- **PDF.** Formulas are typeset with the maths font Libertinus Math. The text a reading program gets for a formula is its source. A formula is never cut: one that is wider than its page stops the export. A formula in a line of text does not break across lines.
+- **HTML.** Formulas are MathML Core, with the source in an `annotation` of the encoding `application/x-tex`. The maths font is inside the file only if the document has maths.

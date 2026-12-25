@@ -595,6 +595,20 @@ Bad:
 [IDR 1,500,000]{money}
 ```
 
+A formula has only the commands of SPEC 7.9, and is written as inline code. The position is the character that is wrong.
+
+Good:
+
+```text
+The area is [`\pi r^2`]{math}.
+```
+
+Bad:
+
+```text
+The area is [`\pi r^2 \def`]{math}.
+```
+
 ### T1503 bad-type-use
 
 A known type with a wrong option or argument, or in a place where it is not allowed.
@@ -611,6 +625,18 @@ Bad:
 
 ```text
 | Name {text sum} |
+```
+
+Good:
+
+```text
+[`\sum_{i=1}^{n} i`]{math:block}
+```
+
+Bad:
+
+```text
+The sum is [`\sum_{i=1}^{n} i`]{math:block}.
 ```
 
 ### T1504 secret-in-file

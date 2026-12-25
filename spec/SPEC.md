@@ -346,7 +346,7 @@ argument = 1*(alnum / "_" / "-")
 1. **Plain**: text with the escapes of section 6.1. Runs of spaces are kept, so that no value changes. Spaces at the ends do not count.
 2. **Code**: one inline code span and nothing else. Its content is the value.
 
-The standard form uses plain if the value needs no escape and has no double spaces. Otherwise it uses code. If code cannot hold it (a backtick, or in a table cell a backslash right before `|`), it uses plain with escapes, and double spaces stay. So you may write either one, and `fmt` picks:
+The standard form uses plain if the value needs no escape and has no double spaces. Otherwise it uses code. A `math` value is always code (7.9), and stays code. If code cannot hold it (a backtick, or in a table cell a backslash right before `|`), it uses plain with escapes, and double spaces stay. So you may write either one, and `fmt` picks:
 
 ```text
 [2026-12-31]{date}
@@ -554,8 +554,55 @@ In `quoted`, the only escapes are `\"`, `\\`, `\b`, `\f`, `\n`, `\r`, `\t`, and 
 
 - `sum`, `list` and `optional` are column options (section 8). In a Type column, only `list` and `map` may follow.
 - `total` and `subtotal` look like types but mark a row (section 8). As the type of a column they are T1501.
-- `term`, `ref` and `evidence` are not allowed in data and model sections (T1503).
+- `term`, `ref`, `evidence` and `math` are not allowed in data and model sections (T1503). Section 7.9 says where else `math` is not allowed.
 - An unknown type, or an enum list or record that does not exist, is T1501. In a Type cell, text that does not have the shape of a type is also T1501. `enum` without a list, or an argument on a type that takes none, is T1503. Both are at the first character of the type.
+
+### 7.9 Maths
+
+A formula is written in a part of LaTeX maths notation. This is not LaTeX: the list below is closed, nothing is defined or expanded, and nothing is computed. `$` is ordinary text.
+
+```text
+The energy is [`E = mc^2`]{math}.
+
+[`\int_0^1 x^2 \, dx = \frac{1}{3}`]{math:block}
+```
+
+**Where.**
+
+- `{math}` is a formula in a line of text. It may stand in a paragraph, in a cell of rich text, and as the type of a column: `{math}`.
+- `{math:block}` is a formula on its own line. It must be the whole text of a paragraph, at the top level or in a list item. `block` is the only argument.
+- The value MUST be written as inline code, so that `\` and braces need no Tegas escapes. A plain value is T1502. In a table cell `\|` in the code means `|`.
+- T1503: `math` in a heading, in a `list` or `sum` column, in a data or model section, or as the type in a Type cell; an argument other than `block`; a `math:block` that is not a whole paragraph, also in a column. A profile cannot give a front matter field or a column the type `math` (T2002).
+
+**What.** The formula is ASCII, except inside `\text{}`. It is one line, so the rows of an environment are divided by `\\` on that line.
+
+| Part | Accepted |
+|---|---|
+| Characters | ASCII letters and digits, `+ - * / = < > ( ) [ ] \| , . ; : ! ? '`, spaces (they mean nothing), `{ }` groups, `^` and `_` |
+| Literals | `\{ \} \% \# \_ \& \$` |
+| Structures | `\frac{}{}`, `\sqrt{}`, `\sqrt[n]{}`, `\binom{}{}` |
+| Greek | `\alpha` to `\omega` as in LaTeX without `\omicron`, also `\varepsilon \vartheta \varphi`, and `\Gamma \Delta \Theta \Lambda \Xi \Pi \Sigma \Upsilon \Phi \Psi \Omega` |
+| Signs | `\cdot \times \div \pm \mp \le \ge \ne \approx \equiv \sim \propto \to \leftarrow \Rightarrow \Leftrightarrow \mapsto \infty \partial \nabla \forall \exists \in \notin \subset \subseteq \supset \supseteq \cup \cap \emptyset \setminus \land \lor \neg \ldots \cdots \circ \angle \perp \parallel \mid \Vert` |
+| Large operators | `\sum \prod \int \oint \bigcup \bigcap` |
+| Functions | `\sin \cos \tan \log \ln \exp \lim \max \min \sup \inf \det \gcd \Pr`, and `\operatorname{}` with 1 to 32 letters |
+| Delimiters | `\left` and `\right`, each followed by one of `( ) [ ] \{ \} \| \Vert \langle \rangle .` |
+| Styles | `\mathbb{} \mathbf{} \mathrm{}` with letters and digits, `\mathcal{}` with letters, and `\text{}` |
+| Accents | `\hat \bar \vec \tilde \dot \ddot \overline \underline` |
+| Spaces | `\, \; \quad \qquad` |
+| Environments | `\begin{…}` and `\end{…}` with `matrix pmatrix bmatrix Bmatrix vmatrix Vmatrix cases aligned` |
+
+Everything else is an error, T1502, also `\def \newcommand \input \include \href \url \write \csname \|`, comments, `~`, `#` and `$`.
+
+- `^` and `_` follow a base, at most one of each. `'` is a prime; up to 4 primes may stand before `^`. Write `{}^{14}C` for a script without a base.
+- An argument without braces is one letter, one digit, one sign or one command that stands for a sign. So `x^12` raises only the 1.
+- The arguments of `\frac`, `\binom`, `\sqrt`, an accent and a style are not empty.
+- In `\text{}` a sign with a meaning in LaTeX is written with a backslash: `\{ \} \% \# \_ \& \$`. No other command, and no `^` or `~`, may stand there.
+- `&` divides cells and `\\` divides rows, only in an environment. All rows have the same number of cells, one `\\` may follow the last row, and `cases` has at most 2 cells in a row.
+- `aligned` must be the whole formula of a `{math:block}`. Its cells are aligned to the right and to the left in turn.
+
+The limits are in section 16. T1502 is at the character of the formula that is wrong. Where a limit is passed, the message names the limit.
+
+A program shows a formula as maths. It does not compare or compute it. Where a program cannot show maths, such as a spreadsheet, it shows the text of the formula.
 
 ## 8. Tables
 
@@ -669,7 +716,7 @@ The rules:
 10. **Table**: each line is `|`, then for each cell a space, the content, spaces up to the width of the column, a space, and `|`. The width is the largest number of characters in that column's header and cells, and at least 1. In the divider, each cell is as many `-` as the width plus 2, with no spaces. **Wide tables**: if such a line would be longer than 1000 characters, the table is not lined up. Every column then has the width 1: a cell longer than that is followed by one space, a blank cell is three spaces, and each divider cell is `---`.
 11. **Header cell**: the name, and if there is a spec, one space and `{type:argument list sum optional #key}` in that order. A header cell with T1601 or T1503 stays as written.
 12. **Inline**: no needless escapes and all needed ones (6.1). One space between words, but not inside value texts. Code, links and emphasis as written.
-13. **Value text**: plain or code as section 6.5 says. In a `list` cell, each item by itself, as 8.1 says.
+13. **Value text**: plain or code as section 6.5 says, but a `math` value stays code. In a `list` cell, each item by itself, as 8.1 says.
 
 In the table of a tagged data or model section, all columns except `note` hold value texts, also when the header has no type. In `{list}` tables, columns without a type are rich text. In `{values}` lists, each item is a value text.
 
@@ -1355,6 +1402,7 @@ A program finds the profile by the exact name and version. If it does not have i
 ### 14.2 Declared types
 
 - A front matter value that does not fit the type in `fields` is T1502.
+- A profile cannot declare the type `math` for a field or a column (T2002).
 - A column in a named section with a key in `columns` must have exactly that type, argument and `list` (T2011, at the type in the header, or at the header cell if it has no type). `sum` and `optional` do not matter.
 
 "Tables of a section" always means all ordinary tables in it, also under its sub-headings. If several headings share a section key made from their text, a rule applies to each of them.
@@ -1490,6 +1538,9 @@ A theme cannot add, remove or rename any label or heading. Labels of front matte
 | Nested regex groups | 16 | T1502 |
 | Size of a `pattern` | 20000 | T1903 at the `limits` cell |
 | Pattern work in one document | 200000000 | T1903, once |
+| Characters in a formula | 4096 | T1502 |
+| Nested groups, commands and environments in a formula | 32 | T1502 |
+| Rows, and columns, of an environment in a formula | 32 | T1502 |
 
 The **size** of a pattern is the sum of the sizes of its atoms, plus one for each `|`. An atom is one character, `.`, class, escape, `^` or `$` and has the size 1. A group has the size 1 plus the size of what it holds. An atom with a repeat counts several times: `?` once, `*` once, `+` twice, `{m}` m times, `{m,}` m + 1 times and `{m,n}` n times, but never less than once. So `[a-z]{1,63}` has the size 63.
 
@@ -1503,6 +1554,7 @@ A list nested too deep breaks its block like a T13xx error. A program must accep
 - it has more than 500000 characters of text,
 - its different pictures have more than 80 million pixels together,
 - a table is too wide, or
+- a formula is wider than its page, or
 - any text would be outside its page.
 
 A wide table gets smaller text, never below 6 pt, and then a landscape page of its own. A table is never cut: if it still does not fit, it is an error. The signature page has the same limits.
@@ -1510,7 +1562,8 @@ A wide table gets smaller text, never below 6 pt, and then a landscape page of i
 ## 17. What format 1 cannot express
 
 - Merged table cells, multi-line cells, and tables inside lists or cells.
-- Formulas, other than `{total}`, `{subtotal}` and the `product` rule.
+- Computed formulas, other than `{total}`, `{subtotal}` and the `product` rule. Maths notation (7.9) is shown, never computed.
+- LaTeX beyond the list of section 7.9.
 - Footnotes, comments, block quotes, page breaks, colours, fonts and alignment.
 - Right-to-left marks and joiners (section 3).
 - A check of amounts written in sentences. `The price is IDR 5` is only text. `[IDR 5]{money}` is checked for its spelling, not compared with anything.

@@ -1,0 +1,17 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+The energy is [`E = mc^2`]{math}, which costs $5.
+
+[`\sum_{i=1}^{n} \frac{i^2}{\sqrt[3]{x}}`]{math:block}
+
+- [`\begin{aligned} a &= b \\ c &= \binom{n}{k} \end{aligned}`]{math:block}
+
+[`|x| = \begin{cases} x & x \ge 0 \\ -x & \text{if } x < 0 \end{cases}`]{math:block}
+
+| Name | Formula {math} | Note                     |
+|------|----------------|--------------------------|
+| Norm | `\|x\|`        | See [`\mathbb{R}`]{math} |

@@ -93,6 +93,7 @@ The `pos` of a `softbreak` starts right after the last character of the line and
 | `span` | `{ "number": "30", "unit": "day" }`, unit without the `s` |
 | `period` | `{ "from": "2026-01-01", "to": "2026-03-31" }` |
 | `quoted` | the text it means |
+| `math` | the formula as written, the same as `raw`. The `argument` is `block` for a formula on its own line |
 | all others | the same as `raw` |
 
 ## Data and models

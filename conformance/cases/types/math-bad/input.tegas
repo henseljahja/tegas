@@ -1,0 +1,23 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+[x]{math}
+
+[`a \def b`]{math}
+
+[`x % y`]{math}
+
+[`x^2^3`]{math}
+
+[`\frac{1}`]{math:block}
+
+[`\begin{aligned} a \end{aligned}`]{math}
+
+[`a \\ b`]{math}
+
+| Formula {math} |
+|----------------|
+| `\|x\| \no`    |

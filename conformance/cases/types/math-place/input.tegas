@@ -1,0 +1,27 @@
+---
+format: 1
+profile: blank@1.0
+title: Test
+---
+
+## Area [`x`]{math}
+
+The sum is [`x`]{math:block}.
+
+[`x`]{math:inline}
+
+*[`x`]{math:block}*
+
+| A {math:block} | B {math list} | C {math sum} | D    |
+|----------------|---------------|--------------|------|
+| `x`            | x             | `x`          | text |
+
+| Cell              |
+|-------------------|
+| [`x`]{math:block} |
+
+## Settings {data}
+
+| Key | Type | Value | Note            |
+|-----|------|-------|-----------------|
+| a   | math | x     | See [`x`]{math} |
