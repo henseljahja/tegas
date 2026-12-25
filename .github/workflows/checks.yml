@@ -234,8 +234,10 @@ jobs:
           unzip -q verapdf.zip
           java -jar verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar "$GITHUB_WORKSPACE/scripts/verapdf-install.xml"
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet openapi-spec-validator==0.9.0 -r "$GITHUB_WORKSPACE/scripts/requirements.txt"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet openapi-spec-validator==0.9.0 cryptography==51.0.1 -r "$GITHUB_WORKSPACE/scripts/requirements.txt"
           printf '%s\n' "$bin" "$RUNNER_TEMP/protoc/bin" /tmp/verapdf >> "$GITHUB_PATH"
+      - name: second verifier, written from the spec, on the sealed cases
+        run: '"$RUNNER_TEMP/venv/bin/python" conformance/verifier/test.py'
       # The signing test makes the final PDFs, with and without the sealed file.
       - run: cargo test --locked -p tegas-cli --test signing
       - run: cargo run --locked --release -p tegas-render --example dump_outputs -- out/pdf

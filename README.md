@@ -133,7 +133,7 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 - Signatures are previews. Do not use them for real sign-offs.
 - No lawyer has reviewed this. Tegas makes no legal claim.
 - No outside security review has been done.
-- No independent verifier has been written from the spec.
+- A second [verifier](conformance/verifier/verify.py) was written from the spec by the same project (with an AI), not by an outsider, and it does not rebuild the document.
 - Nobody outside the project has tested signing on a phone.
 - Login has been tested only against a fake provider on one macOS computer. No real Google, Microsoft or other registration has been tried.
 - The final PDF, with or without the attached file, has not been checked with a PDF/A validator.
