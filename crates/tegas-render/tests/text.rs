@@ -171,3 +171,19 @@ fn a_table_that_cannot_fit_stops_latex() {
     assert!(tex.contains(r"\mbox{Rp"), "{tex}");
     assert!(!tex.contains(r"0\allowbreak{}"), "{tex}");
 }
+
+#[test]
+fn short_words_of_a_latex_table_stay_whole() {
+    let tex = latex(
+        "| ID | Scenario | Expected | Actual | Result | Evidence | Time |\n|---|---|---|---|---|---|---|\n| WH-01 | Scan a pallet | Stock goes up | Stock goes up | blocked | labels/label-roll.png | 45 |",
+    )
+    .unwrap();
+    // The text gets smaller first. Only the long path may break.
+    assert!(
+        tex.contains(r"\begingroup\small") || tex.contains(r"\begingroup\footnotesize"),
+        "{tex}"
+    );
+    for word in ["Scenario", "Expected", "Actual", "Result", "WH-01"] {
+        assert!(tex.contains(word), "{word}\n{tex}");
+    }
+}

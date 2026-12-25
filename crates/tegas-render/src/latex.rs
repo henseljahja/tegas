@@ -449,8 +449,10 @@ const SIZES: [(&str, f64, f64); 4] = [
     (r"\scriptsize", 0.78, 2.0),
 ];
 
-/// A column takes at least this much of a long word, in points at 10 pt.
-const LEAST: f64 = 24.0;
+/// How much of a word a column takes at the least, in points at 10 pt: first
+/// room for any usual word, so that the text gets smaller before such a word
+/// breaks, and then room for a few letters.
+const LEAST: [f64; 2] = [60.0, 24.0];
 
 struct Layout {
     size: &'static str,
@@ -462,11 +464,11 @@ struct Layout {
 }
 
 /// Columns that no value runs out of. They are equal when that fits. Otherwise
-/// each has room for its longest word, and long words break when even that is
-/// too much. A value that must stay whole is never broken: the text gets
-/// smaller, and at last the export stops.
+/// each has room for its longest word. When that is too much, long words break
+/// and the text gets smaller. A value that must stay whole is never broken: at
+/// last the export stops.
 fn layout(columns: &[Head], rows: &[Line]) -> Result<Layout, RenderError> {
-    // For each column: what it needs without breaking, and at the least.
+    // For each column: its widest word, and its widest value that stays whole.
     let need: Vec<(f64, f64)> = columns
         .iter()
         .enumerate()
@@ -480,14 +482,19 @@ fn layout(columns: &[Head], rows: &[Line]) -> Result<Layout, RenderError> {
                 word = word.max(pieces.word);
                 whole = whole.max(pieces.whole);
             }
-            (word, whole.max(word.min(LEAST)))
+            (word, whole)
         })
         .collect();
     let n = columns.len() as f64;
-    for (size, factor, separation) in SIZES {
+    let tries = LEAST
+        .iter()
+        .flat_map(|&l| SIZES.iter().map(move |&s| (l, s)));
+    for (floor, (size, factor, separation)) in tries {
+        // What each column takes at the least.
+        let lows: Vec<f64> = need.iter().map(|w| w.1.max(w.0.min(floor))).collect();
         let room = TEXT_WIDTH - 2.0 * separation * n;
         let words: f64 = need.iter().map(|w| w.0 * factor).sum();
-        let least: f64 = need.iter().map(|w| w.1 * factor).sum();
+        let least: f64 = lows.iter().map(|w| w * factor).sum();
         if least > room {
             continue;
         }
@@ -500,7 +507,8 @@ fn layout(columns: &[Head], rows: &[Line]) -> Result<Layout, RenderError> {
         } else {
             let share = (room - least) / (words - least);
             need.iter()
-                .map(|w| (w.1 + (w.0 - w.1) * share) * factor)
+                .zip(&lows)
+                .map(|(w, &low)| (low + (w.0 - low) * share) * factor)
                 .collect()
         };
         let narrow = need
