@@ -4,7 +4,7 @@ Tegas is early work. Signatures are previews. Do not use them for real sign-offs
 
 ## Report a problem in private
 
-Use GitHub security advisories: open the **Security** tab of this repository and choose **Report a vulnerability**, or go to <https://github.com/henseljahja/tegas/security/advisories/new>.
+Use GitHub security advisories: open the **Security** tab of this repository and choose **Report a vulnerability**, or go to <https://github.com/straventa/tegas/security/advisories/new>.
 
 If there is no such button, private reporting is not switched on yet. Open a public issue that only asks for a private way to reach the maintainer, with nothing about the problem in it.
 
@@ -15,7 +15,7 @@ Say what you did, what happened, what you expected, and which version or commit 
 ## Check a downloaded program
 
 ```sh
-gh attestation verify FILE --repo henseljahja/tegas
+gh attestation verify FILE --repo straventa/tegas
 ```
 
 It confirms that this repository's release workflow built the file. The SHA-256 sums beside a release only catch a damaged download.

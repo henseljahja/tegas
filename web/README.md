@@ -21,6 +21,8 @@ npm run hashes  # prints the SHA-256 of every released file
 
 ## Host it
 
+<https://straventa.github.io/tegas/> is a demo, published from `main` after its checks pass. It has no login registration, it shares its host name with any other page of the organization, and GitHub Pages cannot send the headers below. Do not sign there: host your own copy.
+
 Copy `dist/` to an HTTPS web host. Signing needs HTTPS (or `localhost`).
 
 **Give the page its own host name, with nothing else on it**, such as `https://sign.client.example/`. Do not put it under a path of a host that serves other pages, such as `https://user.pages.example/tegas/`. A browser shares its storage between all pages of one host name. Another page there could read a sealed file while its login is open and use the waiting key. It could also add a company or a provider key of its own, and then this page would show a forged login as confirmed.

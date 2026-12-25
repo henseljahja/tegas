@@ -96,6 +96,8 @@ The exit code of `verify` is 0 if everything passed, 1 if something failed, 2 if
 
 ## In the browser
 
+Try it: <https://straventa.github.io/tegas/> (a demo with no login set up, so do not sign there).
+
 A static web app, with no server of ours, has two pages. The signing page opens, reads, signs, merges, checks and finalizes sealed files. The editor checks a `.tegas` text as you type, previews it and exports one block. Both speak English and Indonesian; the checker's own messages are in English. No login registration is built in, so read [web/README.md](web/README.md) to build and host it.
 
 ## e-Meterai
