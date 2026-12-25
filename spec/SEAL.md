@@ -503,6 +503,7 @@ To check it, run: tegas verify final.pdf report.tegasx
 | a released name, with a version higher than all that are known | `unknown`, S3003 or S3005, exit code 3 |
 | a released name, with any other version | `wrong`, S3002 or S3004. It is made up |
 | another name | `custom` |
+| any name, with a `theme-format` higher than the program knows | `unknown`, S3005, exit code 3 |
 
    A profile that cannot be read is one that breaks a rule of SPEC section 14, such as a member that is missing, wrong or unknown (14.1). It is `wrong` (S3002), unless it is `unknown`. A theme that breaks SPEC section 15 is `wrong`, unless it is `unknown`. For an `unknown` profile the rules are "not checked" if the program cannot read it.
 4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009 and the answer is "not checked", because nothing was compared. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007). A lower version that was released is "not checked", and the program names the release that can check it (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".

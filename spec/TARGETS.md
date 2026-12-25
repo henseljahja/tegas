@@ -337,6 +337,8 @@ The layout of these files is not fixed by this spec, and the same output bytes a
 
 **Word** (`docx`) shows the whole document. Front matter keys are shown as labels (SPEC 14.4), so a draft imported from Word holds the labels, not the keys. Expected losses, which do not stop the export: column types and options, heading ids, tags, the front matter keys `format`, `profile`, `lang` and `theme`, embedded fonts, and formulas (totals are text).
 
+Word shows the layout of a theme in a simpler way: the facts are always a table, there is no side column, and page edges are page borders.
+
 **Maths** (SPEC 7.9) is written as Word maths (OMML), and a `{math:block}` as a maths paragraph. Import reads the maths that it can say in the subset of SPEC 7.9 and writes a formula in the draft; other maths is reported and dropped. The comparison with an embedded source compares the formulas in the form that import would write, so the spelling of the source does not matter, and a changed formula differs.
 
 **Excel** (`xlsx`) holds only tables, one sheet for each, named by the heading above it. A document with any other block, or with front matter that Word would show under the title, stops the export. The loss *may be allowed* by the name `tables-only`. A document without a table always stops.

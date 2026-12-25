@@ -1482,21 +1482,39 @@ A theme is a JSON file with the same strict rules as a profile, named `name@vers
 }
 ```
 
-- All members are needed, except `symbols`, `bool` and the locales beyond the first. Unknown members are an error. The file is at most 65536 bytes. `name` is a `slug`, `version` is `int "." int`, and `title` is not empty.
+- All members are needed, except `layout` and its members, `fonts.headings`, `sizes.footer`, `symbols`, `bool` and the locales beyond the first. Unknown members are an error. The file is at most 65536 bytes. `name` is a `slug`, `version` is `int "." int`, and `title` is not empty.
 - A document without `theme` in its front matter uses `straventa@1.0`.
 - `size` is `A4`, `A5`, `Letter` or `Legal`. A length is `dec " mm"` or `dec " pt"`. `line-height` is a `dec`. A colour is `#` and six `hex`. `headings` has five sizes, for levels 2 to 6.
-- Fonts are names. A program must have the font. If it does not, it stops. It does not use another one silently. The built-in fonts are `Host Grotesk` and `JetBrains Mono`, in [`../themes/fonts`](../themes/fonts).
+- `fonts` may also have `headings`, the font of the title and the headings. Without it, that is the text font. `sizes` may also have `footer`, the size of the page foot. Without it, that is 8 pt.
+- `layout` is optional, and so is each of its members. Each has one of these values. The first is used when the member is missing:
+
+| Member | Values |
+|---|---|
+| `title` | `plain`, `band`, `centered`, `side`, `cover` |
+| `facts` | `list`, `form`, `columns` |
+| `headings` | `plain`, `ruled`, `marker`, `band`, `centered`, `hanging` |
+| `tables` | `rows`, `grid`, `open`, `stripes` |
+| `edge` | `none`, `top`, `side`, `frame` |
+| `footer` | `split`, `ruled`, `centered` |
+| `wide` | `shrink`, `turn` |
+
+A layout changes only where things stand and which lines and colours are behind them. It adds no character, and leaves the reading order as it is in the source. An output may show a choice in a simpler way, but never leaves content out.
+- Fonts are names. A program must have the font. If it does not, it stops. It does not use another one silently. The built-in fonts are `Host Grotesk`, `JetBrains Mono`, `STIX Two Text`, `Archivo Narrow` and `Atkinson Hyperlegible Next`, in [`../themes/fonts`](../themes/fonts).
 
 **Nothing may be hidden.** A theme that breaks one of these is wrong.
 
 - Each font size is from 6 pt to 72 pt. Each margin is at most 50 mm. `line-height` is from 1 to 3. A millimetre is exactly 360/127 pt.
 - The luma of a colour is (299 R + 587 G + 114 B) / 1000, with R, G and B from 0 to 255. The luma of `text`, `muted` and `accent` differs by at least 100 from that of `background` and of `fill`. `line` carries no content and may be any colour.
+- Text on the accent colour is in the background colour.
+- `edge` needs room. With `top` the top margin is at least 12 mm. With `side` the left margin is at least 15 mm. With `frame` the bottom margin is at least 20 mm and the others at least 14 mm.
+- If the title has more than 120 characters, or the labels and values of the front matter together have more than 600, `title` is `plain` and `facts` is `list`. Without front matter to show, `side` is `plain`.
+- The signature page has no layout choices. It always has the first value of each.
 
 **Locale.** Take the `lang` of the document. Use the locale with the same tag, else the one with only its language part, else `default-locale`.
 
 An HTML or PDF export of a document without `lang` is tagged with `default-locale`, the language its values are written in.
 
-**Characters.** A character the two fonts of a theme do not have is taken from the built-in symbols font, DejaVu Sans Mono, in a PDF. It has common marks such as `✓` and `✗`, and the currency signs of the table below. A character no built-in font has, such as Chinese or Japanese writing, passes the check, but the PDF export stops with an error.
+**Characters.** A character the fonts of a theme do not have is taken from the built-in symbols font, DejaVu Sans Mono, in a PDF. It has common marks such as `✓` and `✗`, and the currency signs of the table below. A character no built-in font has, such as Chinese or Japanese writing, passes the check, but the PDF export stops with an error.
 
 **Numbers.** `group` is put between groups of three digits before the decimal mark. It is empty, or one of `.`, `,`, `'`, a space, U+00A0, U+2009 or U+202F. `decimal` is `.` or `,` and differs from `group`. This is used for `count`, `number`, `percent`, `money`, `quantity` and `size`. Never for `port`, `id`, `version`, code or data sections.
 
@@ -1559,7 +1577,7 @@ A list nested too deep breaks its block like a T13xx error. A program must accep
 - a formula is wider than its page, or
 - any text would be outside its page.
 
-A wide table gets smaller text, never below 6 pt, and then a landscape page of its own. A table is never cut: if it still does not fit, it is an error. The signature page has the same limits.
+A wide table gets smaller text, never below 6 pt, and then a landscape page of its own. With `wide` set to `turn`, it is first tried on a landscape page at its full size, and then at 12 pt if its size is larger. A heading right before such a table goes to the same page. A table is never cut: if it still does not fit, it is an error. The signature page has the same limits.
 
 ## 17. What format 1 cannot express
 
