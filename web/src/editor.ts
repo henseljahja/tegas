@@ -159,7 +159,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
   const panel = h("div", { role: "tabpanel", id: "panel" });
   // The focused button goes away when the fixes are in.
   let fixed = false;
-  const fix = button(t("safeFix"), "primary", () => {
+  const fix = button(t("safeFix"), "secondary", () => {
     fixed = true;
     try {
       replace(tegas.format(new TextEncoder().encode(area.value)));
@@ -196,7 +196,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
       // A letter as well as a colour.
       const mark = d ? (d.severity === "error" ? "E " : "W ") : "";
       numbers.push(h("div", d ? { class: d.severity } : {}, mark + line));
-      notes.push(h("div", d ? { class: d.severity, title: d.message } : {}, d?.message ?? ""));
+      notes.push(h("div", d ? { class: d.severity, title: d.message, lang: "en" } : {}, d?.message ?? ""));
     }
     // Room for the horizontal scroll bar of the text.
     numbers.push(h("div", {}), h("div", {}));
@@ -252,12 +252,13 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
   function exporter(): Node[] {
     if (result.errors) return [h("p", {}, t("exportNeedsNoErrors"))];
     if (!result.blocks.length) return [h("p", {}, t("nothingToExport"))];
-    const block = h("select", {});
+    // The ids are kept, so that a new panel can give the focus back.
+    const block = h("select", { id: "export-block" });
     for (const b of result.blocks) {
       block.append(h("option", { value: b.id }, `${t(blockKind[b.id.split(":")[0]!]!)}: ${b.title}`));
     }
     if (result.blocks.some((b) => b.id === state.block)) block.value = state.block;
-    const format = h("select", {});
+    const format = h("select", { id: "export-format" });
     const formats = () => {
       state.block = block.value;
       const chosen = result.blocks.find((b) => b.id === block.value)!;
@@ -285,7 +286,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
         );
       }
     };
-    return [field(t("block"), block), field(t("format"), format), button(t("export"), "secondary", () => run("")), output];
+    return [field(t("block"), block), field(t("format"), format), button(t("export"), "secondary", () => run(""), { id: "export-run" }), output];
   }
 
   const tabs = (["problems", "preview", "export"] as const).map((name) => {
@@ -300,9 +301,11 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
   const order = ["problems", "preview", "export"] as const;
   const tablist = h("div", { class: "tabs", role: "tablist" }, ...tabs);
   tablist.addEventListener("keydown", (event) => {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    state.tab = order[(order.indexOf(state.tab) + step + 3) % 3]!;
+    const at = order.indexOf(state.tab);
+    const to = { ArrowRight: (at + 1) % 3, ArrowLeft: (at + 2) % 3, Home: 0, End: 2 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    state.tab = order[to]!;
     show();
     tabs[order.indexOf(state.tab)]!.focus();
   });
@@ -318,6 +321,9 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     panel.replaceChildren(...(state.tab === "problems" ? problems() : state.tab === "preview" ? preview() : exporter()));
     const shown = panel.querySelector(".preview");
     if (shown) shown.scrollTop = read;
+    // A panel of text only is still a stop for the keyboard.
+    if (panel.querySelector("button, select, [tabindex]")) panel.removeAttribute("tabindex");
+    else panel.tabIndex = 0;
   }
 
   function check(): void {
@@ -331,11 +337,16 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     const count = result.diagnostics.length;
     tabs[0]!.replaceChildren(t("tabProblems"), ...(count ? [" ", h("span", { class: "count" }, String(count))] : []));
     area.lang = /^---\n(?:(?!---).*\n)*?lang:\s*([A-Za-z-]+)/.exec(area.value)?.[1] ?? "";
-    const inPanel = panel.contains(document.activeElement);
+    const inPanel = panel !== document.activeElement && panel.contains(document.activeElement);
+    const held = inPanel ? document.activeElement!.id : "";
     fix.disabled = state.readOnly || !result.diagnostics.some((d) => d.fix === "safe");
+    // Filled only when there is something to fix.
+    fix.classList.toggle("primary", !fix.disabled);
+    fix.classList.toggle("secondary", fix.disabled);
     lines();
     show();
-    if (fixed || inPanel) (panel.querySelector<HTMLElement>(".jump") ?? area).focus();
+    const again = held ? panel.querySelector<HTMLElement>(`#${held}`) : null;
+    if (fixed || inPanel) (again ?? panel.querySelector<HTMLElement>(".jump") ?? area).focus();
     fixed = false;
   }
 

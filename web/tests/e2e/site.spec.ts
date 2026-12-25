@@ -42,7 +42,19 @@ test("home shows the real error of a wrong total, in both languages", async ({ p
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
   await page.getByRole("button", { name: "Tulis total yang salah" }).click();
   await expect(page.locator("#demo .result")).toContainText("T1602");
+  // The checker speaks English on the Indonesian page too.
+  await expect(page.locator("#demo .result")).toHaveAttribute("lang", "en");
   await fits(page);
+});
+
+test("the text of the example is at least 12px, and a field has one focus ring", async ({ page }) => {
+  await page.goto(`${SITE}/tegas/`);
+  const size = await page.locator("#demo .source code").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(size).toBeGreaterThanOrEqual(12);
+  const input = page.getByLabel("Total written in the file, IDR");
+  await input.focus();
+  await expect(input).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
+  await expect(input).toHaveCSS("border-top-color", "rgb(13, 35, 139)");
 });
 
 test("a document page, the gallery and the editor link", async ({ page }) => {

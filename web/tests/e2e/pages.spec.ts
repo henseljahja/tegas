@@ -179,6 +179,25 @@ test("the focus outline of a problem is not cut off by its list", async ({ page 
   expect(outline.offset + outline.width).toBeLessThanOrEqual(0);
 });
 
+test("the preview keeps its focus outline, and fixes are filled only when there are any", async ({ page }) => {
+  await page.goto("/editor.html");
+  await loadTemplate(page, "api-orders-en");
+  const fix = page.getByRole("button", { name: "Apply safe fixes" });
+  await expect(fix).toBeDisabled();
+  await expect(fix).not.toHaveClass(/primary/);
+  await page.getByRole("tab", { name: "Preview" }).focus();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Problems" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  const preview = page.getByRole("region", { name: "Preview" });
+  await preview.focus();
+  // Beside the text, the panel scrolls and cuts off what is outside the preview.
+  if (page.viewportSize()!.width >= 960) await expect(preview).toHaveCSS("outline-offset", "-2px");
+
+  await source(page).fill((await source(page).inputValue()).replace("---\n\n", "---\n\n\n"));
+  await expect(fix).toHaveClass(/primary/);
+});
+
 test("the built page is served with the headers that are documented for hosting", async ({ page }) => {
   const readme = readFileSync("README.md", "utf8");
   const block = /Send these headers[\s\S]*?```text\n([\s\S]*?)```/.exec(readme)![1]!;

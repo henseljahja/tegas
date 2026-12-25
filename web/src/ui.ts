@@ -3,8 +3,8 @@
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import byDark from "../../brand/by-straventa-dark.svg";
-import byLight from "../../brand/by-straventa.svg";
+import byDark from "../../brand/straventa-dark.svg";
+import byLight from "../../brand/straventa.svg";
 import logoDark from "../../brand/tegas-logo-dark.svg";
 import logoLight from "../../brand/tegas-logo.svg";
 import "./tokens.css";
@@ -241,9 +241,9 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
   const header = document.querySelector<HTMLElement>("header.top")!;
   const main = document.getElementById("main")!;
   applyTheme(stored("tegas.theme") ?? "");
-  // The line is a picture of English text, so it is the same in both languages.
-  const by = logo(byLight, byDark, "An open source project by Straventa", 327, 60);
-  main.after(h("footer", {}, h("a", { class: "by", href: "https://straventa.com", lang: "en" }, ...by)));
+  // The line is English in both languages.
+  const by = logo(byLight, byDark, "Straventa", 115, 24);
+  main.after(h("footer", {}, h("a", { class: "by", href: "https://straventa.com", lang: "en" }, "An open source project by ", ...by)));
 
   const paint = () => {
     document.documentElement.lang = lang;
@@ -255,7 +255,9 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
       changed: (value: string) => void,
     ) => {
       const select = h("select", { "aria-label": t(label), "data-pref": label });
-      for (const [value, text] of options) select.append(h("option", { value }, text));
+      // Each language is named in itself.
+      const own = label === "language";
+      for (const [value, text] of options) select.append(h("option", { value, ...(own ? { lang: value } : {}) }, text));
       select.value = current;
       select.addEventListener("change", () => changed(select.value));
       return select;

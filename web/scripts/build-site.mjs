@@ -93,7 +93,7 @@ export function rewrite(href, source, prefix) {
 }
 
 /** Markdown as HTML. Raw HTML in it is shown as text. */
-export function render(markdown, source, prefix, { seen = new Map(), demote = 0, headings = [] } = {}) {
+export function render(markdown, source, prefix, { seen = new Map(), demote = 0, headings = [], names = ["Code", "Table"] } = {}) {
   const marked = new Marked({
     gfm: true,
     renderer: {
@@ -113,11 +113,12 @@ export function render(markdown, source, prefix, { seen = new Map(), demote = 0,
       html: ({ text }) => escape(text),
     },
   });
-  // Wide blocks scroll on their own, also with the keyboard.
+  // Wide blocks scroll on their own, also with the keyboard. A stop needs a name.
+  const [code, table] = names;
   return marked
     .parse(markdown)
-    .replaceAll("<pre>", '<pre tabindex="0">')
-    .replaceAll("<table>", '<div class="scroll" tabindex="0"><table>')
+    .replaceAll("<pre>", `<pre tabindex="0" role="group" aria-label="${code}">`)
+    .replaceAll("<table>", `<div class="scroll" tabindex="0" role="group" aria-label="${table}"><table>`)
     .replaceAll("</table>", "</table></div>");
 }
 
@@ -177,6 +178,8 @@ const words = {
   id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", editor: "Editor", sign: "Tanda tangani", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
 };
 
+const ROLES = { table: "table", thead: "rowgroup", tbody: "rowgroup", tr: "row", th: "columnheader", td: "cell" };
+
 /** A logo of `brand/`, in the file that fits the colour scheme of the reader. */
 function logo(prefix, name, alt, width, height) {
   return [["on-light", ""], ["on-dark", "-dark"]]
@@ -184,8 +187,12 @@ function logo(prefix, name, alt, width, height) {
     .join("");
 }
 
+/** The Straventa line: real text, and the Straventa logo of `brand/`. It is
+ * English in every language. */
+const by = (prefix) => `<a class="by" href="https://straventa.com" lang="en">An open source project by ${logo(prefix, "straventa", "Straventa", 115, 24)}</a>`;
+
 /** One whole page. `url` is its place under the site. */
-function page({ url, file = `${url}index.html`, lang = "en", title, description, content, prefix, source, csp = CSP, kind = "" }) {
+function page({ url, file = `${url}index.html`, lang = "en", title, description, content, prefix, source, csp = CSP, kind = "", start = "main" }) {
   const w = words[lang];
   const home = url === "" || url === "id/";
   const link = (path, label, more = "") =>
@@ -220,7 +227,7 @@ ${alternates}<link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg
 <link rel="stylesheet" href="${prefix}assets/site.css">
 </head>
 <body class="${kind}">
-<a class="skip" href="#main">${w.skip}</a>
+<a class="skip" href="#${start}">${w.skip}</a>
 <header class="top">
 <a class="brand" href="${prefix}${lang === "id" ? "id/" : ""}">${logo(prefix, "tegas-logo", "Tegas", 96, 28)}</a>
 <nav aria-label="${w.main}">
@@ -239,7 +246,7 @@ ${content}
 <footer>
 <p>${w.footer}</p>
 <p><a href="${REPO}">GitHub</a> <a href="${prefix}docs/format/">${w.spec}</a> <a href="${REPO}/blob/main/SECURITY.md">${w.security}</a> <a href="${prefix}status/">${w.notProven}</a>${source ? ` <a href="${REPO}/edit/main/${source}">${w.edit}</a>` : ""}</p>
-<p><a class="by" href="https://straventa.com" lang="en">${logo(prefix, "by-straventa", "An open source project by Straventa", 327, 60)}</a></p>
+<p>${by(prefix)}</p>
 </footer>
 </body>
 </html>
@@ -249,10 +256,10 @@ ${content}
 const depth = (url) => "../".repeat(url.split("/").length - 1);
 
 /** The list of all docs pages, grouped. */
-function sidebar(url, prefix) {
+function sidebar(url, prefix, id) {
   const groups = Map.groupBy(PAGES.filter((p) => p.group), (p) => p.group);
   return [...groups]
-    .map(([group, pages]) => `<p>${group}</p><ul>${pages
+    .map(([group, pages]) => `<p id="${id}-${group.toLowerCase()}">${group}</p><ul aria-labelledby="${id}-${group.toLowerCase()}">${pages
       .map((p) => `<li><a href="${prefix}${p.url}"${p.url === url ? ' aria-current="page"' : ""}>${p.title}</a></li>`)
       .join("")}</ul>`)
     .join("");
@@ -273,13 +280,14 @@ function markdownPage(entry) {
   const subpages = entry.url === "install/"
     ? `<ul>${PAGES.filter((p) => p.url.startsWith("install/") && p.url !== "install/").map((p) => `<li><a href="${prefix}${p.url}">${p.title} binding</a></li>`).join("")}</ul>`
     : "";
-  const article = `<article class="prose">\n${intro}${body.join("\n")}${subpages}\n</article>`;
+  const docs = entry.url.startsWith("docs/");
+  // A docs page starts with its list of pages, which the skip link passes.
+  const article = `<article class="prose"${docs ? ' id="article" tabindex="-1"' : ""}>\n${intro}${body.join("\n")}${subpages}\n</article>`;
   const contents = headings.filter((h) => h.level === 2);
   const toc = contents.length > 2
     ? `<nav class="toc" aria-label="On this page"><p>On this page</p><ul>${contents.map((h) => `<li><a href="#${h.id}">${h.html}</a></li>`).join("")}</ul></nav>`
     : "";
-  const docs = entry.url.startsWith("docs/");
-  const side = docs ? `<nav class="side" aria-label="Docs">${sidebar(entry.url, prefix)}</nav>\n<details class="side-small"><summary>All docs pages</summary><nav aria-label="Docs pages">${sidebar(entry.url, prefix)}</nav></details>\n` : "";
+  const side = docs ? `<nav class="side" aria-label="Docs">${sidebar(entry.url, prefix, "side")}</nav>\n<details class="side-small"><summary>All docs pages</summary><nav aria-label="Docs pages">${sidebar(entry.url, prefix, "small")}</nav></details>\n` : "";
   page({
     url: entry.url,
     title: `${entry.title} · Tegas`,
@@ -287,6 +295,7 @@ function markdownPage(entry) {
     content: docs ? `${side}${article}\n${toc}` : article,
     prefix,
     source: fileOf(entry.parts[0]),
+    start: docs ? "article" : "main",
     kind: docs ? "docs" : entry.url === "status/" ? "plain status" : "plain",
   });
 }
@@ -388,7 +397,7 @@ function demo(keys, core) {
 <div class="panes">
 <figure class="source">
 <figcaption>${escape(keys["demo-source"])}</figcaption>
-<pre tabindex="0"><code>${shownSource(standard(right), right)}</code></pre>
+<pre tabindex="0" role="group" aria-label="${escape(keys["demo-source"])}"><code>${shownSource(standard(right), right)}</code></pre>
 </figure>
 <figure class="document">
 <figcaption>${escape(keys["demo-document"])}</figcaption>
@@ -404,9 +413,9 @@ function demo(keys, core) {
 </div>
 <div class="answer" role="status">
 <p class="verdict">${escape(keys["demo-ok"])}</p>
-<pre class="result"></pre>
+<pre class="result" lang="en"></pre>
 </div>
-<noscript><p>${escape(keys["demo-noscript"])}</p><pre tabindex="0">${escape(message)}</pre></noscript>
+<noscript><p>${escape(keys["demo-noscript"])}</p><pre lang="en" tabindex="0">${escape(message)}</pre></noscript>
 </section>`;
 }
 
@@ -419,8 +428,11 @@ function homePage(lang, core) {
   const bands = body
     .split(/^(?=## )/m)
     .filter((part) => part.trim())
-    .map((part) => `<section class="band">\n${render(part, source, prefix, { seen })}</section>`)
-    .join("\n");
+    .map((part) => `<section class="band">\n${render(part, source, prefix, { seen, names: lang === "id" ? ["Kode", "Tabel"] : undefined })}</section>`)
+    .join("\n")
+    // A phone shows a signer on two lines, and Safari then forgets that this is
+    // a table unless the roles are written out.
+    .replace(/<(table|thead|tbody|tr|th|td)>/g, (_, tag) => `<${tag} role="${ROLES[tag]}">`);
   // A narrow screen shows the lead after the example, so that the example is
   // on the first screen.
   const lead = (kind, more = "") => `<p class="lead ${kind}">${escape(keys.lead)}${more}</p>`;

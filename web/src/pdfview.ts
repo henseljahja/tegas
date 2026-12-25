@@ -7,9 +7,11 @@ import { h, t, tWhy, why } from "./ui.ts";
  * in one by one would move what is below them, and a tap on a button there could
  * miss it. `lang` is the language of the document, empty if it is not known. */
 export async function showPdf(target: HTMLElement, bytes: Uint8Array, lang: string, placed: () => void): Promise<void> {
-  const loading = h("p", {}, t("pagesLoading"));
+  const loading = h("p", { role: "status" });
   target.setAttribute("aria-busy", "true");
   target.append(loading);
+  // Set after the region is on the page, so that it is read.
+  loading.textContent = t("pagesLoading");
   try {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = workerAddress;
