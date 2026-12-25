@@ -3,7 +3,7 @@
   "name": "large-print",
   "version": "1.0",
   "title": "Large print",
-  "page": { "size": "A4", "margin": { "top": "20 mm", "right": "20 mm", "bottom": "24 mm", "left": "20 mm" } },
+  "page": { "size": "A4", "margin": { "top": "20 mm", "right": "15 mm", "bottom": "24 mm", "left": "15 mm" } },
   "fonts": { "text": "Atkinson Hyperlegible Next", "code": "JetBrains Mono" },
   "sizes": { "text": "18 pt", "code": "16 pt", "table": "16 pt", "title": "30 pt", "headings": ["24 pt", "21 pt", "19 pt", "18 pt", "18 pt"], "footer": "14 pt" },
   "line-height": "1.5",

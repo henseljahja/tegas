@@ -568,3 +568,29 @@ fn a_script_on_a_relation_stays_at_its_corner() {
     let script = ['Q', '𝑄'].into_iter().find(|&q| out.contains(q)).unwrap();
     assert!(edges(script).0 >= edges('=').1 - 0.5, "{out}");
 }
+
+/// SPEC 15, Spans: the units are in the language of the document.
+#[test]
+fn a_span_is_shown_in_the_language_of_the_document() {
+    let theme = theme();
+    for (name, shown, not) in [
+        ("contract-pengadaan-id", "45 hari", "45 days"),
+        ("contract-software-en", "10 working days", "10 hari kerja"),
+    ] {
+        let (_, report, files) = cases::samples().find(|s| s.0 == name).unwrap();
+        let pdf = render_pdf(&report, &theme, &files, &cases::stamp()).unwrap();
+        for out in [
+            pdf_text(&pdf),
+            render_html(&report, &theme, &files).unwrap(),
+            tegas_render::render_markdown(&report, &theme).unwrap(),
+            tegas_render::render_latex(&report, &theme, &files)
+                .unwrap()
+                .tex,
+        ] {
+            // HTML and LaTeX may join the words with a space that does not break.
+            let out = out.replace(['\u{a0}', '~'], " ");
+            let out = out.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(out.contains(shown) && !out.contains(not), "{name}: {out}");
+        }
+    }
+}

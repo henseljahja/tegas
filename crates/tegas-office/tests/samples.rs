@@ -185,3 +185,16 @@ fn every_style_reads_back_as_the_default_one() {
         }
     }
 }
+
+/// SPEC 15, Spans: Word shows the units in the language of the document.
+#[test]
+fn a_span_in_word_is_in_the_language_of_the_document() {
+    let (_, source) = samples()
+        .into_iter()
+        .find(|s| s.0 == "contract-pengadaan-id")
+        .unwrap();
+    let word = export_docx(&source, &ExportOptions::default()).unwrap();
+    let parts = zip::open(&word).unwrap().parts;
+    let text = String::from_utf8(parts["word/document.xml"].clone()).unwrap();
+    assert!(text.contains("45\u{a0}hari") && !text.contains("45\u{a0}days"));
+}

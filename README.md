@@ -178,6 +178,7 @@ Not yet released:
 - Ten new styles: `bold`, `form`, `formal`, `grid`, `guide`, `ink-saver`, `large-print`, `paper`, `report` and `technical`, each at version 1.0.
 - These ten names are now names of released themes. If you have your own theme under one of them, give it another name. A sealed file with your own `report@1.0`, say, was checked as `custom` before and is now a changed copy of a released theme: `verify` fails it with S3004.
 - A program from before this change does not know the new styles. It answers S3004 for a file sealed with one of them. Update it to check such a file.
+- A document with `lang: id` shows a span in Indonesian, so `45 days` is shown as `45 hari` and `2 years` as `2 tahun`, in PDF, HTML, Word, Excel, Markdown and LaTeX. The source and CSV keep the written value.
 
 ## Read more
 

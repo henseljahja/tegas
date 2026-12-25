@@ -75,6 +75,13 @@ fn values_in_two_locales() {
         ),
         (Bool, "true", "Ya", "Yes"),
         (Bool, "false", "Tidak", "No"),
+        (Span, "1 day", "1 hari", "1 day"),
+        (Span, "45 days", "45 hari", "45 days"),
+        (Span, "10 working days", "10 hari kerja", "10 working days"),
+        (Span, "2 weeks", "2 minggu", "2 weeks"),
+        (Span, "3 months", "3 bulan", "3 months"),
+        (Span, "2 years", "2 tahun", "2 years"),
+        (Span, "1000 days", "1000 hari", "1000 days"),
     ] {
         assert_eq!(show("id", ty, raw), id, "{raw}");
         assert_eq!(show("en", ty, raw), en, "{raw}");
@@ -99,7 +106,7 @@ fn other_types_are_as_written() {
         (Version, "1000.2000"),
         (Datetime, "2026-12-31T09:30:00+07:00"),
         (Time, "09:30"),
-        (Span, "1000 days"),
+        (Duration, "1h30m"),
         (Text, "1000000"),
     ] {
         assert_eq!(show("id", ty, raw), raw);

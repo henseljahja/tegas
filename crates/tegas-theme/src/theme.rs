@@ -673,6 +673,7 @@ fn locale(tag: &str, json: &Json) -> Result<Locale> {
         months,
         yes,
         no,
+        indonesian: language == "id",
     })
 }
 

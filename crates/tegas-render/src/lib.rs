@@ -119,7 +119,7 @@ impl std::error::Error for RenderError {}
 /// Raise this with every change that can give other PDF bytes for the same
 /// input: the template, the code that feeds it, value display, the fonts or the
 /// engine. The test `golden_pdf_layout` fails until it is raised.
-const LAYOUT: u32 = 6;
+const LAYOUT: u32 = 7;
 
 /// Names what made a PDF. Another value may give other bytes for the same
 /// input. It holds the layout number and a hash of the template and the fonts.

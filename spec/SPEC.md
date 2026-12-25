@@ -1533,9 +1533,11 @@ An HTML or PDF export of a document without `lang` is tagged with `default-local
 
 So `IDR 1500000` prints as `Rp 1.500.000` here, and `IDR -500000.50` as `-Rp 500.000,50`.
 
-**Dates.** The placeholders are `{d}`, `{dd}`, `{month}` (from `months`), `{mm}` and `{yyyy}`. The pattern has the day, the month and the year once each. Between two of them there is at least one of space, `-`, `/`, `.` or `,`, and the pattern holds no other text. `months` has twelve different words without digits. In a locale whose language is `id` or `en`, they are the full month names of that language, as in the example and in `straventa@1.0`. Dates in `period` use the pattern too, with ` – ` (U+2013 between two spaces) between the two dates. `time`, `datetime` and all other types are printed as written.
+**Dates.** The placeholders are `{d}`, `{dd}`, `{month}` (from `months`), `{mm}` and `{yyyy}`. The pattern has the day, the month and the year once each. Between two of them there is at least one of space, `-`, `/`, `.` or `,`, and the pattern holds no other text. `months` has twelve different words without digits. In a locale whose language is `id` or `en`, they are the full month names of that language, as in the example and in `straventa@1.0`. Dates in `period` use the pattern too, with ` – ` (U+2013 between two spaces) between the two dates. `time`, `datetime` and all types that this section does not name are printed as written.
 
 **Bool.** Without `bool`, the words are `true` and `false`. With it, the two words differ and hold no digits. In a locale whose language is `id` they are `Ya` and `Tidak`, or `true` and `false`. For `en` they are `Yes` and `No`, or `true` and `false`.
+
+**Spans.** In a locale whose language is `id`, the units of a `span` are shown as `hari`, `hari kerja`, `minggu`, `bulan` and `tahun`, the same for one and for more: `1 day` is shown as `1 hari`, `45 days` as `45 hari` and `10 working days` as `10 hari kerja`. The number is as written. In every other locale a `span` is shown as written. A theme has no setting for this.
 
 In data and model sections every value is printed as written.
 

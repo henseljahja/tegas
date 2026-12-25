@@ -20,6 +20,8 @@ pub struct Locale {
     pub(crate) months: Vec<String>,
     pub(crate) yes: String,
     pub(crate) no: String,
+    /// The language of the tag is `id`.
+    pub(crate) indonesian: bool,
 }
 
 /// Why a value cannot be printed.
@@ -62,7 +64,7 @@ impl Locale {
         use TypeName::*;
         if !matches!(
             ty,
-            Count | Number | Percent | Money | Quantity | Size | Date | Period | Bool
+            Count | Number | Percent | Money | Quantity | Size | Date | Period | Span | Bool
         ) {
             return Ok(raw.to_string());
         }
@@ -89,6 +91,21 @@ impl Locale {
                 let to = self.date(to).ok_or_else(bad)?;
                 format!("{from} \u{2013} {to}")
             }
+            Span if self.indonesian => match value {
+                Value::Span { unit, .. } => {
+                    let (number, _) = raw.split_once(' ').ok_or_else(bad)?;
+                    let unit = match unit.as_str() {
+                        "day" => "hari",
+                        "working day" => "hari kerja",
+                        "week" => "minggu",
+                        "month" => "bulan",
+                        "year" => "tahun",
+                        _ => return Err(bad()),
+                    };
+                    format!("{number} {unit}")
+                }
+                _ => return Err(bad()),
+            },
             Bool if raw == "true" => self.yes.clone(),
             Bool => self.no.clone(),
             _ => raw.to_string(),
