@@ -324,7 +324,7 @@ test("focus stays, and forms keep their values", async ({ page }) => {
 
 test("the editor keeps focus and marks the language", async ({ page }) => {
   await page.goto("/editor.html");
-  await page.getByLabel("Start from a template").selectOption({ label: "config-aplikasi-id" });
+  await page.getByLabel("Start from a template").selectOption("../../conformance/samples/config-aplikasi-id.tegas");
   await page.getByRole("button", { name: "Load template" }).press("Enter");
   const area = page.getByRole("textbox", { name: "Document text" });
   await expect(area).toBeFocused();

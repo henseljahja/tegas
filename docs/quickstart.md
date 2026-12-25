@@ -47,6 +47,17 @@ tegas import report.docx -o draft.tegas
 
 `import` lists what it guessed and dropped. Read the list.
 
+## Styles
+
+```sh
+tegas themes
+sed 's/^lang: en$/&\
+theme: formal@1.0/' report.tegas > formal.tegas
+tegas export pdf formal.tegas -o formal.pdf
+```
+
+`theme` in the front matter picks the style. In the editor, the Style tab writes this line for you.
+
 ## Configuration and API files
 
 ```sh

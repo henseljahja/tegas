@@ -68,6 +68,16 @@ If a document has several data sections, name one for `json`, `yaml` and the lik
 
 A target that cannot say something in your document stops with an error. `--allow NAME` accepts a loss by its name. No file is replaced without `--force`.
 
+## Styles
+
+Eleven ready-made styles change how a document looks and leave its words as they are. Name one in the front matter, such as `theme: formal@1.0`, or choose it in the Style tab of the editor. A document without `theme` uses `straventa@1.0`.
+
+```sh
+tegas themes                            # the styles, and with --theme-dir your own themes
+```
+
+PDF shows all of a style. HTML and Word show it in a simpler way. The [web site](https://straventa.github.io/tegas/styles/) has a picture of each.
+
 ## Import
 
 ```sh
@@ -160,6 +170,14 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 - The final PDF, with and without the attached file, passes veraPDF 1.30.4 as PDF/A-3b for the small document of the signing test. No other document in final form and no other validator was tried.
 - Time stamps from two real authorities, DigiCert and freeTSA, were confirmed on 2026-12-25, one stamp each, for a made-up sample. No other authority was tried. See [time stamps](docs/timestamps.md).
 - e-Meterai stamping is not tested with a real provider, and Tegas has no adapter for one.
+
+## Release notes
+
+Not yet released:
+
+- Ten new styles: `bold`, `form`, `formal`, `grid`, `guide`, `ink-saver`, `large-print`, `paper`, `report` and `technical`, each at version 1.0.
+- These ten names are now names of released themes. If you have your own theme under one of them, give it another name. A sealed file with your own `report@1.0`, say, was checked as `custom` before and is now a changed copy of a released theme: `verify` fails it with S3004.
+- A program from before this change does not know the new styles. It answers S3004 for a file sealed with one of them. Update it to check such a file.
 
 ## Read more
 

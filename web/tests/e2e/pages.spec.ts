@@ -13,8 +13,9 @@ test.afterEach(() => expect(failures).toEqual([]));
 
 const source = (page: Page) => page.getByRole("textbox", { name: "Document text" });
 
-async function loadTemplate(page: Page, label: string): Promise<void> {
-  await page.getByLabel("Start from a template").selectOption({ label });
+/** `name` is the file name of a sample, which is the value of its choice. */
+async function loadTemplate(page: Page, name: string): Promise<void> {
+  await page.getByLabel("Start from a template").selectOption(`../../conformance/samples/${name}.tegas`);
   await page.getByRole("button", { name: "Load template" }).click();
 }
 
@@ -75,6 +76,8 @@ test("the editor checks, fixes, previews and exports", async ({ page }, info) =>
 
   // Arrow keys move between the tabs.
   await page.getByRole("tab", { name: "Preview" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Style" })).toBeFocused();
+  await page.getByRole("tab", { name: "Style" }).press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Export" })).toBeFocused();
   const block = page.getByLabel("Block");
   const save = page.getByRole("button", { name: "Export", exact: true });
@@ -137,7 +140,8 @@ test("every template opens without errors", async ({ page }) => {
   await page.goto("/editor.html");
   const template = page.getByLabel("Start from a template");
   await expect(template).toBeVisible();
-  const names = (await template.locator("option").allInnerTexts()).slice(1);
+  const values = await template.locator("option").evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
+  const names = values.slice(1).map((v) => v.split("/").pop()!.replace(".tegas", ""));
   expect(names.length).toBeGreaterThan(8);
   for (const name of names) {
     await loadTemplate(page, name);
