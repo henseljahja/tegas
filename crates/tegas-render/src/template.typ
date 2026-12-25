@@ -52,6 +52,8 @@
 #show link: set text(fill: th.accent)
 #show link: underline
 #show raw: set text(font: d.mono, size: th.code, features: (calt: 0))
+// The maths font is loaded only for a document with a formula.
+#show math.equation: set text(font: "Libertinus Math")
 #set raw(theme: none)
 #set heading(numbering: none)
 #show heading: set block(above: 1.3em, below: 0.7em, sticky: true)
@@ -66,6 +68,74 @@
 #set list(indent: 0.2em, body-indent: 0.7em)
 #set enum(indent: 0.2em, body-indent: 0.7em)
 
+// A formula is built from its tree with the maths functions. A letter or sign
+// is a symbol, so that Typst spaces and slants it as maths.
+#let align-point = $&$.body
+#let join(all) = all.join(default: [])
+#let sign(c) = [#symbol(c)]
+#let maths(n) = {
+  if type(n) == str { if n.clusters().len() == 1 { sign(n) } else { [#n] } }
+  else if type(n) == array { join(n.map(maths)) }
+  else if n.k == "frac" { math.frac(maths(n.a), maths(n.b)) }
+  else if n.k == "binom" { math.binom(maths(n.a), maths(n.b)) }
+  else if n.k == "root" { math.root(if n.i != none { maths(n.i) }, maths(n.x)) }
+  else if n.k == "attach" {
+    let top = if n.t != none { maths(n.t) }
+    if n.p > 0 { top = math.primes(n.p) + top }
+    math.attach(maths(n.x), t: top, b: if n.b != none { maths(n.b) })
+  }
+  else if n.k == "op" { math.op(n.t, limits: n.limits) }
+  else if n.k == "fence" {
+    // A side without a delimiter is an empty space, so that the first or last
+    // sign inside is not stretched in its place.
+    let side(c) = if c == none { h(0pt) } else { sign(c) }
+    math.lr(join((side(n.o), maths(n.x), side(n.c))))
+  }
+  else if n.k == "style" {
+    let body = join(n.x.map(sign))
+    if n.s == "bb" { math.bb(body) }
+    else if n.s == "cal" { math.cal(body) }
+    else if n.s == "bf" { math.bold(math.upright(body)) }
+    else { math.upright(body) }
+  }
+  else if n.k == "text" { math.upright(text(font: (d.font, d.mono), n.t)) }
+  else if n.k == "accent" { math.accent(maths(n.x), symbol(n.a)) }
+  else if n.k == "over" { math.overline(maths(n.x)) }
+  else if n.k == "under" { math.underline(maths(n.x)) }
+  else if n.k == "space" { h(n.w * 1em) }
+  else if n.n == "cases" {
+    math.cases(..n.rows.map(row => row.map(maths).join(h(1em) + align-point)))
+  }
+  else if n.n == "aligned" {
+    // The cells are aligned to the right and to the left in turn.
+    join(n.rows.map(row => join(row.enumerate().map(((i, cell)) => {
+      if i > 0 { align-point }
+      if i > 0 and calc.even(i) { h(1em) }
+      maths(cell)
+    }))).intersperse(linebreak()))
+  }
+  else {
+    let delim = (matrix: none, pmatrix: "(", bmatrix: "[", Bmatrix: "{", vmatrix: "|", Vmatrix: "‖")
+    math.mat(delim: delim.at(n.n), ..n.rows.map(row => row.map(maths)))
+  }
+}
+
+// A formula is never cut: one that is wider than its page stops the export.
+// `depth` is how deep in lists it stands; a table makes itself fit.
+#let formula(n, block) = {
+  let body = maths(n.x)
+  let shown = math.equation(block: block, alt: n.src, body)
+  if not block { shown = box(shown) }
+  if n.depth == none { shown } else {
+    context {
+      let room = page.width - th.margin.left - th.margin.right - (n.depth * 2.5em).to-absolute()
+      let whole = if block { math.display(body) } else { body }
+      if measure(math.equation(block: false, whole)).width > room { panic("tegas-wide-formula") }
+      shown
+    }
+  }
+}
+
 #let inline(n) = {
   if type(n) == str { n }
   else if type(n) == array { n.map(inline).join() }
@@ -77,6 +147,7 @@
   else if n.k == "url" { link(n.u, inline(n.c)) }
   else if n.k == "jump" { link(label(n.u), inline(n.c)) }
   else if n.k == "anchor" [#metadata(none)#label(n.u)]
+  else if n.k == "math" { formula(n, false) }
 }
 
 #let pairs(rows) = grid(
@@ -92,7 +163,7 @@
   if type(n) == str { split(n).map(w => [#w]) }
   else if type(n) == array { n.map(units).sum(default: ()) }
   else if n.k == "code" { split(n.t).map(w => raw(w)) }
-  else if n.k == "keep" { (inline(n),) }
+  else if n.k == "keep" or n.k == "math" { (inline(n),) }
   else if n.k == "emph" { units(n.c).map(w => emph(w)) }
   else if n.k == "strong" { units(n.c).map(w => strong(w)) }
   else if n.k == "mono" { units(n.c).map(w => text(font: d.mono, size: 0.92em, w)) }
@@ -208,6 +279,7 @@
     )
   }
   else if n.k == "image" { picture(n) }
+  else if n.k == "block" { formula(n.f, true) }
   else if n.k == "table" { data-table(n) }
 }
 

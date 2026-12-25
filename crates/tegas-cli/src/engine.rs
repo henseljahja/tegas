@@ -7,7 +7,7 @@ use tegas_theme::Theme;
 
 /// Every engine version that was released, oldest first. Only add to the end: a
 /// version that is not here counts as made up (S3008), not as older (S3007).
-const RELEASED: &[&str] = &["0.1.1"];
+const RELEASED: &[&str] = &["0.1.1", "0.2.0"];
 
 /// The engine version written into sealed files. A test pins the render crate to
 /// it: add a version to `RELEASED` whenever `tegas_render::engine_version` changes.
@@ -172,7 +172,7 @@ mod tests {
     fn the_engine_version_is_pinned_to_the_render_crate() {
         let made = tegas_render::engine_version();
         assert!(
-            made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 3 "),
+            made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 4 "),
             "the render crate changed ({made}): add a version to engine::RELEASED"
         );
     }

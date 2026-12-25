@@ -4,13 +4,14 @@ use std::fmt::Write;
 
 use tegas_core::ast::RowKind;
 use tegas_core::Report;
-use tegas_theme::{font_family, PageSize, Theme};
+use tegas_theme::{font_family, PageSize, Theme, MATHS};
 
+use crate::mathml;
 use crate::model::{self, Block, Node};
 use crate::palette::Palette;
 use crate::{Attachments, RenderError};
 
-fn escape(text: &str, out: &mut String) {
+pub(crate) fn escape(text: &str, out: &mut String) {
     for c in text.chars() {
         match c {
             '&' => out.push_str("&amp;"),
@@ -74,6 +75,7 @@ fn inline(nodes: &[Node], out: &mut String) {
             Node::Anchor(n) => {
                 let _ = write!(out, "<span id=\"t{n}\"></span>");
             }
+            Node::Math(formula) => mathml::write(formula, false, out),
         }
     }
 }
@@ -95,6 +97,11 @@ fn blocks(
                 out.push_str(if tight { "" } else { "<p>" });
                 inline(content, out);
                 out.push_str(if tight { "\n" } else { "</p>\n" });
+            }
+            Block::Math(formula) => {
+                out.push_str("<div class=\"wide\" tabindex=\"0\">\n");
+                mathml::write(formula, true, out);
+                out.push_str("\n</div>\n");
             }
             Block::List {
                 ordered,
@@ -171,23 +178,28 @@ fn blocks(
     Ok(())
 }
 
-fn style(theme: &Theme, out: &mut String) {
+fn style(theme: &Theme, maths: bool, out: &mut String) {
     let c = Palette::of(theme);
-    for name in [&theme.text_font, &theme.code_font] {
-        let Some(family) = font_family(name) else {
-            continue;
-        };
+    let used = [&theme.text_font, &theme.code_font]
+        .into_iter()
+        .filter_map(|name| font_family(name));
+    // The maths font is large, so only a document with a formula carries it.
+    for family in used.chain(maths.then_some(&MATHS)) {
         // The licence goes with the fonts.
         let _ = writeln!(out, "/*\n{}*/", family.licence.replace("*/", "* /"));
         for file in family.files {
+            let cff = file.file.ends_with(".otf");
             let _ = write!(
                 out,
-                "@font-face{{font-family:\"{}\";font-style:{};font-weight:100 800;src:url(data:font/ttf;base64,",
+                "@font-face{{font-family:\"{}\";font-style:{};font-weight:{};src:url(data:font/{};base64,",
                 family.name,
-                if file.italic { "italic" } else { "normal" }
+                if file.italic { "italic" } else { "normal" },
+                if cff { "400" } else { "100 800" },
+                if cff { "otf" } else { "ttf" },
             );
             base64(file.bytes, out);
-            out.push_str(") format(\"truetype\")}\n");
+            let format = if cff { "opentype" } else { "truetype" };
+            let _ = writeln!(out, ") format(\"{format}\")}}");
         }
     }
     let s = &theme.sizes;
@@ -223,7 +235,7 @@ tr.total td{{background:{fill};font-weight:700;border-top:2px solid {accent};bor
 figure{{margin:1em 0;break-inside:avoid}}
 img{{max-width:100%;height:auto}}
 figcaption{{color:{muted};font-size:{table}}}
-@media print{{
+{math_style}@media print{{
 main{{max-width:none;padding:0}}
 .wide{{overflow:visible}}
 thead{{display:table-header-group}}
@@ -252,8 +264,17 @@ a.out::after{{content:\" (\" attr(href) \")\";overflow-wrap:anywhere}}
         h6 = s.headings[4],
         code = s.code,
         table = s.table,
+        math_style = if maths { MATH_STYLE } else { "" },
     );
 }
+
+/// Only in a document with a formula.
+const MATH_STYLE: &str = "math{font-family:\"Libertinus Math\",math}
+mtd.left{text-align:left}
+mtd.right{text-align:right}
+.aligned mtd{padding-left:0;padding-right:0}
+.aligned mtd.right+mtd.left+mtd.right{padding-left:1em}
+";
 
 /// One self-contained HTML file of a document that has no errors.
 pub fn render_html(
@@ -272,7 +293,7 @@ pub fn render_html(
         escaped(&model.lang),
         escaped(&model.title)
     );
-    style(theme, &mut out);
+    style(theme, model.maths, &mut out);
     let _ = write!(
         out,
         "</style>\n</head>\n<body>\n<main>\n<h1>{}</h1>\n",

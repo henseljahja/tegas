@@ -15,6 +15,7 @@ use std::fmt;
 use sha2::{Digest, Sha256};
 
 mod html;
+mod mathml;
 mod model;
 mod palette;
 mod pdf;
@@ -111,7 +112,7 @@ impl std::error::Error for RenderError {}
 /// Raise this with every change that can give other PDF bytes for the same
 /// input: the template, the code that feeds it, value display, the fonts or the
 /// engine. The test `golden_pdf_layout` fails until it is raised.
-const LAYOUT: u32 = 3;
+const LAYOUT: u32 = 4;
 
 /// Names what made a PDF. Another value may give other bytes for the same
 /// input. It holds the layout number and a hash of the template and the fonts.
@@ -122,6 +123,9 @@ pub fn engine_version() -> String {
         hash.update(file.bytes);
     }
     hash.update(pdf::SYMBOLS);
+    for file in tegas_theme::MATHS.files {
+        hash.update(file.bytes);
+    }
     let hash: String = hash
         .finalize()
         .iter()

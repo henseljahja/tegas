@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use tegas_core::ast::{
     Block as Source, BlockKind, Cell, CellContent, Column, Inline, InlineKind, RowKind, Table,
 };
+use tegas_core::math;
 use tegas_core::profile::{field_label, Profile};
 use tegas_core::value::TypeName;
 use tegas_core::Report;
@@ -28,6 +29,13 @@ pub(crate) enum Node {
     Keep(Vec<Node>),
     /// Set in the code font.
     Mono(Vec<Node>),
+    Math(Box<Formula>),
+}
+
+pub(crate) struct Formula {
+    pub tree: Vec<math::Node>,
+    /// The source, for readers that cannot show maths.
+    pub source: String,
 }
 
 pub(crate) enum Block {
@@ -36,6 +44,8 @@ pub(crate) enum Block {
         content: Vec<Node>,
     },
     Paragraph(Vec<Node>),
+    /// A formula on its own line.
+    Math(Formula),
     List {
         ordered: bool,
         tight: bool,
@@ -74,6 +84,8 @@ pub(crate) struct Model {
     /// The other front matter fields: label and printed value.
     pub meta: Vec<(String, String)>,
     pub blocks: Vec<Block>,
+    /// The document has a formula, so it needs the maths font.
+    pub maths: bool,
 }
 
 struct Build<'a> {
@@ -89,6 +101,7 @@ struct Build<'a> {
     /// The picture anchors already put in place.
     placed: HashSet<usize>,
     next: usize,
+    maths: bool,
 }
 
 /// True for each top-level block inside a tagged data or model section, where
@@ -201,6 +214,9 @@ impl<'a> Build<'a> {
     fn value(&mut self, ty: &str, raw: &str, data: bool) -> Result<Vec<Node>, RenderError> {
         use TypeName::*;
         let ty = TypeName::from_name(ty);
+        if ty == Some(Math) && !data {
+            return Ok(vec![Node::Math(Box::new(self.formula(raw)?))]);
+        }
         let shown = match ty {
             Some(ty) if !data => self.locale.display(ty, raw).map_err(RenderError::Value)?,
             _ => raw.to_string(),
@@ -242,6 +258,16 @@ impl<'a> Build<'a> {
             _ => {}
         }
         Ok(out)
+    }
+
+    fn formula(&mut self, source: &str) -> Result<Formula, RenderError> {
+        // The check has read it, with its place: `aligned` only as a block.
+        let tree = math::parse(source, true).map_err(|_| RenderError::HasErrors)?;
+        self.maths = true;
+        Ok(Formula {
+            tree,
+            source: source.to_string(),
+        })
     }
 
     fn inline(&mut self, content: &[Inline], data: bool) -> Result<Vec<Node>, RenderError> {
@@ -333,7 +359,15 @@ impl<'a> Build<'a> {
                     content,
                 }
             }
-            BlockKind::Paragraph(content) => Block::Paragraph(self.inline(content, data)?),
+            BlockKind::Paragraph(content) => match content.as_slice() {
+                [Inline {
+                    kind: InlineKind::Value(v),
+                    ..
+                }] if !data && v.type_name == "math" && v.argument.is_some() => {
+                    Block::Math(self.formula(&v.raw)?)
+                }
+                _ => Block::Paragraph(self.inline(content, data)?),
+            },
             BlockKind::ValueText { raw, .. } => Block::Paragraph(vec![Node::Text(raw.clone())]),
             BlockKind::Image { alt, path } => Block::Image {
                 // Only the first picture of a file is a link target.
@@ -436,6 +470,7 @@ pub(crate) fn build(report: &Report, theme: &Theme) -> Result<Model, RenderError
         images: BTreeMap::new(),
         placed: HashSet::new(),
         next: 0,
+        maths: false,
     };
     let flags = tagged(&document.blocks);
     build.collect(&document.blocks, Some(&flags));
@@ -451,6 +486,7 @@ pub(crate) fn build(report: &Report, theme: &Theme) -> Result<Model, RenderError
         lang: shown_lang,
         meta,
         blocks,
+        maths: build.maths,
     })
 }
 

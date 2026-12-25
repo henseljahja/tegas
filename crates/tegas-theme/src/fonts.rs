@@ -46,6 +46,14 @@ pub const FONTS: &[FontFamily] = &[
     },
 ];
 
+/// The maths font, for formulas only (SPEC 7.9). It is not a theme font: an
+/// output carries it only when the document has maths. SIL Open Font License 1.1.
+pub const MATHS: FontFamily = FontFamily {
+    name: "Libertinus Math",
+    licence: include_str!("../../../themes/fonts/OFL-LibertinusMath.txt"),
+    files: &[file!("LibertinusMath-Regular.otf", false)],
+};
+
 /// The built-in family with this name.
 pub fn font_family(name: &str) -> Option<&'static FontFamily> {
     FONTS.iter().find(|f| f.name == name)

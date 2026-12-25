@@ -18,9 +18,9 @@ fn theme() -> Theme {
 fn samples_pass_the_accessibility_checks() {
     let theme = theme();
     for (name, report, attachments) in cases::samples() {
-        let data = document_data(&report, &theme, &attachments).unwrap();
+        let (data, maths) = document_data(&report, &theme, &attachments).unwrap();
         for standard in [PdfStandard::Ua_1, PdfStandard::A_3a] {
-            compile(&theme, data.clone(), &cases::stamp(), standard)
+            compile(&theme, data.clone(), &cases::stamp(), standard, maths)
                 .unwrap_or_else(|e| panic!("{name}: {e}"));
         }
     }
@@ -39,8 +39,8 @@ fn pages(source: &str, files: &[&str]) -> Vec<(Abs, Abs, Vec<Run>)> {
     let report = cases::report(source, &files);
     assert!(!report.has_errors(), "{:?}", report.diagnostics);
     let theme = theme();
-    let data = document_data(&report, &theme, &files).unwrap();
-    let document = typst::compile::<PagedDocument>(&world(&theme, data))
+    let (data, maths) = document_data(&report, &theme, &files).unwrap();
+    let document = typst::compile::<PagedDocument>(&world(&theme, data, maths))
         .output
         .unwrap_or_else(|e| panic!("{}", messages(&e)));
     document

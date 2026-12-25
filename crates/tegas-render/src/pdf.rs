@@ -6,8 +6,9 @@ use std::collections::BTreeSet;
 
 use sha2::{Digest, Sha256};
 use tegas_core::ast::RowKind;
+use tegas_core::math;
 use tegas_core::Report;
-use tegas_theme::{PageSize, Theme, FONTS};
+use tegas_theme::{PageSize, Theme, FONTS, MATHS};
 use typst::diag::{FileError, FileResult, SourceDiagnostic};
 use typst::foundations::{Array, Bytes, Datetime, Dict, Duration, Smart, Str, Value};
 use typst::layout::{Frame, FrameItem, Point};
@@ -113,28 +114,130 @@ fn breakable(words: &str, most: usize) -> String {
     out
 }
 
+fn chars(word: &str) -> Value {
+    list(word.chars().map(text))
+}
+
+/// A formula as values. The template builds it with the maths functions.
+fn formula(nodes: &[math::Node]) -> Value {
+    list(nodes.iter().map(symbol_or_part))
+}
+
+fn symbol_or_part(node: &math::Node) -> Value {
+    use math::{Accent, Node, Style};
+    let some = |part: &Option<Vec<Node>>| part.as_deref().map_or(Value::None, formula);
+    match node {
+        Node::Symbol(c) => text(*c),
+        Node::Number(digits) => text(digits.clone()),
+        Node::Group(inner) => formula(inner),
+        Node::Frac(a, b) => dict([("k", text("frac")), ("a", formula(a)), ("b", formula(b))]),
+        Node::Binom(a, b) => dict([("k", text("binom")), ("a", formula(a)), ("b", formula(b))]),
+        Node::Root { index, body } => {
+            dict([("k", text("root")), ("i", some(index)), ("x", formula(body))])
+        }
+        Node::Attach {
+            base,
+            sub,
+            sup,
+            primes,
+        } => dict([
+            ("k", text("attach")),
+            ("x", symbol_or_part(base)),
+            ("t", some(sup)),
+            ("b", some(sub)),
+            ("p", Value::Int(i64::from(*primes))),
+        ]),
+        Node::Operator { name, limits } => dict([
+            ("k", text("op")),
+            ("t", text(name.clone())),
+            ("limits", Value::Bool(*limits)),
+        ]),
+        Node::Fence { open, close, body } => {
+            let side = |c: &Option<char>| c.map_or(Value::None, text);
+            dict([
+                ("k", text("fence")),
+                ("o", side(open)),
+                ("c", side(close)),
+                ("x", formula(body)),
+            ])
+        }
+        Node::Style(style, word) => {
+            let style = match style {
+                Style::Blackboard => "bb",
+                Style::Script => "cal",
+                Style::Bold => "bf",
+                Style::Upright => "rm",
+            };
+            dict([("k", text("style")), ("s", text(style)), ("x", chars(word))])
+        }
+        Node::Text(words) => dict([("k", text("text")), ("t", text(words.clone()))]),
+        Node::Accent(accent, body) => {
+            let mark = match accent {
+                Accent::Hat => '\u{302}',
+                Accent::Bar => '\u{304}',
+                Accent::Vector => '\u{20d7}',
+                Accent::Tilde => '\u{303}',
+                Accent::Dot => '\u{307}',
+                Accent::Ddot => '\u{308}',
+                Accent::Overline => return dict([("k", text("over")), ("x", formula(body))]),
+                Accent::Underline => return dict([("k", text("under")), ("x", formula(body))]),
+            };
+            dict([("k", text("accent")), ("a", text(mark)), ("x", formula(body))])
+        }
+        Node::Space(space) => dict([
+            ("k", text("space")),
+            ("w", Value::Float(f64::from(space.mu()) / 18.0)),
+        ]),
+        Node::Env(env, rows) => dict([
+            ("k", text("env")),
+            ("n", text(env.name())),
+            (
+                "rows",
+                list(
+                    rows.iter()
+                        .map(|row| list(row.iter().map(|cell| formula(cell)))),
+                ),
+            ),
+        ]),
+    }
+}
+
+/// `depth` is how deep in lists the text stands, for a formula that must fit
+/// the page. A table has none: it makes itself fit.
+fn math_value(math: &model::Formula, depth: Option<i64>) -> Value {
+    dict([
+        ("k", text("math")),
+        ("x", formula(&math.tree)),
+        ("src", text(math.source.clone())),
+        ("depth", depth.map_or(Value::None, Value::Int)),
+    ])
+}
+
 /// `most` is the longest word left whole.
-fn inline(nodes: &[Node], most: usize) -> Value {
-    let one = |kind: &str, body: &[Node]| dict([("k", text(kind)), ("c", inline(body, most))]);
+fn inline(nodes: &[Node], most: usize, depth: Option<i64>) -> Value {
+    let one = |kind: &str, body: &[Node]| {
+        dict([("k", text(kind)), ("c", inline(body, most, depth))])
+    };
     list(nodes.iter().map(|node| match node {
         Node::Text(t) => text(breakable(t, most)),
         Node::Code(t) => dict([("k", text("code")), ("t", text(breakable(t, most)))]),
         Node::Emph(c) => one("emph", c),
         Node::Strong(c) => one("strong", c),
         // A short value, kept on one line.
-        Node::Keep(c) => dict([("k", text("keep")), ("c", inline(c, usize::MAX))]),
+        Node::Keep(c) => dict([("k", text("keep")), ("c", inline(c, usize::MAX, depth))]),
         Node::Mono(c) => one("mono", c),
         Node::Url(url, c) => dict([
             ("k", text("url")),
             ("u", text(url.clone())),
-            ("c", inline(c, most)),
+            ("c", inline(c, most, depth)),
         ]),
         Node::Jump(n, c) => dict([
             ("k", text("jump")),
             ("u", text(format!("t{n}"))),
-            ("c", inline(c, most)),
+            ("c", inline(c, most, depth)),
         ]),
         Node::Anchor(n) => dict([("k", text("anchor")), ("u", text(format!("t{n}")))]),
+        Node::Math(math) => math_value(math, depth),
     }))
 }
 
@@ -151,6 +254,11 @@ impl Size {
         self.chars = self.chars.saturating_add(text.chars().count());
     }
 
+    fn formula(&mut self, math: &model::Formula) {
+        self.pieces = self.pieces.saturating_add(1);
+        self.text(&math.source);
+    }
+
     fn inline(&mut self, nodes: &[Node]) {
         for node in nodes {
             match node {
@@ -161,6 +269,7 @@ impl Size {
                 | Node::Mono(c)
                 | Node::Url(_, c)
                 | Node::Jump(_, c) => self.inline(c),
+                Node::Math(math) => self.formula(math),
                 Node::Anchor(_) => {}
             }
         }
@@ -178,6 +287,7 @@ impl Size {
                     }
                 }
                 Block::Code { text, .. } => self.text(text),
+                Block::Math(math) => self.formula(math),
                 Block::Image { alt, .. } => self.text(alt),
                 Block::Table { columns, rows } => {
                     for column in columns {
@@ -242,6 +352,7 @@ fn plain(nodes: &[Node], out: &mut String) {
             | Node::Mono(c)
             | Node::Url(_, c)
             | Node::Jump(_, c) => plain(c, out),
+            Node::Math(math) => out.push_str(&math.source),
             Node::Anchor(_) => {}
         }
     }
@@ -260,16 +371,23 @@ fn titles(title: &str) -> [(&'static str, Value); 3] {
     ]
 }
 
-fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderError> {
+fn blocks(
+    source: &[Block],
+    attachments: &Attachments,
+    depth: i64,
+) -> Result<Value, RenderError> {
     let mut out = Vec::new();
     for block in source {
         out.push(match block {
             Block::Heading { level, content } => dict([
                 ("k", text("heading")),
                 ("level", Value::Int(*level as i64 - 1)),
-                ("c", inline(content, 24)),
+                ("c", inline(content, 24, Some(depth))),
             ]),
-            Block::Paragraph(c) => dict([("k", text("par")), ("c", inline(c, 40))]),
+            Block::Paragraph(c) => {
+                dict([("k", text("par")), ("c", inline(c, 40, Some(depth)))])
+            }
+            Block::Math(math) => dict([("k", text("block")), ("f", math_value(math, Some(depth)))]),
             Block::List {
                 ordered,
                 tight,
@@ -277,7 +395,7 @@ fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderEr
             } => {
                 let mut all = Vec::new();
                 for item in items {
-                    all.push(blocks(item, attachments)?);
+                    all.push(blocks(item, attachments, depth + 1)?);
                 }
                 dict([
                     ("k", text("list")),
@@ -320,7 +438,7 @@ fn blocks(source: &[Block], attachments: &Attachments) -> Result<Value, RenderEr
                     dict([
                         ("total", Value::Bool(row.kind != RowKind::Data)),
                         ("long", Value::Bool(long(cells.iter().map(String::as_str)))),
-                        ("cells", list(row.cells.iter().map(|c| inline(c, 32)))),
+                        ("cells", list(row.cells.iter().map(|c| inline(c, 32, None)))),
                     ])
                 });
                 dict([
@@ -398,9 +516,12 @@ fn messages(errors: &[SourceDiagnostic]) -> String {
         .map_or_else(|| "unknown error".into(), |e| e.message.to_string())
 }
 
-fn world(theme: &Theme, data: Value) -> Memory {
+/// The maths font is there only for a document with `maths`, so that it cannot
+/// stand in for a missing character anywhere else.
+fn world(theme: &Theme, data: Value, maths: bool) -> Memory {
     let fonts: Vec<Font> = FONTS
         .iter()
+        .chain(maths.then_some(&MATHS))
         .flat_map(|family| family.files)
         .map(|file| file.bytes)
         .chain([SYMBOLS])
@@ -456,6 +577,7 @@ fn compile(
     data: Value,
     stamp: &Stamp,
     standard: PdfStandard,
+    maths: bool,
 ) -> Result<Vec<u8>, RenderError> {
     let date = Datetime::from_ymd_hms(
         i32::from(stamp.year),
@@ -468,10 +590,13 @@ fn compile(
     .filter(|_| (1..=9999).contains(&stamp.year))
     .ok_or(RenderError::BadInput("The date is not a real date"))?;
 
-    let world = world(theme, data);
+    let world = world(theme, data, maths);
     let result = typst::compile::<PagedDocument>(&world)
         .output
         .map_err(|e| match messages(&e) {
+            why if why.contains("tegas-wide-formula") => RenderError::DoesNotFit(
+                "A formula is wider than the page. Write it as two or more formulas",
+            ),
             why if why.contains("tegas-too-wide") => RenderError::DoesNotFit(
                 "A table has too many columns for a page. Split it into smaller tables",
             ),
@@ -498,7 +623,7 @@ fn document_data(
     report: &Report,
     theme: &Theme,
     attachments: &Attachments,
-) -> Result<Value, RenderError> {
+) -> Result<(Value, bool), RenderError> {
     let model = model::build(report, theme)?;
     let mut size = Size::default();
     size.text(&model.title);
@@ -521,7 +646,7 @@ fn document_data(
     }
     let (lang, region) = language(Some(&model.lang));
     let [title, shown, short] = titles(&model.title);
-    Ok(dict([
+    let data = dict([
         ("kind", text("document")),
         title,
         shown,
@@ -539,8 +664,9 @@ fn document_data(
                     .map(|(k, v)| list([text(k.clone()), text(breakable(v, 40))])),
             ),
         ),
-        ("blocks", blocks(&model.blocks, attachments)?),
-    ]))
+        ("blocks", blocks(&model.blocks, attachments, 0)?),
+    ]);
+    Ok((data, model.maths))
 }
 
 /// A tagged PDF/A-3b of a document that has no errors. The same input gives
@@ -551,8 +677,8 @@ pub fn render_pdf(
     attachments: &Attachments,
     stamp: &Stamp,
 ) -> Result<Vec<u8>, RenderError> {
-    let data = document_data(report, theme, attachments)?;
-    compile(theme, data, stamp, STANDARD)
+    let (data, maths) = document_data(report, theme, attachments)?;
+    compile(theme, data, stamp, STANDARD, maths)
 }
 
 /// Adds a signature page after the last page, as an incremental update. Every
@@ -633,7 +759,7 @@ pub fn append_signature_page(
         ),
         ("notes", strings(&page.notes)),
     ]);
-    let extra = compile(theme, data, stamp, STANDARD)?;
+    let extra = compile(theme, data, stamp, STANDARD, false)?;
     append(pdf, &extra).map_err(RenderError::Pdf)
 }
 

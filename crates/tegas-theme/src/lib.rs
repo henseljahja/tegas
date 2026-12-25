@@ -18,7 +18,7 @@ mod fonts;
 mod theme;
 
 pub use display::{DisplayError, Locale};
-pub use fonts::{font_family, FontFamily, FontFile, FONTS};
+pub use fonts::{font_family, FontFamily, FontFile, FONTS, MATHS};
 pub use theme::{
     Color, Colors, Length, Margin, PageSize, Sizes, Theme, ThemeError, Unit, MAX_THEME_BYTES,
 };
