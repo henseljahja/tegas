@@ -178,6 +178,8 @@ pub enum CellContent {
     Value {
         raw: String,
         value: Option<Value>,
+        /// Written as inline code.
+        code: bool,
     },
     List(Vec<ListItem>),
     /// The marker of a total or subtotal row.
@@ -251,6 +253,8 @@ pub struct InlineValue {
     pub value: Option<Value>,
     pub content_pos: Pos,
     pub type_pos: Pos,
+    /// Written as inline code.
+    pub code: bool,
 }
 
 /// The text without marks. Values and links give their text.

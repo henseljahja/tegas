@@ -100,6 +100,16 @@ fn value_text(raw: &str, spot: Spot) -> String {
     plain
 }
 
+/// A formula keeps its code spelling (SPEC 6.5).
+fn typed_text(raw: &str, ty: &str, code: bool, spot: Spot) -> String {
+    let fits = !(raw.is_empty() || raw.contains('`') || raw.starts_with(' ') || raw.ends_with(' '));
+    if ty == "math" && code && fits {
+        code_span(raw, spot == Spot::Cell)
+    } else {
+        value_text(raw, spot)
+    }
+}
+
 fn code_span(text: &str, table: bool) -> String {
     if table {
         format!("`{}`", text.replace('|', "\\|"))
@@ -164,7 +174,7 @@ fn inline(content: &[Inline], ctx: Ctx, out: &mut String) {
             InlineKind::Value(v) => {
                 let spot = if ctx.table { Spot::Cell } else { Spot::Inline };
                 out.push('[');
-                out.push_str(&value_text(&v.raw, spot));
+                out.push_str(&typed_text(&v.raw, &v.type_name, v.code, spot));
                 out.push_str("]{");
                 out.push_str(&type_text(&v.type_name, v.argument.as_deref()));
                 out.push('}');
@@ -222,6 +232,7 @@ fn wrong_headers(columns: &[Column]) -> Vec<bool> {
             let misused = c.ty.as_ref().is_some_and(|t| {
                 t.known().is_some_and(|ty| {
                     (ty == TypeName::Enum) != t.argument.is_some()
+                        || (ty == TypeName::Math && c.list)
                         || ty.is_data_only()
                         || (c.sum && (n == 0 || !ty.can_sum()))
                 })
@@ -262,7 +273,7 @@ fn header_cell(c: &Column, wrong: bool) -> String {
     out
 }
 
-fn cell(c: &Cell, row: RowKind) -> String {
+fn cell(c: &Cell, row: RowKind, ty: &str) -> String {
     match &c.content {
         CellContent::Blank => String::new(),
         CellContent::Rich(content) => {
@@ -277,7 +288,7 @@ fn cell(c: &Cell, row: RowKind) -> String {
             );
             out
         }
-        CellContent::Value { raw, .. } => value_text(raw, Spot::Cell),
+        CellContent::Value { raw, code, .. } => typed_text(raw, ty, *code, Spot::Cell),
         CellContent::List(items) => items
             .iter()
             .map(|item| {
@@ -330,7 +341,16 @@ fn table(t: &Table) -> Result<Vec<String>, TooBig> {
     let rows: Vec<Vec<String>> = t
         .rows
         .iter()
-        .map(|r| r.cells.iter().map(|c| cell(c, r.kind)).collect())
+        .map(|r| {
+            r.cells
+                .iter()
+                .zip(&t.columns)
+                .map(|(c, column)| {
+                    let ty = column.ty.as_ref().map_or("", |t| t.name.as_str());
+                    cell(c, r.kind, ty)
+                })
+                .collect()
+        })
         .collect();
     let mut widths: Vec<usize> = header.iter().map(|h| h.chars().count().max(1)).collect();
     for row in &rows {

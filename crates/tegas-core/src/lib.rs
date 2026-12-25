@@ -22,6 +22,7 @@ mod fmt;
 mod front;
 mod inline;
 pub mod json;
+pub mod math;
 pub mod model;
 mod names;
 mod pattern;

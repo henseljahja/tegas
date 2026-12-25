@@ -239,6 +239,7 @@ fn leaf_of(
         CellContent::Value {
             raw,
             value: Some(_),
+            ..
         } => match ty {
             TypeName::Empty => {
                 let node = if raw == "map" {

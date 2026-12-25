@@ -7,6 +7,7 @@ use crate::decimal::Decimal;
 use crate::diag::{pos, Pos, Sink};
 use crate::front::Front;
 use crate::inline::split_type;
+use crate::math;
 use crate::profile::Profile;
 use crate::section::Section;
 use crate::value::{self, TypeName, Value};
@@ -144,6 +145,9 @@ pub(crate) fn resolve<'a>(
                 None
             }
         },
+        (TypeName::Math, Some("block")) if place == Place::Document => {
+            Some(Resolved { ty, list: None })
+        }
         (TypeName::Enum, None) => {
             sink.add(1503, at, "`enum` needs a list: `enum:list`");
             None
@@ -204,6 +208,11 @@ struct Walk<'a, 'e> {
     untagged_warning: bool,
     /// The walk is in a data or model section.
     tagged: bool,
+    /// The content is a heading, or a table cell.
+    heading: bool,
+    cell: bool,
+    /// The content is one value that is a whole paragraph.
+    alone: bool,
 }
 
 impl Walk<'_, '_> {
@@ -218,6 +227,10 @@ impl Walk<'_, '_> {
                     self.inline(content);
                 }
                 InlineKind::Value(v) => {
+                    if v.type_name == "math" {
+                        self.formula(v);
+                        continue;
+                    }
                     if matches!(v.type_name.as_str(), "total" | "subtotal") {
                         self.sink.add(
                             1606,
@@ -252,6 +265,49 @@ impl Walk<'_, '_> {
         }
     }
 
+    /// One `[…]{math}` or `[…]{math:block}` in text (SPEC 7.9).
+    fn formula(&mut self, v: &mut InlineValue) {
+        let block = v.argument.as_deref() == Some("block");
+        let misplaced = if self.tagged || self.heading {
+            Some("`math` is not allowed here")
+        } else if v.argument.is_some() && !block {
+            Some("The only argument of `math` is `block`")
+        } else if block && !self.alone {
+            Some("`math:block` must be the whole text of a paragraph")
+        } else {
+            None
+        };
+        if let Some(why) = misplaced {
+            self.sink.add(1503, v.type_pos, why);
+            return;
+        }
+        let at = v.content_pos;
+        if self.right_formula(&v.raw, v.code, block, at) {
+            v.value = Some(Value::Text(v.raw.clone()));
+            self.facts.value(TypeName::Math, &v.raw, at);
+        }
+    }
+
+    /// Reports a wrong formula at the wrong character. `at` is the backtick.
+    fn right_formula(&mut self, raw: &str, code: bool, block: bool, at: Pos) -> bool {
+        if !code {
+            self.sink.add(1502, at, "Write a formula as inline code");
+            return false;
+        }
+        let Err(error) = math::parse(raw, block) else {
+            return true;
+        };
+        // In a table `\|` is one character of the formula.
+        let bars = if self.cell {
+            raw.chars().take(error.at).filter(|&c| c == '|').count()
+        } else {
+            0
+        };
+        let at = pos(at.line, at.column + 1 + error.at + bars);
+        self.sink.add(1502, at, error.message);
+        false
+    }
+
     fn blocks(&mut self, blocks: &mut [Block], tag: &mut Option<Heading>) {
         for block in blocks {
             let at = block.span.start;
@@ -267,14 +323,26 @@ impl Walk<'_, '_> {
                         self.facts.names.push((id.clone(), pos(at.line, 1)));
                     }
                     if !h.has_key_path() {
+                        self.heading = true;
                         self.inline(&mut h.content);
+                        self.heading = false;
                     }
                     let mut copy = (**h).clone();
                     copy.content.clear();
                     self.tagged = copy.tag.is_some();
                     *tag = Some(copy);
                 }
-                BlockKind::Paragraph(content) => self.inline(content),
+                BlockKind::Paragraph(content) => {
+                    self.alone = matches!(
+                        content.as_slice(),
+                        [Inline {
+                            kind: InlineKind::Value(_),
+                            ..
+                        }]
+                    );
+                    self.inline(content);
+                    self.alone = false;
+                }
                 BlockKind::Image { path, .. } => self.facts.files.push((path.clone(), at)),
                 BlockKind::List { items, .. } => {
                     for item in items {
@@ -300,12 +368,19 @@ impl Walk<'_, '_> {
         }
     }
 
+    /// The inline content of a table cell.
+    fn rich(&mut self, content: &mut [Inline]) {
+        self.cell = true;
+        self.inline(content);
+        self.cell = false;
+    }
+
     fn notes(&mut self, table: &mut Table) {
         for row in &mut table.rows {
             for cell in &mut row.cells {
                 let at = cell.span.start;
                 match &mut cell.content {
-                    CellContent::Rich(content) => self.inline(content),
+                    CellContent::Rich(content) => self.rich(content),
                     CellContent::Marker { .. } => {
                         self.sink.add(1606, at, "A model table has no totals");
                     }
@@ -349,8 +424,17 @@ impl Walk<'_, '_> {
                     self.sink.add(1607, at, "This cell needs a value");
                 }
             }
-            CellContent::Value { raw, value } => {
+            CellContent::Value { raw, value, code } => {
                 if let Some(r) = resolved {
+                    if r.ty == TypeName::Math {
+                        self.cell = true;
+                        if self.right_formula(raw, *code, false, at) {
+                            *value = Some(Value::Text(raw.clone()));
+                            self.facts.value(r.ty, raw, at);
+                        }
+                        self.cell = false;
+                        return;
+                    }
                     *value = r.check(raw);
                     if value.is_none() {
                         r.bad_value(self.sink, at, raw);
@@ -377,7 +461,7 @@ impl Walk<'_, '_> {
                     }
                 }
             }
-            CellContent::Rich(content) => self.inline(content),
+            CellContent::Rich(content) => self.rich(content),
             CellContent::Marker { .. } => {
                 self.sink
                     .add(1606, at, "A total marker does not belong in this table");
@@ -412,6 +496,12 @@ impl Walk<'_, '_> {
                 if matches!(ty.name.as_str(), "total" | "subtotal") {
                     self.sink
                         .add(1501, ty.pos, "A total marks a row, not a column");
+                    return None;
+                }
+                // A column holds inline formulas, one in each cell.
+                if ty.name == "math" && (ty.argument.is_some() || c.list) {
+                    self.sink
+                        .add(1503, ty.pos, "Write `{math}`, with no argument or `list`");
                     return None;
                 }
                 resolve(
@@ -458,7 +548,7 @@ impl Walk<'_, '_> {
                     self.sink.add(1606, at, "A data table has no totals");
                 } else if Some(n) == note {
                     if let CellContent::Rich(content) = &mut cell.content {
-                        self.inline(content);
+                        self.rich(content);
                     }
                 } else if (Some(n) == key || Some(n) == kind || Some(n) == value) && cell.is_blank()
                 {
@@ -517,7 +607,7 @@ impl Walk<'_, '_> {
                         self.sink
                             .add(1606, cell.span.start, "A data table has no totals");
                     } else if let CellContent::Rich(content) = &mut cell.content {
-                        self.inline(content);
+                        self.rich(content);
                     }
                 } else {
                     self.typed_cell(cell, &types[n], c.list, c.optional, false);
@@ -538,7 +628,7 @@ impl Walk<'_, '_> {
                 let c = &table.columns[n];
                 if c.ty.is_none() || c.problem == Some(HeaderProblem::Shape) {
                     if let CellContent::Rich(content) = &mut cell.content {
-                        self.inline(content);
+                        self.rich(content);
                     }
                 } else if row.kind == RowKind::Data {
                     self.typed_cell(cell, &types[n], c.list, c.optional, true);
@@ -871,6 +961,9 @@ pub(crate) fn values(document: &mut Document, enums: &Enums, sink: &mut Sink) ->
         facts: Facts::default(),
         untagged_warning,
         tagged: false,
+        heading: false,
+        cell: false,
+        alone: false,
     };
     walk.blocks(&mut document.blocks, &mut None);
     walk.facts

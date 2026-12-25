@@ -185,7 +185,7 @@ impl Writer {
             let node = match &c.content {
                 CellContent::Blank => node,
                 CellContent::Rich(content) => node.list("content", self.inline(content)),
-                CellContent::Value { raw, value } => node.text("raw", raw).value(value),
+                CellContent::Value { raw, value, .. } => node.text("raw", raw).value(value),
                 CellContent::List(items) => {
                     let inner = items
                         .iter()

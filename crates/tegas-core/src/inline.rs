@@ -135,6 +135,8 @@ fn code_span(chars: &[Ch], i: usize, table: bool) -> Result<(String, usize), Err
 pub(crate) struct ValueText {
     pub raw: String,
     pub pos: Pos,
+    /// Written as inline code.
+    pub code: bool,
 }
 
 pub(crate) fn value_text(chars: &[Ch], table: bool) -> Result<ValueText, Error> {
@@ -145,7 +147,11 @@ pub(crate) fn value_text(chars: &[Ch], table: bool) -> Result<ValueText, Error> 
         if end != chars.len() {
             return Err((1401, chars[0].pos));
         }
-        return Ok(ValueText { raw, pos: start });
+        return Ok(ValueText {
+            raw,
+            pos: start,
+            code: true,
+        });
     }
     let mut raw = String::new();
     let mut i = 0;
@@ -166,7 +172,11 @@ pub(crate) fn value_text(chars: &[Ch], table: bool) -> Result<ValueText, Error> 
         }
         i += 1;
     }
-    Ok(ValueText { raw, pos: start })
+    Ok(ValueText {
+        raw,
+        pos: start,
+        code: false,
+    })
 }
 
 /// The index of the `]` that closes the `[` at `i`.
@@ -411,6 +421,7 @@ fn bracket(chars: &[Ch], i: usize, table: bool) -> Result<(Inline, usize), Error
                         value: None,
                         content_pos,
                         type_pos: chars[close + 2].pos,
+                        code: value.code,
                     })),
                 },
                 end + 1,

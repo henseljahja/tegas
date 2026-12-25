@@ -704,6 +704,7 @@ impl<'a> Parser<'a> {
                         CellContent::Value {
                             raw: value.raw,
                             value: None,
+                            code: value.code,
                         }
                     } else {
                         CellContent::Rich(inline::parse(&chars, true)?)

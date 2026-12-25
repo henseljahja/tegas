@@ -35,7 +35,7 @@ types! {
     Url = "url", Version = "version", Hash = "hash", Ip = "ip", Cidr = "cidr", Port = "port",
     Path = "path", Route = "route", Cron = "cron", Regex = "regex", Uuid = "uuid",
     SecretRef = "secret-ref", Id = "id", Term = "term", Ref = "ref", Evidence = "evidence",
-    Quoted = "quoted", Null = "null", Empty = "empty",
+    Quoted = "quoted", Null = "null", Empty = "empty", Math = "math",
 }
 
 impl TypeName {
@@ -44,9 +44,12 @@ impl TypeName {
         matches!(self, TypeName::Quoted | TypeName::Null | TypeName::Empty)
     }
 
-    /// `term`, `ref` and `evidence` are not for data and model sections.
+    /// `term`, `ref`, `evidence` and `math` are not for data and model sections.
     pub fn is_document_only(self) -> bool {
-        matches!(self, TypeName::Term | TypeName::Ref | TypeName::Evidence)
+        matches!(
+            self,
+            TypeName::Term | TypeName::Ref | TypeName::Evidence | TypeName::Math
+        )
     }
 
     pub fn can_sum(self) -> bool {
@@ -239,6 +242,7 @@ pub fn hint(ty: TypeName, text: &str, list: Option<&[String]>) -> String {
         Quoted => "Write a JSON string in double quotes",
         Null => "Write null",
         Empty => "Write map or list",
+        Math => "Write a formula of the maths subset as inline code",
     };
     example.to_string()
 }
@@ -1045,6 +1049,7 @@ pub fn check(ty: TypeName, text: &str, enum_values: Option<&[String]>) -> Option
             _ => None,
         },
         Enum => yes(enum_values?.iter().any(|v| v == text)),
+        Math => yes(crate::math::parse(text, false).is_ok()),
         Money => money(text),
         Quantity => quantity(text),
         Size => size(text),

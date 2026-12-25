@@ -164,6 +164,8 @@ impl Profile {
             let (name, argument) = split_type(first, false)?;
             let ty = TypeName::from_name(name)?;
             let allowed = !ty.is_data_only()
+                // A formula is only written where the document says so.
+                && ty != TypeName::Math
                 && (column || !matches!(ty, TypeName::Term | TypeName::Ref | TypeName::Evidence));
             let argument_fits = match argument {
                 Some(a) => ty == TypeName::Enum && enums.contains_key(a),
