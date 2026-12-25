@@ -1,0 +1,28 @@
+---
+format: 1
+profile: record@1.0
+title: A
+date: 2026-12-24
+owner: Hana
+status: accepted
+---
+
+## Context
+
+A.
+
+## Decision
+
+Yes.
+
+## Consequences
+
+B.
+
+## Costs
+
+| Item {text}    | Note {text optional} | Change {number} | Amount {money sum} |
+|----------------|----------------------|-----------------|--------------------|
+| Paper, A4      | The "good" one       | -5              | IDR 5000           |
+| Ink            |                      | 2.5             | IDR 1500           |
+| [Total]{total} |                      |                 | IDR 6500           |

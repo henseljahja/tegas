@@ -1,0 +1,32 @@
+---
+format: 1
+profile: record@1.0
+title: A
+date: 2026-12-24
+owner: Hana
+status: accepted
+---
+
+## Context
+
+A.
+
+## Decision
+
+Yes.
+
+## Consequences
+
+B.
+
+## Costs
+
+| Item {text} |
+|-------------|
+| Paper       |
+
+## Parts
+
+| Item {text} |
+|-------------|
+| Ink         |

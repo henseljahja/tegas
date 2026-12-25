@@ -216,7 +216,7 @@ fn export(request: &Request) -> Result<Json, String> {
         }
     }
     let target = match to {
-        "html" | "pdf" | "docx" | "xlsx" => None,
+        "html" | "pdf" | "docx" | "xlsx" | "md" | "latex" => None,
         "k8s" => Some(tegas_data::Target::Kubernetes),
         _ => Some(
             tegas_data::Target::from_name(to).ok_or_else(|| format!("`{to}` is not a target"))?,
@@ -245,6 +245,8 @@ fn export(request: &Request) -> Result<Json, String> {
             theme(&own_themes, id).ok_or_else(|| format!("the theme `{id}` was not found"))?;
         Theme::parse(id, &bytes).map_err(|e| e.to_string())
     };
+    // The pictures of a LaTeX file, which must be beside it.
+    let mut beside = Vec::new();
     let made: Vec<u8> = match (target, to) {
         (Some(target), _) => {
             let request = tegas_data::Request {
@@ -256,6 +258,15 @@ fn export(request: &Request) -> Result<Json, String> {
             tegas_data::export(&report, &request)
                 .map_err(|e| e.to_string())?
                 .into_bytes()
+        }
+        (None, "md") => tegas_render::render_markdown(&report, &look()?)
+            .map_err(|e| e.to_string())?
+            .into_bytes(),
+        (None, "latex") => {
+            let latex =
+                tegas_render::render_latex(&report, &look()?, &files).map_err(|e| e.to_string())?;
+            beside = latex.files;
+            latex.tex.into_bytes()
         }
         (None, "html") => tegas_render::render_html(&report, &look()?, &files)
             .map_err(|e| e.to_string())?
@@ -292,12 +303,38 @@ fn export(request: &Request) -> Result<Json, String> {
         [
             ("output", Json::String(encode(&made))),
             ("diagnostics", Json::Array(Vec::new())),
+            ("files", named_files(beside)),
         ],
     ))
 }
 
+fn named_files(files: Vec<(String, Vec<u8>)>) -> Json {
+    Json::Array(
+        files
+            .into_iter()
+            .map(|(name, bytes)| {
+                Json::Object(vec![
+                    ("name".into(), Json::str(name)),
+                    ("data".into(), Json::String(encode(&bytes))),
+                ])
+            })
+            .collect(),
+    )
+}
+
 fn strings(list: &[String]) -> Json {
     Json::Array(list.iter().map(Json::str).collect())
+}
+
+fn office_guess(guess: tegas_office::Guess) -> Json {
+    Json::Object(vec![
+        ("table".into(), Json::num(guess.table)),
+        ("column".into(), Json::str(guess.column)),
+        ("type".into(), Json::str(guess.ty)),
+        ("confidence".into(), Json::num(guess.confidence.into())),
+        ("applied".into(), Json::Bool(guess.applied)),
+        ("note".into(), Json::str(guess.note)),
+    ])
 }
 
 fn import(request: &Request) -> Result<Json, String> {
@@ -325,14 +362,7 @@ fn import(request: &Request) -> Result<Json, String> {
         }
         .map_err(|e| e.to_string())?;
         for guess in import.report.guesses {
-            guesses.push(Json::Object(vec![
-                ("table".into(), Json::num(guess.table)),
-                ("column".into(), Json::str(guess.column)),
-                ("type".into(), Json::str(guess.ty)),
-                ("confidence".into(), Json::num(guess.confidence.into())),
-                ("applied".into(), Json::Bool(guess.applied)),
-                ("note".into(), Json::str(guess.note)),
-            ]));
+            guesses.push(office_guess(guess));
         }
         dropped = import.report.dropped;
         files = import.files;
@@ -371,9 +401,19 @@ fn import(request: &Request) -> Result<Json, String> {
             (true, Some(bytes)) => bytes,
             (true, None) => return Err("there is no source to use".into()),
         }
+    } else if name.ends_with(".md") {
+        if use_source {
+            return Err("`use-source` is only for Word and Excel files".into());
+        }
+        let import = tegas_office::import_md(&bytes).map_err(|e| e.to_string())?;
+        dropped = import.report.dropped;
+        for guess in import.report.guesses {
+            guesses.push(office_guess(guess));
+        }
+        import.tegas.into_bytes()
     } else {
         let format = tegas_data::Format::from_name(&name)
-            .ok_or("`name` must end in .docx, .xlsx, .yaml, .yml, .json or .toml")?;
+            .ok_or("`name` must end in .docx, .xlsx, .md, .yaml, .yml, .json or .toml")?;
         if use_source {
             return Err("`use-source` is only for Word and Excel files".into());
         }
@@ -395,15 +435,6 @@ fn import(request: &Request) -> Result<Json, String> {
         }
         import.document.into_bytes()
     };
-    let files = files
-        .into_iter()
-        .map(|(name, bytes)| {
-            Json::Object(vec![
-                ("name".into(), Json::str(name)),
-                ("data".into(), Json::String(encode(&bytes))),
-            ])
-        })
-        .collect();
     Ok(answer(
         0,
         [
@@ -412,7 +443,7 @@ fn import(request: &Request) -> Result<Json, String> {
             ("dropped", strings(&dropped)),
             ("source", Json::str(source)),
             ("notes", strings(&notes)),
-            ("files", Json::Array(files)),
+            ("files", named_files(files)),
         ],
     ))
 }

@@ -110,7 +110,7 @@ class Other(unittest.TestCase):
         self.assertEqual((ours["exit-code"], ours["tree"]), (code, json.loads(out)))
 
     def test_export_every_target_and_import(self):
-        targets = "html pdf docx xlsx json yaml toml env properties k8s compose json-schema openapi openapi-yaml proto"
+        targets = "html pdf docx xlsx md latex csv json yaml toml env properties k8s compose json-schema openapi openapi-yaml proto"
         samples = [
             self.sample,
             CONFORMANCE / "samples/api-orders-en.tegas",
@@ -147,7 +147,7 @@ class Other(unittest.TestCase):
                     self.assertEqual(ours["output"], out.read_bytes())
                     written[to] = ours["output"]
         self.assertEqual(sorted(written), sorted(t for t in targets.split()))
-        for to in ("docx", "xlsx", "json", "yaml", "toml"):
+        for to in ("docx", "xlsx", "md", "json", "yaml", "toml"):
             with self.subTest(imported=to), tempfile.TemporaryDirectory() as folder:
                 given = Path(folder, f"in.{to}")
                 given.write_bytes(written[to])

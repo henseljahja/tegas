@@ -66,7 +66,12 @@ declare function exportTo(
     tablesOnly?: boolean;
     embedSource?: boolean;
   },
-): Answer<{ output: Buffer | null; diagnostics: Diagnostic[] }>;
+): Answer<{
+  output: Buffer | null;
+  diagnostics: Diagnostic[];
+  /** `latex`: the pictures that must be beside the file. */
+  files?: { name: string; data: Buffer }[];
+}>;
 export { exportTo as export };
 
 export function importFile(

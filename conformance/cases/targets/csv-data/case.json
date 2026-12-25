@@ -1,0 +1,8 @@
+{
+  "about": "The type of a value in a data table is its Type cell.",
+  "spec": "TARGETS 15",
+  "format": "unchanged",
+  "targets": {
+    "csv": "written"
+  }
+}

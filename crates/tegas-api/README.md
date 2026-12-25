@@ -16,7 +16,7 @@ have at most 700 MiB, which holds the largest files that `tegas verify` reads.
 | `check` | `document`, `attachments`, `baseline`, `profiles`; or with `against`: `name`, `data` | `errors`, `warnings`, `profile`, `diagnostics`, `note`; with `against`: `diagnostics`, `schema-diagnostics` |
 | `fmt` | `document` | `changed`, `refused`, `diagnostics`, `text` |
 | `tree` | `document`, `positions`, `profiles` | `tree`, `diagnostics` |
-| `export` | `document`, `to`, `attachments`, `baseline`, `profiles`, `themes`, `section`, `record`, `allow`, `tables-only`, `embed-source` | `output`, `diagnostics` |
+| `export` | `document`, `to`, `attachments`, `baseline`, `profiles`, `themes`, `section`, `record`, `allow`, `tables-only`, `embed-source` | `output`, `diagnostics`, `files` |
 | `import` | `file`, `name`, `title`, `use-source`, `themes` | `draft`, `guesses`, `dropped`, `source`, `notes`, `files` |
 | `verify` | `sealed`, `final-pdf`, `trusted`, `keys`, `newer`, `expect-author`, `require-profile`, `roots`, `now` | as `tegas verify --format json` |
 
@@ -25,6 +25,10 @@ have at most 700 MiB, which holds the largest files that `tegas verify` reads.
   `attachments` are ignored. The limit of 100 MiB in `export` is for the named
   files together. If the document names both `a.png` and `A.png`, both are
   reported as missing.
+- `to` is a target of `tegas export`. `files` holds the pictures of a `latex`
+  file, as `{"name", "data"}`: they must be beside it. It is empty for every
+  other target.
+- `import` takes the files of `tegas import`, by the ending of `name`.
 - `against` is the name of a record. Then `document` is the schema, `name` names the checked file (it must end in `.json`, `.yaml`,
   `.yml` or `.toml`) and `data` is its content. The answer always has both
   `diagnostics` (the checked file) and `schema-diagnostics` (the schema). If the

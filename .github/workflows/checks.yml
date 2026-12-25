@@ -250,6 +250,13 @@ jobs:
         run: |
           cargo build --locked --release -p tegas-cli
           python3 scripts/make-outputs.py target/release/tegas out/data
+      # Three samples and a document of hostile text must compile.
+      - name: LaTeX
+        if: "!cancelled()"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends texlive-luatex texlive-xetex texlive-latex-recommended texlive-latex-base lmodern
+          scripts/check-latex.sh target/release/tegas out/latex
       - name: YAML, TOML, OpenAPI and JSON Schema readers
         if: "!cancelled()"
         run: '"$RUNNER_TEMP/venv/bin/python" scripts/check-outputs.py out/data'

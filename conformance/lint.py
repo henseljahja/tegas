@@ -32,6 +32,7 @@ OUTPUTS = {
     "json": "out.json", "yaml": "out.yaml", "toml": "out.toml", "env": "out.env",
     "kubernetes": "out.kubernetes.yaml", "compose": "out.compose.yaml",
     "openapi": "out.openapi.json", "json-schema": "out.schema.json", "proto": "out.proto",
+    "csv": "out.csv",
 }
 
 problems = []

@@ -44,7 +44,8 @@ enum Command {
     Tree(commands::tree::Args),
     /// Write a document as a file for people or programs
     Export(commands::export::Args),
-    /// Make a draft document from a Word, Excel, YAML, JSON or TOML file
+    /// Make a draft document from a Word, Excel, Markdown, YAML, JSON or TOML
+    /// file
     Import(commands::import::Args),
     /// Make a sealed file and sign it as its author (preview)
     Seal(commands::sign::SealArgs),

@@ -19,6 +19,7 @@ mod ink;
 mod limits;
 mod omml;
 mod read_docx;
+mod read_md;
 mod read_xlsx;
 mod render;
 mod xlsx;
@@ -212,6 +213,14 @@ pub fn import_docx(bytes: &[u8], options: &ImportOptions) -> Result<Import, Offi
         Ok(Some(source)) => compare::docx(source, &read, options),
     };
     Ok(draft::from_docx(read, source))
+}
+
+/// Reads a Markdown file (GFM). There is no embedded source.
+pub fn import_md(bytes: &[u8]) -> Result<Import, OfficeError> {
+    Ok(draft::from_docx(
+        read_md::read(bytes)?,
+        EmbeddedSource::None,
+    ))
 }
 
 /// Reads an Excel file.

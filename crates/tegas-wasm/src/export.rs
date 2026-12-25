@@ -17,6 +17,8 @@ pub struct Exportable {
     pub formats: &'static [&'static str],
 }
 
+/// The whole document, made by `Preview::document`.
+const DOCUMENT: &[&str] = &["md", "latex"];
 const TABLE: &[&str] = &["csv", "xlsx", "json", "yaml"];
 const RECORD: &[&str] = &["json-schema", "openapi", "openapi-yaml", "proto"];
 const OPERATION: &[&str] = &["openapi", "openapi-yaml"];
@@ -77,6 +79,10 @@ pub fn list(report: &Report) -> Vec<Exportable> {
     }
     for s in report.data.iter().flatten() {
         add(format!("data:{}", s.key), s.title.clone(), 0, DATA);
+    }
+    if let Some(document) = report.document.as_ref().filter(|_| !report.has_errors()) {
+        let title = document.front_value("title").unwrap_or_default();
+        add("document:".into(), title.into(), 1, DOCUMENT);
     }
     out
 }

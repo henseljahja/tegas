@@ -10,6 +10,8 @@ license.workspace = true
 tegas-core = { workspace = true }
 tegas-theme = { path = "../tegas-theme" }
 miniz_oxide = "0.9"
+# Only the parser, for Markdown import.
+pulldown-cmark = { version = "0.13", default-features = false }
 roxmltree = "0.21"
 sha2 = { workspace = true }
 

@@ -351,9 +351,11 @@ pub(crate) fn data(sections: &[DataSection], request: &Request) -> Result<String
             Target::Toml => write::toml(&value)?,
             Target::Env => write::env(&value)?,
             Target::Properties => write::properties(&value)?,
-            Target::OpenApiJson | Target::OpenApiYaml | Target::JsonSchema | Target::Proto => {
-                return stop("This target is not made from data sections.")
-            }
+            Target::OpenApiJson
+            | Target::OpenApiYaml
+            | Target::JsonSchema
+            | Target::Proto
+            | Target::Csv => return stop("This target is not made from data sections."),
         });
     }
     Ok(documents.join("---\n"))

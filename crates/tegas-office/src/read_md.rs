@@ -1,0 +1,371 @@
+//! Reading what a Markdown file (GFM) shows, as the blocks of a draft. Nothing
+//! is run or fetched: HTML, pictures and addresses are only text.
+
+use std::rc::Rc;
+
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use tegas_core::math;
+
+use crate::limits::{note, too_much, MAX_GRID, MAX_TEXT_BYTES};
+use crate::read_docx::{Block, Cell, Docx, Kind, Run};
+use crate::OfficeError;
+
+/// The widest table that a draft takes.
+const MAX_COLUMNS: usize = 200;
+
+#[derive(Default)]
+struct Read {
+    out: Docx,
+    /// The runs of the block that is being read.
+    runs: Vec<Run>,
+    bold: usize,
+    italic: usize,
+    struck: usize,
+    link: Option<Rc<str>>,
+    /// The number of the next item of each open list, for numbered ones.
+    lists: Vec<Option<u64>>,
+    /// The open item has not had its first paragraph.
+    marker: bool,
+    heading: Option<HeadingLevel>,
+    /// The language and text of an open code block.
+    code: Option<(String, String)>,
+    /// The path and description of an open picture.
+    picture: Option<(String, String)>,
+    /// A picture that may be alone in its paragraph.
+    alone: Option<(String, String)>,
+    rows: Vec<Vec<Cell>>,
+    cells: usize,
+    /// The bytes of link addresses, each use counted.
+    linked: usize,
+}
+
+/// `%20` and its kind, as they are in the address of a picture.
+fn percent_decoded(path: &str) -> String {
+    let mut out = Vec::new();
+    let mut rest = path.as_bytes();
+    while let Some((&first, tail)) = rest.split_first() {
+        let hex = |b: u8| char::from(b).to_digit(16);
+        match (first, tail) {
+            (b'%', [a, b, after @ ..]) if hex(*a).is_some() && hex(*b).is_some() => {
+                out.push((hex(*a).unwrap_or(0) * 16 + hex(*b).unwrap_or(0)) as u8);
+                rest = after;
+            }
+            _ => {
+                out.push(first);
+                rest = tail;
+            }
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| path.to_string())
+}
+
+impl Read {
+    fn odd(&mut self, what: &str) {
+        if !self.out.odd.iter().any(|o| o == what) {
+            note(&mut self.out.odd, what);
+        }
+    }
+
+    /// Adds text with the marks that are open, and joins it to the run before
+    /// when they are the same.
+    fn run(&mut self, text: &str, code: bool, math: Option<bool>) {
+        if let Some((_, alt)) = &mut self.picture {
+            alt.push_str(text);
+            return;
+        }
+        self.text_beside_picture(text);
+        let run = Run {
+            text: String::new(),
+            bold: self.bold > 0,
+            italic: self.italic > 0,
+            struck: self.struck > 0,
+            code,
+            hidden: false,
+            link: self.link.clone(),
+            math,
+        };
+        match self.runs.last_mut() {
+            Some(last)
+                if !code
+                    && math.is_none()
+                    && !last.code
+                    && last.math.is_none()
+                    && (last.bold, last.italic, last.struck)
+                        == (run.bold, run.italic, run.struck)
+                    && last.link == run.link =>
+            {
+                last.text.push_str(text);
+            }
+            _ => self.runs.push(Run {
+                text: text.to_string(),
+                ..run
+            }),
+        }
+    }
+
+    /// A picture with text beside it cannot be a block, so only its words stay.
+    fn text_beside_picture(&mut self, text: &str) {
+        if !text.trim().is_empty() {
+            if let Some((path, alt)) = self.alone.take() {
+                self.odd(&format!("a picture inside text: {path}"));
+                self.run(&alt, false, None);
+            }
+        }
+    }
+
+    /// A formula, if the maths subset can say it. Otherwise the draft keeps it
+    /// as code and says so.
+    fn formula(&mut self, latex: &str, block: bool) {
+        // GitHub writes `$`x`$`.
+        let latex = latex
+            .strip_prefix('`')
+            .and_then(|l| l.strip_suffix('`'))
+            .unwrap_or(latex);
+        let latex = latex.split(['\n', '\r']).collect::<Vec<_>>().join(" ");
+        self.run(latex.trim(), false, Some(block));
+    }
+
+    /// Ends the runs that are open as a paragraph, heading or nothing.
+    fn flush(&mut self) {
+        let runs = std::mem::take(&mut self.runs);
+        if let Some((path, alt)) = self.alone.take() {
+            self.out.blocks.push(Block::Picture { alt, path });
+        }
+        if runs.iter().all(|r| r.text.trim().is_empty()) {
+            return;
+        }
+        let kind = match self.heading {
+            // The first `#` is the title.
+            Some(HeadingLevel::H1) => Kind::Title,
+            Some(level) => Kind::Heading(level as usize - 1),
+            None => match (self.lists.len().checked_sub(1), self.lists.last()) {
+                (Some(level), Some(number)) if self.marker => match number {
+                    Some(n) => Kind::Number(level, u32::try_from(*n).unwrap_or(u32::MAX)),
+                    None => Kind::Bullet(level),
+                },
+                (Some(level), _) => Kind::Continue(level + 1),
+                _ => Kind::Text,
+            },
+        };
+        self.marker = false;
+        self.out.blocks.push(Block::Paragraph(kind, runs));
+    }
+
+    fn code_block(&mut self, language: String, text: String) {
+        if !self.lists.is_empty() {
+            self.odd("the place of a code block inside a list; it follows the list");
+        }
+        if language == "math" {
+            let latex = text.split(['\n', '\r']).collect::<Vec<_>>().join(" ");
+            let latex = latex.trim();
+            if !latex.contains('`') && math::parse(latex, true).is_ok() {
+                self.run(latex, false, Some(true));
+                self.flush();
+                return;
+            }
+            self.odd("a `math` block that is not in the maths subset is kept as code");
+        }
+        let fits = language.len() <= 32
+            && language
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_+.#".contains(c));
+        let language = if fits {
+            language
+        } else {
+            self.odd("the name of the language of a code block");
+            String::new()
+        };
+        self.out.blocks.push(Block::Code { language, text });
+    }
+
+    fn start(&mut self, tag: Tag) -> Result<(), OfficeError> {
+        match tag {
+            Tag::Paragraph => {}
+            Tag::Heading { level, .. } => {
+                self.flush();
+                self.heading = Some(level);
+            }
+            Tag::Emphasis => self.italic += 1,
+            Tag::Strong => self.bold += 1,
+            Tag::Strikethrough => self.struck += 1,
+            Tag::Link { dest_url, .. } => {
+                self.linked += dest_url.len();
+                if self.linked > MAX_TEXT_BYTES {
+                    return Err(too_much("much link text"));
+                }
+                self.link = Some(Rc::from(&*dest_url));
+            }
+            Tag::Image { dest_url, .. } => {
+                self.linked += dest_url.len();
+                if self.linked > MAX_TEXT_BYTES {
+                    return Err(too_much("much link text"));
+                }
+                self.picture = Some((dest_url.to_string(), String::new()));
+            }
+            Tag::List(number) => {
+                self.flush();
+                self.marker = false;
+                self.lists.push(number);
+            }
+            Tag::Item => self.marker = true,
+            Tag::CodeBlock(kind) => {
+                self.flush();
+                let language = match kind {
+                    CodeBlockKind::Fenced(info) => info
+                        .split_whitespace()
+                        .next()
+                        .unwrap_or_default()
+                        .to_string(),
+                    CodeBlockKind::Indented => String::new(),
+                };
+                self.code = Some((language, String::new()));
+            }
+            Tag::Table(columns) => {
+                self.flush();
+                if columns.len() > MAX_COLUMNS {
+                    return Err(too_much("many columns in a table"));
+                }
+                self.rows.clear();
+            }
+            Tag::TableHead | Tag::TableRow => self.rows.push(Vec::new()),
+            Tag::TableCell => {
+                self.cells += 1;
+                if self.cells > MAX_GRID {
+                    return Err(too_much("many table cells"));
+                }
+                self.runs.clear();
+            }
+            Tag::BlockQuote(_) => {
+                self.flush();
+                self.odd("the marks of a quote");
+            }
+            Tag::HtmlBlock => {
+                self.flush();
+                self.odd("HTML");
+            }
+            Tag::MetadataBlock(_) => {
+                self.flush();
+                self.odd("the metadata at the top");
+                self.code = Some(("metadata".into(), String::new()));
+            }
+            // Not turned on.
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn end(&mut self, tag: TagEnd) {
+        match tag {
+            TagEnd::Paragraph => self.flush(),
+            TagEnd::Heading(_) => {
+                self.flush();
+                self.heading = None;
+            }
+            TagEnd::Emphasis => self.italic = self.italic.saturating_sub(1),
+            TagEnd::Strong => self.bold = self.bold.saturating_sub(1),
+            TagEnd::Strikethrough => self.struck = self.struck.saturating_sub(1),
+            TagEnd::Link => self.link = None,
+            TagEnd::Image => {
+                let Some((dest, alt)) = self.picture.take() else {
+                    return;
+                };
+                let path = percent_decoded(&dest);
+                let usable =
+                    tegas_core::value::check(tegas_core::value::TypeName::Evidence, &path, None)
+                        .is_some();
+                let beside_text = self.runs.iter().any(|r| !r.text.trim().is_empty());
+                if usable && !beside_text && self.alone.is_none() {
+                    self.alone = Some((path, alt));
+                } else {
+                    self.odd(&format!("a picture: {dest}"));
+                    self.run(&alt, false, None);
+                }
+            }
+            TagEnd::List(_) => {
+                self.flush();
+                self.lists.pop();
+                self.marker = false;
+            }
+            TagEnd::Item => {
+                self.flush();
+                if let Some(Some(n)) = self.lists.last_mut() {
+                    *n = n.saturating_add(1);
+                }
+                self.marker = false;
+            }
+            TagEnd::CodeBlock => {
+                if let Some((language, mut text)) = self.code.take() {
+                    if text.ends_with('\n') {
+                        text.pop();
+                    }
+                    self.code_block(language, text);
+                }
+            }
+            TagEnd::MetadataBlock(_) => self.code = None,
+            TagEnd::TableCell => {
+                if let Some((path, alt)) = self.alone.take() {
+                    self.odd(&format!("a picture in a table: {path}"));
+                    self.run(&alt, false, None);
+                }
+                let runs = std::mem::take(&mut self.runs);
+                if let Some(row) = self.rows.last_mut() {
+                    row.push(Cell {
+                        runs,
+                        merged: false,
+                    });
+                }
+            }
+            TagEnd::Table => {
+                let rows = std::mem::take(&mut self.rows);
+                self.out.blocks.push(Block::Table {
+                    rows,
+                    header: true,
+                    fields: false,
+                });
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
+    if bytes.len() > tegas_core::MAX_BYTES {
+        return Err(OfficeError::new("The file is too large"));
+    }
+    let text =
+        std::str::from_utf8(bytes).map_err(|_| OfficeError::new("The file is not UTF-8 text"))?;
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS
+        | Options::ENABLE_MATH
+        | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
+    let mut read = Read::default();
+    for event in Parser::new_ext(text, options) {
+        match event {
+            Event::Start(tag) => read.start(tag)?,
+            Event::End(tag) => read.end(tag),
+            Event::Text(t) => match &mut read.code {
+                Some((_, code)) => code.push_str(&t),
+                None => read.run(&t, false, None),
+            },
+            Event::Code(t) => read.run(&t, true, None),
+            Event::InlineMath(t) => read.formula(&t, false),
+            Event::DisplayMath(t) => read.formula(&t, true),
+            Event::SoftBreak | Event::HardBreak => read.run(" ", false, None),
+            Event::Html(_) | Event::InlineHtml(_) => read.odd("HTML"),
+            Event::Rule => {
+                read.flush();
+                read.odd("a horizontal line");
+            }
+            Event::TaskListMarker(done) => {
+                read.odd("a task list mark is kept as text");
+                read.run(if done { "[x] " } else { "[ ] " }, false, None);
+            }
+            // Footnotes are not turned on.
+            Event::FootnoteReference(_) => {}
+        }
+    }
+    read.flush();
+    Ok(read.out)
+}

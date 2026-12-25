@@ -1,4 +1,4 @@
-//! HTML and PDF output for checked Tegas documents.
+//! HTML, PDF, LaTeX and Markdown output for checked Tegas documents.
 //!
 //! This crate reads no files, network, clock or environment. The caller gives
 //! the checked document, the theme, the attached files, the date and the id.
@@ -15,12 +15,16 @@ use std::fmt;
 use sha2::{Digest, Sha256};
 
 mod html;
+mod latex;
+mod markdown;
 mod mathml;
 mod model;
 mod palette;
 mod pdf;
 
 pub use html::render_html;
+pub use latex::{render_latex, Latex};
+pub use markdown::render_markdown;
 pub use pdf::{append_signature_page, render_pdf, MAX_PDF_STREAM};
 
 /// The attached files by the name the document uses.

@@ -59,6 +59,7 @@ exports.export = (document, to, options = {}) => {
     "embed-source": options.embedSource,
   });
   if (answer.output !== null) answer.output = decode(answer.output);
+  for (const item of answer.files || []) item.data = decode(item.data);
   return answer;
 };
 

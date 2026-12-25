@@ -11,6 +11,8 @@ This file says how data (section 12 of [`SPEC.md`](SPEC.md)) and models (section
 | `openapi`, `json-schema` | records, enums, operations | 9 |
 | `proto` | records, enums, services | 10 |
 | `docx`, `xlsx` | a whole document | 13 |
+| `csv` | one table | 15 |
+| `md`, `latex` | a whole document | 16 |
 
 ## 1. Rules for every target
 
@@ -18,7 +20,7 @@ This file says how data (section 12 of [`SPEC.md`](SPEC.md)) and models (section
 
 **Which section.** A target that takes one `{data}` section takes the only one, or the one whose section key the user names. If there are several and none is named, the export stops. `kubernetes` takes all of them, in document order, or those that are named.
 
-**Stop.** "The export stops" means: no file is written, and the message names the key or field and the reason. A loss that is marked *may be allowed* is possible if the user asks for it by name. Nothing else is. The names are `big-numbers` (section 1.2), and `services`, `operations` and `nullable` (section 8).
+**Stop.** "The export stops" means: no file is written, and the message names the key or field and the reason. A loss that is marked *may be allowed* is possible if the user asks for it by name. Nothing else is. The names are `big-numbers` (section 1.2), `services`, `operations` and `nullable` (section 8), and `formula-cells` (section 15).
 
 **Never guess.** An export uses the type of each value, not only its text. Values in `{json}` have only the types of JSON.
 
@@ -350,3 +352,23 @@ The layout of these files is not fixed by this spec, and the same output bytes a
 
 - **PDF.** Formulas are typeset with the maths font Libertinus Math. The text a reading program gets for a formula is its source. A formula is never cut: one that is wider than its page stops the export. A formula in a line of text does not break across lines.
 - **HTML.** Formulas are MathML Core, with the source in an `annotation` of the encoding `application/x-tex`. The maths font is inside the file only if the document has maths.
+
+## 15. CSV
+
+One table of the document, as RFC 4180 writes it. The table is the only one of the document, or the only one in the section that the user names: the section of a heading with that key or id, its subsections included. Otherwise the export stops.
+
+- UTF-8, no byte order mark. The first record holds the column keys. Each data row is one record. Total and subtotal rows are left out, because a program can add them again.
+- Fields are divided by `,`. Every record, also the last, ends with CR LF. A field with `,`, `"`, CR or LF is in double quotes, and a `"` in it is written twice. A record that is one empty field is `""`.
+- A value is written as the document holds it, in its standard form, and not as the theme shows it. The items of a list are joined with `, `. Rich text gives its plain text. A blank cell is an empty field.
+- A spreadsheet may run a text as a formula if it starts with `=`, `+`, `-`, `@`, a tab, CR, LF, or one of the full width signs `＝`, `＋`, `－` and `＠`. Such a text, also a column key, stops the export. The loss *may be allowed* by the name `formula-cells`, and the text is then written as it is. No value is ever changed. A value of the types `count`, `number`, `percent`, `money`, `quantity`, `size`, `duration` and `port` is not a text in this sense, so `-5` is written. In a `{data}` table the type of a Value cell is its Type cell.
+
+## 16. Markdown and LaTeX
+
+The layout of these files is not fixed by this spec, and they are not sealed. Both show the whole document with values as a reader sees them (SPEC 14). All document text is escaped, so that none of it becomes Markdown, HTML or a LaTeX command.
+
+**Markdown** (`md`) is GitHub Flavored Markdown. An inline formula is `` $`…`$ `` and a `{math:block}` is a `math` code block, with the source as written. Pictures are linked by the names that the document uses. Expected losses, which do not stop the export: column types and options, total rows as their own kind, heading ids, tags, link targets inside the document, the theme, and front matter keys, which are shown as labels.
+
+**LaTeX** (`latex`) is a file for LuaLaTeX or XeLaTeX with a fixed preamble. Formulas are written again from the parsed formula. Code blocks are lines of escaped text, never `verbatim`. Pictures are copied beside the file under names made from their bytes, and no file that is there is replaced without being asked. A GIF picture stops the export. Expected losses: the theme, column types, tags, and characters that the font of LaTeX does not have. A PDF compiled from this file is not the PDF of the document, and no signature covers it. There is no LaTeX import.
+
+**Markdown import** reads GFM as section 12 reads a file: it gives a draft, a list of guesses and of what was dropped, and the user confirms. `$…$`, `` $`…`$ `` and `math` code blocks become formulas when they are in the subset of SPEC 7.9, and otherwise stay code, which is said. HTML is left out. Nothing is fetched: a picture alone in its paragraph keeps its relative name, and its file is not copied.
+

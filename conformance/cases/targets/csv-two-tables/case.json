@@ -1,0 +1,8 @@
+{
+  "about": "Several tables and no section named.",
+  "spec": "TARGETS 15",
+  "format": "unchanged",
+  "targets": {
+    "csv": "stops"
+  }
+}

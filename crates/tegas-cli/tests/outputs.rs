@@ -104,6 +104,39 @@ fn every_target_is_written() {
         done(&dir, &["import", from, "-o", to]);
         assert!(text(&std::fs::read(dir.join(to)).unwrap()).starts_with("---\n"));
     }
+    // Markdown goes out and comes back in.
+    let calibration = path(&sample("record-sensor-calibration-en.tegas"));
+    done(&dir, &["export", "md", &calibration, "-o", "out.md"]);
+    done(&dir, &["import", "out.md", "-o", "markdown.tegas"]);
+    let back = text(&std::fs::read(dir.join("markdown.tegas")).unwrap());
+    assert!(back.contains("{math:block}"), "{back}");
+    done(&dir, &["export", "latex", &calibration, "-o", "out.tex"]);
+    assert!(std::fs::read(dir.join("out.tex"))
+        .unwrap()
+        .starts_with(b"% Made by Tegas"));
+    let out = run(&dir, &["export", "csv", &path(&plain)]);
+    assert_eq!(text(&out.stdout), "key,type,value\r\nport,count,8080\r\n");
+
+    // Pictures go beside the .tex, and none is replaced without --force.
+    let pictured =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../tegas-render/tests/latex/hostile.tegas");
+    let pictured = path(&pictured);
+    let out = run(&dir, &["export", "latex", &pictured]);
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "there is no folder for pictures"
+    );
+    std::fs::create_dir(dir.join("tex")).unwrap();
+    done(&dir, &["export", "latex", &pictured, "-o", "tex/a.tex"]);
+    let out = run(&dir, &["export", "latex", &pictured, "-o", "tex/b.tex"]);
+    assert_eq!(out.status.code(), Some(2), "the picture is there");
+    assert!(!dir.join("tex/b.tex").exists());
+    done(
+        &dir,
+        &["export", "latex", &pictured, "-o", "tex/b.tex", "--force"],
+    );
+    assert_eq!(std::fs::read_dir(dir.join("tex")).unwrap().count(), 3);
     // No file is left over from writing.
     for entry in std::fs::read_dir(&dir).unwrap().flatten() {
         assert!(!entry.file_name().to_string_lossy().ends_with(".tmp"));

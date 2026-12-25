@@ -16,7 +16,7 @@ NAMES = {
     "json": "out.json", "yaml": "out.yaml", "toml": "out.toml", "env": "out.env",
     "kubernetes": "out.kubernetes.yaml", "compose": "out.compose.yaml",
     "openapi": "out.openapi.json", "openapi-yaml": "out.openapi.yaml",
-    "proto": "out.proto", "json-schema": "out.schema.json",
+    "proto": "out.proto", "json-schema": "out.schema.json", "csv": "out.csv",
 }
 made = {target: 0 for target in NAMES}
 

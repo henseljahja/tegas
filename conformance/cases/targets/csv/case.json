@@ -1,0 +1,8 @@
+{
+  "about": "One table: quoting, canonical values, negative numbers, no total rows.",
+  "spec": "TARGETS 15",
+  "format": "unchanged",
+  "targets": {
+    "csv": "written"
+  }
+}

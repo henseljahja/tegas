@@ -14,9 +14,12 @@ Tegas writes these files from a document. The exact rules are in [`spec/TARGETS.
 | `openapi`, `openapi-yaml` | [openapi.md](openapi.md) | records, enums, operations |
 | `json-schema` | [json-schema.md](json-schema.md) | one record |
 | `proto` | [proto.md](proto.md) | records, enums, services |
+| `csv` | [csv.md](csv.md) | one table |
+| `md` | [md.md](md.md) | a whole document |
+| `latex` | [latex.md](latex.md) | a whole document |
 
 There are also [checking a file against a record](check.md) and [importing a file](import.md).
 
-An export that would lose something stops, and writes nothing. No target keeps the headings, paragraphs or notes of a data section.
+An export that would lose something stops, and writes nothing. No data or model target keeps the headings, paragraphs or notes of a data section.
 
 There is no INI target, because programs that read INI files do not agree on quotes, comments or nesting.

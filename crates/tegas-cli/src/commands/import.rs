@@ -6,12 +6,12 @@ use tegas_office::{EmbeddedSource, Import, ImportOptions};
 use crate::context::{self, safe, Global, Outcome};
 use crate::state;
 
-/// The largest Word or Excel file that is read.
+/// The largest Word, Excel or Markdown file that is read.
 const MAX_OFFICE: usize = 104_857_600;
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// A .docx, .xlsx, .yaml, .yml, .json or .toml file
+    /// A .docx, .xlsx, .md, .yaml, .yml, .json or .toml file
     file: PathBuf,
     /// The draft document to write
     #[arg(short, long, value_name = "FILE")]
@@ -99,9 +99,16 @@ pub fn run(args: &Args, global: &Global) -> Result<Outcome, String> {
             tegas_office::import_xlsx(&bytes, &options)
         };
         office(args, import.map_err(|e| e.to_string())?)?
+    } else if name.ends_with(".md") {
+        if args.use_source {
+            return Err("--use-source is only for Word and Excel files".into());
+        }
+        let bytes = context::read_limited(&args.file, MAX_OFFICE)?;
+        let import = tegas_office::import_md(&bytes).map_err(|e| e.to_string())?;
+        office(args, import)?
     } else {
         let format = tegas_data::Format::from_name(&name)
-            .ok_or("the name must end in .docx, .xlsx, .yaml, .yml, .json or .toml")?;
+            .ok_or("the name must end in .docx, .xlsx, .md, .yaml, .yml, .json or .toml")?;
         if args.use_source {
             return Err("--use-source is only for Word and Excel files".into());
         }

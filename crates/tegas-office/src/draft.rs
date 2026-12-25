@@ -133,6 +133,12 @@ impl Draft {
                 if core.contains('`') {
                     self.drop_note("A code mark was left out");
                 } else {
+                    // In a table a bare `|` ends the cell.
+                    let core = if cell {
+                        core.replace('|', "\\|")
+                    } else {
+                        core.to_string()
+                    };
                     inner = format!("`{core}`");
                 }
             }
@@ -389,6 +395,33 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             flush(&mut draft, &mut code);
         }
         match block {
+            Block::Code { language, text } => {
+                in_list = false;
+                let text: String = text
+                    .chars()
+                    .filter(|&c| c == '\t' || c == '\n' || !value::is_forbidden(c))
+                    .collect();
+                let longest = text
+                    .lines()
+                    .map(|l| l.trim_start().bytes().take_while(|&b| b == b'`').count())
+                    .max()
+                    .unwrap_or(0);
+                let fence = "`".repeat((longest + 1).max(3));
+                let end = if text.is_empty() { "" } else { "\n" };
+                draft.block(&format!("{fence}{language}\n{text}{end}{fence}"));
+            }
+            Block::Picture { alt, path } => {
+                in_list = false;
+                let alt = clean(&alt).trim().to_string();
+                let alt = if alt.is_empty() {
+                    draft.drop_note("A picture has no description. Write one");
+                    "Picture".to_string()
+                } else {
+                    alt
+                };
+                draft.drop_note(format!("A picture is not copied. Attach its file: {path}"));
+                draft.block(&format!("![{}]({path})", escape(&alt)));
+            }
             Block::Paragraph(Kind::Code, runs) => {
                 in_list = false;
                 // A line break inside the paragraph starts a new line.

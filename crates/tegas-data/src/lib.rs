@@ -16,6 +16,7 @@
 #![forbid(unsafe_code)]
 
 mod check;
+mod csv;
 mod import;
 mod openapi;
 mod proto;
@@ -43,6 +44,8 @@ pub enum Target {
     OpenApiYaml,
     JsonSchema,
     Proto,
+    /// One table of the document.
+    Csv,
 }
 
 impl Target {
@@ -58,6 +61,7 @@ impl Target {
         Target::OpenApiYaml,
         Target::JsonSchema,
         Target::Proto,
+        Target::Csv,
     ];
 
     pub fn name(self) -> &'static str {
@@ -73,6 +77,7 @@ impl Target {
             Target::OpenApiYaml => "openapi-yaml",
             Target::JsonSchema => "json-schema",
             Target::Proto => "proto",
+            Target::Csv => "csv",
         }
     }
 
@@ -92,6 +97,9 @@ pub enum Loss {
     Operations,
     /// `proto`: a field that may be null becomes `optional`.
     Nullable,
+    /// `csv`: a text that a spreadsheet may run as a formula is written as it
+    /// is.
+    FormulaCells,
 }
 
 impl Loss {
@@ -100,6 +108,7 @@ impl Loss {
         Loss::Services,
         Loss::Operations,
         Loss::Nullable,
+        Loss::FormulaCells,
     ];
 
     pub fn name(self) -> &'static str {
@@ -108,6 +117,7 @@ impl Loss {
             Loss::Services => "services",
             Loss::Operations => "operations",
             Loss::Nullable => "nullable",
+            Loss::FormulaCells => "formula-cells",
         }
     }
 
@@ -121,7 +131,8 @@ impl Loss {
 pub struct Request<'a> {
     pub target: Target,
     /// The section keys of the `{data}` sections to take. Empty takes the
-    /// only one, or all of them for `kubernetes`.
+    /// only one, or all of them for `kubernetes`. For `csv`, the section
+    /// that holds the table.
     pub sections: &'a [&'a str],
     /// The record for `json-schema`.
     pub record: Option<&'a str>,
@@ -188,6 +199,7 @@ pub fn export(report: &tegas_core::Report, request: &Request) -> Result<String, 
         return stop("The document has errors. Fix them first: run `tegas check`.");
     };
     match request.target {
+        Target::Csv => csv::table(report, request),
         Target::OpenApiJson | Target::OpenApiYaml => openapi::openapi(report, model, request),
         Target::JsonSchema => openapi::json_schema(report, model, request),
         Target::Proto => proto::proto(model, request),

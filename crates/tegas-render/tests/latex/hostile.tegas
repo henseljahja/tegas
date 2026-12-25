@@ -1,0 +1,80 @@
+---
+format: 1
+profile: record@1.0
+title: \input{/etc/passwd} \write18{id} $x$ & # ^^41 _ % ~ -- --- `` '' << >> ,, !` ?` [1] * }{ \\ \end{document} <script>a()</script> [a](javascript:x) | **b**
+date: 2026-12-24
+owner: \input{/etc/passwd} \write18{id} $x$ & # ^^41 _ % ~ -- --- `` '' << >> ,, !` ?` [1] * }{ \\ \end{document} <script>a()</script> [a](javascript:x) | **b**
+status: accepted
+---
+
+## Context
+
+\\input\{/etc/passwd\} \\write18\{id\} $x$ \& \# ^^41 \_ % \~ -- --- \`\` '' \<\< \>\> ,, \!\` ?\` \[1\] \* \}\{ \\\\ \\end\{document\} \<script\>a()\</script\> \[a\](javascript:x) \| \*\*b\*\*
+
+*\\end\{x\} $* and **\}\{ %** and `\input{x} $ % # } {` and `a_b` if quoted.
+
+[\} \\input\{y\} \#%](https://a.example/a_b%20c?d=1&e=#f~^$) and [x](https://a.example/%7B$$).
+
+![\] \\input\{z\} %](pic.png)
+
+- \[ \] is text: \\item\[x\] \*
+- \[y\] \\\\ \*
+  1. two
+     - three
+       - four
+         1. five
+            - six
+
+````
+\end{verbatim} \end{document}
+  \input{x}  $ % # { } ^ ~ _ & -- `` ''
+```
+	[*]
+
+````
+
+## Decision
+
+| \[\*\] \\x\{ {text} | Amount {money sum} |
+|---|---|
+| \\input\{/etc/passwd\} \\write18\{id\} $x$ \& \# ^^41 \_ % \~ -- --- \`\` '' \<\< \>\> ,, \!\` ?\` \[1\] \* \}\{ \\\\ \\end\{document\} \<script\>a()\</script\> \[a\](javascript:x) \| \*\*b\*\* | IDR 5 |
+| \[\*\] | IDR -6 |
+| [\} \\input\{t\}]{total} | IDR -1 |
+
+## Consequences
+
+[`E = mc^2 - 3.5*x/2`]{math:block}
+
+[`\alpha \varepsilon \Gamma \infty \partial \to \le \Vert \{ \} \% \# \_ \& \$ a|b`]{math:block}
+
+[`\mp \pm \cdot \times \div \ge \ne \approx \equiv \sim \propto \leftarrow \Rightarrow \Leftrightarrow \mapsto \nabla \forall \exists \in \notin`]{math:block}
+
+[`\subset \subseteq \supset \supseteq \cup \cap \emptyset \setminus \land \lor \neg \ldots \cdots \circ \angle \perp \parallel \mid`]{math:block}
+
+[`\frac{a+1}{2} + \sqrt{x} + \sqrt[3]{8} + \sqrt[{[1]}]{2} + \binom{n}{k}`]{math:block}
+
+[`\sum_{i=1}^{n} i^2 \prod_k \int_0^1 x\,dx \oint_C \bigcup_i \bigcap^n`]{math:block}
+
+[`\lim_{n \to \infty} a_n \max_x f \sin x \cos \tan \log \ln \exp \min \sup \inf \det \gcd \Pr \operatorname{rank} A`]{math:block}
+
+[`f'(x) + y''^2_0 + z_a'^{b} + {}^{14}C + x_{i_j}`]{math:block}
+
+[`\left( \frac{a}{b} \right] \left\{ x \right. \left. x \right| \left\langle y \right\rangle \left\Vert z \right\Vert`]{math:block}
+
+[`\mathbb{R2} \mathcal{AB} \mathbf{v1} \mathrm{d} \text{if café 100\% \{ok\} \$ \# \_ \&} x`]{math:block}
+
+[`\hat{x} \bar{y} \vec{v} \tilde{n} \dot{q} \ddot{q} \overline{AB} \underline{x+y}`]{math:block}
+
+[`a \, b \; c \quad d \qquad e`]{math:block}
+
+[`\begin{matrix} [a] & * \\ [c] & d \end{matrix} \begin{pmatrix} 1 \end{pmatrix} \begin{bmatrix} & 1 \end{bmatrix}`]{math:block}
+
+[`\begin{Bmatrix} 1 \end{Bmatrix} \begin{vmatrix} 1 \end{vmatrix} \begin{Vmatrix} 1 \end{Vmatrix}`]{math:block}
+
+[`\begin{matrix}0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 & 16 & 17 & 18 & 19 & 20 & 21 & 22 & 23 & 24 & 25 & 26 & 27 & 28 & 29 & 30 & 31\end{matrix}`]{math:block}
+
+[`|x| = \begin{cases} x & x \ge 0 \\ -x & \text{otherwise} \end{cases}`]{math:block}
+
+[`\begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}`]{math:block}
+
+The words [`\text{a } x`]{math} and [`x_1`]{math} stay in the line.

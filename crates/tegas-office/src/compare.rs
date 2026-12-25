@@ -118,6 +118,8 @@ fn docx_lines(read: &Docx, images: &HashMap<String, String>) -> Vec<String> {
                 let sha = images.get(sha).unwrap_or(sha);
                 out.push(format!("picture: {alt} (sha256 {sha})"));
             }
+            // Only from Markdown, and a Markdown file holds no source.
+            Block::Code { .. } | Block::Picture { .. } => {}
         }
     }
     // Programs number their header and footer parts in different orders.

@@ -18,6 +18,12 @@ pub enum To {
     Pdf,
     Docx,
     Xlsx,
+    /// GitHub Flavored Markdown
+    Md,
+    /// A .tex file for LuaLaTeX or XeLaTeX. Its PDF is not the signed PDF
+    Latex,
+    /// One table
+    Csv,
     Json,
     Yaml,
     Toml,
@@ -53,14 +59,15 @@ pub struct Args {
     /// An older version, to stop changes that break old programs
     #[arg(long, value_name = "FILE")]
     baseline: Option<PathBuf>,
-    /// The key of a `{data}` section to take
+    /// The key of a `{data}` section to take, or for csv of the section with
+    /// the table
     #[arg(long, value_name = "KEY")]
     section: Vec<String>,
     /// The record, for json-schema
     #[arg(long, value_name = "NAME")]
     record: Option<String>,
-    /// Allow a loss: big-numbers, services, operations, nullable, long-numbers
-    /// or tables-only
+    /// Allow a loss: big-numbers, services, operations, nullable,
+    /// formula-cells, long-numbers or tables-only
     #[arg(long, value_name = "LOSS")]
     allow: Vec<String>,
     /// xlsx: write the tables and leave out everything else
@@ -132,6 +139,27 @@ fn theme(global: &Global, report: &Report) -> Result<Theme, String> {
     Theme::parse(id, &bytes).map_err(|e| e.to_string())
 }
 
+/// Writes the pictures of a LaTeX file into its folder. None is written when
+/// one of them may not be.
+fn write_beside(
+    output: Option<&Path>,
+    files: &[(String, Vec<u8>)],
+    force: bool,
+) -> Result<(), String> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let output = output.ok_or("the document has pictures. Name the output with -o FILE")?;
+    let folder = folder(output, None);
+    for (name, _) in files {
+        state::may_write(&folder.join(name), force)?;
+    }
+    for (name, bytes) in files {
+        state::write(&folder.join(name), bytes, force)?;
+    }
+    Ok(())
+}
+
 pub fn run(args: &Args, global: &Global) -> Result<Outcome, String> {
     if let Some(path) = &args.output {
         state::may_write(path, args.force)?;
@@ -195,8 +223,18 @@ pub fn run(args: &Args, global: &Global) -> Result<Outcome, String> {
             };
             made.map_err(|e| e.to_string())?
         }
+        To::Md => tegas_render::render_markdown(&report, &theme(global, &report)?)
+            .map_err(|e| e.to_string())?
+            .into_bytes(),
+        To::Latex => {
+            let made = tegas_render::render_latex(&report, &theme(global, &report)?, &files)
+                .map_err(|e| e.to_string())?;
+            write_beside(args.output.as_deref(), &made.files, args.force)?;
+            made.tex.into_bytes()
+        }
         _ => {
             let target = match args.to {
+                To::Csv => Target::Csv,
                 To::Json => Target::Json,
                 To::Yaml => Target::Yaml,
                 To::Toml => Target::Toml,

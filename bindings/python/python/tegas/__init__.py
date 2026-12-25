@@ -122,11 +122,14 @@ def export(
     )
     if answer["output"] is not None:
         answer["output"] = base64.b64decode(answer["output"])
+    # `latex`: the pictures that must be beside the file.
+    for item in answer.get("files", []):
+        item["data"] = base64.b64decode(item["data"])
     return answer
 
 
 def import_file(name, content, title=None, use_source=False, themes=None):
-    """A draft from a .docx, .xlsx, .yaml, .json or .toml file. Check it."""
+    """A draft from a .docx, .xlsx, .md, .yaml, .json or .toml file. Check it."""
     answer = _call(
         "import",
         name=name,

@@ -58,6 +58,16 @@ pub(crate) enum Block {
         kind: &'static str,
         bytes: Vec<u8>,
     },
+    /// Only from Markdown: a code block with its language.
+    Code {
+        language: String,
+        text: String,
+    },
+    /// Only from Markdown: a picture that stays where it is.
+    Picture {
+        alt: String,
+        path: String,
+    },
 }
 
 #[derive(Debug, Default)]

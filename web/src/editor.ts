@@ -51,6 +51,8 @@ async function examplesOf(sample: string): Promise<[string, Uint8Array][]> {
 }
 
 const extensions: Record<string, string> = {
+  md: "md",
+  latex: "tex",
   csv: "csv",
   xlsx: "xlsx",
   json: "json",
@@ -67,6 +69,8 @@ const extensions: Record<string, string> = {
 };
 
 const formatName: Record<string, string> = {
+  md: "Markdown",
+  latex: "LaTeX",
   csv: "CSV",
   xlsx: "Excel",
   json: "JSON",
@@ -87,6 +91,7 @@ const blockKind: Record<string, Key> = {
   record: "blockRecord",
   operation: "blockOperation",
   data: "blockData",
+  document: "blockDocument",
 };
 
 const state = {
@@ -248,7 +253,6 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
 
   function exporter(): Node[] {
     if (result.errors) return [h("p", {}, t("exportNeedsNoErrors"))];
-    if (!result.blocks.length) return [h("p", {}, t("nothingToExport"))];
     const block = h("select", {});
     for (const b of result.blocks) {
       block.append(h("option", { value: b.id }, `${t(blockKind[b.id.split(":")[0]!]!)}: ${b.title}`));
@@ -268,9 +272,18 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     const run = (allow: string) => {
       output.replaceChildren();
       try {
-        const bytes = tegas.export_block(
-          new TextEncoder().encode(area.value), names(), block.value, format.value, allow,
-        );
+        const source = new TextEncoder().encode(area.value);
+        if (block.value === "document:") {
+          const made = new tegas.Preview();
+          for (const [name, bytes] of state.files) made.attach(name, bytes.slice());
+          const bytes = made.document(source, format.value);
+          made.free();
+          // LaTeX with pictures is a zip.
+          const zip = format.value === "latex" && bytes[0] === 0x50 && bytes[1] === 0x4b;
+          save(`${state.name.replace(/\.tegas$/i, "")}.${zip ? "zip" : extensions[format.value]}`, bytes);
+          return;
+        }
+        const bytes = tegas.export_block(source, names(), block.value, format.value, allow);
         const stem = block.value.split(":")[1]!;
         const base = block.value.startsWith("table:") ? `table-${Number(stem) + 1}` : stem;
         save(`${base}.${extensions[format.value]}`, bytes);

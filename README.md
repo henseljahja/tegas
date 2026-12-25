@@ -40,6 +40,9 @@ tegas export k8s config.tegas
 tegas export openapi api.tegas          # also openapi-yaml
 tegas export json-schema api.tegas --record Order
 tegas export proto api.tegas            # needs `package` in the {api} section
+tegas export md report.tegas            # GitHub Flavored Markdown
+tegas export csv report.tegas --section costs   # one table
+tegas export latex report.tegas -o report.tex   # its PDF is not the signed PDF
 tegas check response.json --against Order --schema api.tegas
 ```
 
@@ -50,7 +53,7 @@ A target that cannot say something in your document stops with an error. `--allo
 ## Import
 
 ```sh
-tegas import report.docx -o draft.tegas   # also .xlsx, .yaml, .json, .toml
+tegas import report.docx -o draft.tegas   # also .xlsx, .md, .yaml, .json, .toml
 ```
 
 The result is a draft with a list of what was guessed or dropped. Check it yourself.
@@ -98,7 +101,7 @@ The exit code of `verify` is 0 if everything passed, 1 if something failed, 2 if
 
 Try it: <https://straventa.github.io/tegas/> (a demo with no login set up, so do not sign there).
 
-A static web app, with no server of ours, has two pages. The signing page opens, reads, signs, merges, checks and finalizes sealed files. The editor checks a `.tegas` text as you type, previews it and exports one block. Both speak English and Indonesian; the checker's own messages are in English. No login registration is built in, so read [web/README.md](web/README.md) to build and host it.
+A static web app, with no server of ours, has two pages. The signing page opens, reads, signs, merges, checks and finalizes sealed files. The editor checks a `.tegas` text as you type, previews it and exports one block, or the whole document as Markdown or LaTeX. Both speak English and Indonesian; the checker's own messages are in English. No login registration is built in, so read [web/README.md](web/README.md) to build and host it.
 
 ## e-Meterai
 

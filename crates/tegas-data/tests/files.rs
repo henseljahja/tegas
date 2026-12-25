@@ -473,3 +473,30 @@ fn numbers_outside_the_range_of_a_double() {
         assert!(export(&json(n), &Request::new(Target::Yaml)).is_ok(), "{n}");
     }
 }
+
+#[test]
+fn csv_takes_a_section_and_names_the_loss_for_formulas() {
+    let source = "---\nformat: 1\nprofile: record@1.0\ntitle: A\ndate: 2026-12-24\nowner: Hana\nstatus: accepted\n---\n\n## Context\n\nA.\n\n## Decision\n\nYes.\n\n## Consequences\n\nB.\n\n## Costs\n\n| Item {text} |\n|-------------|\n| =1+1        |\n| \\@SUM(A1)   |\n| ＝1         |\n| -1+2        |\n| +62         |\n\n## Parts\n\n| Item {text} |\n|-------------|\n| \"a\", b      |\n";
+    let report = tegas_core::check(source.as_bytes(), &Default::default());
+    assert!(!report.has_errors(), "{:?}", report.diagnostics);
+    let write = |sections: &[&str], allow: &[tegas_data::Loss]| {
+        let mut request = tegas_data::Request::new(tegas_data::Target::Csv);
+        request.sections = sections;
+        request.allow = allow;
+        tegas_data::export(&report, &request)
+    };
+    assert_eq!(
+        write(&["parts"], &[]).unwrap(),
+        "item\r\n\"\"\"a\"\", b\"\r\n"
+    );
+    let stopped = write(&["costs"], &[]).unwrap_err();
+    assert_eq!(stopped.loss, Some(tegas_data::Loss::FormulaCells));
+    // Allowed, and not one character is changed.
+    assert_eq!(
+        write(&["costs"], &[tegas_data::Loss::FormulaCells]).unwrap(),
+        "item\r\n=1+1\r\n@SUM(A1)\r\n＝1\r\n-1+2\r\n+62\r\n"
+    );
+    for sections in [&[][..], &["none"], &["costs", "parts"]] {
+        assert!(write(sections, &[]).is_err(), "{sections:?}");
+    }
+}

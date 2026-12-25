@@ -1,0 +1,8 @@
+{
+  "about": "A text that a spreadsheet may run as a formula.",
+  "spec": "TARGETS 15",
+  "format": "unchanged",
+  "targets": {
+    "csv": "stops"
+  }
+}

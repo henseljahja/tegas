@@ -115,7 +115,7 @@ test("tree, export, import and verify, as the command", () => {
 
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "tegas-"));
   try {
-    for (const to of ["pdf", "docx"]) {
+    for (const to of ["pdf", "docx", "md", "latex"]) {
       const out = path.join(folder, `out.${to}`);
       assert.equal(command(["export", to, sample, "-o", out]).code, 0);
       assert.deepEqual(tegas.export(source, to).output, read(out), to);

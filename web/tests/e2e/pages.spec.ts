@@ -82,6 +82,8 @@ test("the editor checks, fixes, previews and exports", async ({ page }, info) =>
   expect((await exported(/^Record:/, "json-schema")).toString()).toContain("$schema");
   expect((await exported(/^Table:/, "csv")).toString()).toContain("\r\n");
   expect((await exported(/^Table:/, "xlsx")).subarray(0, 2).toString()).toBe("PK");
+  expect((await exported(/^Whole document:/, "md")).toString()).toMatch(/^# /);
+  expect((await exported(/^Whole document:/, "latex")).toString()).toContain("\\documentclass");
   await fits(page);
   await shot(page, info, "editor-export");
 

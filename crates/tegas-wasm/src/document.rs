@@ -90,6 +90,37 @@ impl Preview {
     }
 
     pub fn html(&self, source: &[u8]) -> Result<String, String> {
+        let (report, theme) = self.open(source)?;
+        tegas_render::render_html(&report, &theme, &self.names)
+            .map_err(|e| error(None, &e.to_string()))
+    }
+
+    /// The whole document as `md` or `latex`. LaTeX with pictures is a zip of
+    /// the .tex file and the pictures.
+    pub fn document(&self, source: &[u8], format: &str) -> Result<Vec<u8>, String> {
+        let (report, theme) = self.open(source)?;
+        let fail = |e: tegas_render::RenderError| error(None, &e.to_string());
+        match format {
+            "md" => tegas_render::render_markdown(&report, &theme)
+                .map(String::into_bytes)
+                .map_err(fail),
+            "latex" => {
+                let made =
+                    tegas_render::render_latex(&report, &theme, &self.names).map_err(fail)?;
+                if made.files.is_empty() {
+                    return Ok(made.tex.into_bytes());
+                }
+                let mut parts = vec![("document.tex".to_string(), made.tex.into_bytes())];
+                parts.extend(made.files);
+                tegas_office::zip::write(&parts).map_err(|e| error(None, &e.message))
+            }
+            _ => Err(error(None, "That format is not known.")),
+        }
+    }
+}
+
+impl Preview {
+    fn open(&self, source: &[u8]) -> Result<(Report, Theme), String> {
         let names: Vec<&str> = self.names.keys().map(String::as_str).collect();
         let report = check_with(source, &names.join("\n"));
         let id = report
@@ -100,8 +131,7 @@ impl Preview {
         let bytes = tegas_theme::builtin_theme(id)
             .ok_or_else(|| error(None, "This page knows only the built-in themes."))?;
         let theme = Theme::parse(id, bytes).map_err(|e| error(None, &e.to_string()))?;
-        tegas_render::render_html(&report, &theme, &self.names)
-            .map_err(|e| error(None, &e.to_string()))
+        Ok((report, theme))
     }
 }
 
