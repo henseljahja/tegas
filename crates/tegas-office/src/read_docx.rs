@@ -563,8 +563,20 @@ impl Reader<'_> {
             match node.tag_name().name() {
                 "r" => self.run(node, paragraph, base),
                 "hyperlink" => {
+                    if let Some(tip) = attr(node, "tooltip").filter(|t| !t.is_empty()) {
+                        self.odd(format!("the title of a link: {tip}"));
+                    }
                     let link: Option<Rc<str>> = match (attr(node, "id"), attr(node, "anchor")) {
-                        (Some(id), _) => self.links.get(id).cloned(),
+                        (Some(id), anchor) => {
+                            if let Some(anchor) = anchor {
+                                self.odd(format!("the place inside a linked page: {anchor}"));
+                            }
+                            let found = self.links.get(id).cloned();
+                            if found.is_none() {
+                                self.odd("a link whose address is missing");
+                            }
+                            found
+                        }
                         (None, Some(anchor)) => Some(
                             self.bookmarks
                                 .get(anchor)
@@ -724,13 +736,17 @@ impl Reader<'_> {
                     }
                     _ => self.odd("field code outside a field"),
                 },
-                "drawing" => self.drawing(part, paragraph),
+                "drawing" => self.drawing(part, paragraph, base.link.as_deref()),
                 "pict" | "object" => {
                     let shape: String = part
                         .descendants()
                         .filter_map(|n| attr(n, "string").or_else(|| n.text()))
                         .collect();
                     self.odd(format!("drawing or embedded object: {}", shape.trim()));
+                    let href = part.descendants().filter_map(|n| attr(n, "href"));
+                    for link in base.link.as_deref().into_iter().chain(href) {
+                        self.odd(format!("the link of a picture: {link}"));
+                    }
                 }
                 "footnoteReference" | "endnoteReference" | "commentReference" => {
                     self.odd("note or comment mark");
@@ -790,7 +806,35 @@ impl Reader<'_> {
         }
     }
 
-    fn drawing(&mut self, node: Node, paragraph: &mut Paragraph) {
+    /// The links of a picture, around it or on it, which a draft cannot keep.
+    fn picture_links(&mut self, node: Node, around: Option<&str>) {
+        if let Some(link) = around {
+            self.odd(format!("the link of a picture: {link}"));
+        }
+        for part in node.descendants().filter(Node::is_element) {
+            let name = part.tag_name().name();
+            if matches!(name, "docPr" | "cNvPr") {
+                if let Some(title) = attr(part, "title").filter(|t| !t.is_empty()) {
+                    self.odd(format!("the title of a picture: {title}"));
+                }
+            }
+            if matches!(name, "hlinkClick" | "hlinkHover") {
+                if let Some(tip) = attr(part, "tooltip").filter(|t| !t.is_empty()) {
+                    self.odd(format!("the title of a link: {tip}"));
+                }
+                match attr(part, "id").and_then(|id| self.rels.get(id)) {
+                    Some(rel) => {
+                        let link = format!("the link of a picture: {}", rel.target);
+                        self.odd(link);
+                    }
+                    None => self.odd("a link whose address is missing"),
+                }
+            }
+        }
+    }
+
+    fn drawing(&mut self, node: Node, paragraph: &mut Paragraph, link: Option<&str>) {
+        self.picture_links(node, link);
         let find = |name: &str| node.descendants().find(|n| n.tag_name().name() == name);
         let alt = find("docPr")
             .and_then(|n| attr(n, "descr"))
@@ -1028,6 +1072,9 @@ impl Reader<'_> {
                 .collect();
             if !paragraph.images.is_empty() {
                 self.odd(format!("picture in a {what}"));
+            }
+            for link in paragraph.runs.iter().filter_map(|r| r.link.as_deref()) {
+                self.odd(format!("link in a {what}: {link}"));
             }
             if !text.trim().is_empty() && self.seen.insert((what, text.clone())) {
                 self.out.around.push((what, text));

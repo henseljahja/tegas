@@ -100,8 +100,8 @@ impl Draft {
     }
 
     /// The plain text of runs. What that loses is said.
-    fn flat(&mut self, runs: &[Run], place: &str) -> String {
-        let (text, lost) = flat(runs, place);
+    fn flat(&mut self, runs: &[Run], place: &str, all_code: bool) -> String {
+        let (text, lost) = flat(runs, place, all_code);
         for what in lost {
             self.drop_note(what);
         }
@@ -154,6 +154,9 @@ impl Draft {
                     };
                     inner = format!("`{core}`");
                 }
+            }
+            if !marks && (run.bold || run.italic) {
+                self.drop_note("Bold or italic was left out");
             }
             if marks && (run.bold || run.italic) {
                 // A mark may not touch a letter or digit on the outside.
@@ -397,8 +400,8 @@ fn plain(runs: &[Run]) -> String {
 }
 
 /// The text of runs that become plain text, and what that loses. `place` says
-/// where the text goes.
-fn flat(runs: &[Run], place: &str) -> (String, Vec<String>) {
+/// where the text goes, and `all_code` that code marks mean nothing there.
+fn flat(runs: &[Run], place: &str, all_code: bool) -> (String, Vec<String>) {
     let mut lost = Vec::new();
     for run in runs {
         if run.hidden {
@@ -414,8 +417,10 @@ fn flat(runs: &[Run], place: &str) -> (String, Vec<String>) {
         if run.struck {
             lost.push("Struck-out text was kept without the line through it".to_string());
         }
-        // A code block is all code.
-        if run.code && place != "a code block" {
+        if (run.bold || run.italic) && !run.text.trim().is_empty() {
+            lost.push("Bold or italic was left out".to_string());
+        }
+        if run.code && !all_code {
             lost.push("A code mark was left out".to_string());
         }
         if let Some(link) = &run.link {
@@ -478,7 +483,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             Block::Paragraph(Kind::Code, runs) => {
                 in_list = false;
                 // A line break inside the paragraph starts a new line.
-                let text = draft.flat(&runs, "a code block");
+                let text = draft.flat(&runs, "a code block", true);
                 code.extend(text.split(['\n', '\r']).map(|line| {
                     line.chars()
                         .filter(|&c| c == '\t' || !value::is_forbidden(c))
@@ -487,7 +492,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             }
             Block::Paragraph(Kind::Title, runs) if title.is_empty() => {
                 // A title is plain text: it holds no formula and no line.
-                title = draft.flat(&runs, "the title");
+                title = draft.flat(&runs, "the title", false);
             }
             Block::Paragraph(Kind::Title, runs) => {
                 in_list = false;
@@ -522,7 +527,10 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     Some(wanted) => {
                         numbers[level] = numbers[level].saturating_add(1);
                         if numbers[level] != wanted {
-                            draft.drop_note("A numbered list was numbered again from 1");
+                            draft.drop_note(format!(
+                                "A numbered list was numbered again from 1: {wanted} became {}",
+                                numbers[level]
+                            ));
                         }
                         format!("{}. ", numbers[level])
                     }
@@ -586,7 +594,9 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     );
                     (vec!["Field".into(), "Value".into()], &rows[..])
                 } else {
-                    let names = rows[0].iter().map(|c| draft.flat(&c.runs, "a header cell"));
+                    let names = rows[0]
+                        .iter()
+                        .map(|c| draft.flat(&c.runs, "a header cell", false));
                     (names.collect(), &rows[1..])
                 };
                 names.resize(width, String::new());
@@ -607,7 +617,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     rich.push(
                         row.iter()
                             .map(|c| {
-                                let lost = flat(&c.runs, "a typed column").1;
+                                let lost = flat(&c.runs, "a typed column", false).1;
                                 (draft.inline(&c.runs, true, true), lost)
                             })
                             .collect::<Vec<_>>(),
