@@ -161,6 +161,35 @@ We took the variable fonts from `github.com/google/fonts` at commit `ba5b6e57f9b
 
 Regular and bold text looked right when rendered. One oddity: the embedded Host Grotesk is named `HostGrotesk-Light` in the PDF for both weights, because Light is the file's default name. We did not take a JetBrains Mono italic, so italic code is untested.
 
+## Fonts for the other styles
+
+Added 2026-12-25. Same repository and commit as above, folders `ofl/stixtwotext`, `ofl/archivonarrow` and `ofl/atkinsonhyperlegiblenext`. All under the SIL Open Font License 1.1; the licence text of each is beside the files. The STIX licence reserves only the name "TM Math", so a cut-down file keeps its own name. The other two declare no reserved name.
+
+| Font | Upstream | Copyright |
+|---|---|---|
+| STIX Two Text | github.com/stipub/stixfonts | 2001-2021 The STIX Fonts Project Authors |
+| Archivo Narrow | github.com/Omnibus-Type/ArchivoNarrow | 2019 The Archivo Narrow Project Authors |
+| Atkinson Hyperlegible Next | github.com/googlefonts/atkinson-hyperlegible-next | 2020-2024 The Atkinson Hyperlegible Next Project Authors |
+
+| File (renamed, without `[wght]`) | Bytes | sha256 |
+|---|---|---|
+| STIXTwoText.ttf, cut | 109,872 | `3f850f6580a81af929d2c7ec395295cb6a71ade33c58fb6a82302da11cd9e5e5` |
+| STIXTwoText-Italic.ttf, cut | 119,652 | `69ecb8782b2fe2185337d224d270363103d6fda224576d48ac7821f24b68b0db` |
+| ArchivoNarrow.ttf | 93,304 | `adbe027f625c8393ae0f6e174e32e233dda485bc3eda5153ce428275394ef97f` |
+| ArchivoNarrow-Italic.ttf | 98,456 | `147c09214be086bf1c70311ffb66f4f5a252e48f828f1d49e35ae56951016cc6` |
+| AtkinsonHyperlegibleNext.ttf | 114,552 | `5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745` |
+| AtkinsonHyperlegibleNext-Italic.ttf | 123,916 | `ce9cffed32742ad2d9238c561a93220385e5934cdc02b8eb4097a50efa957dc6` |
+
+STIX Two Text is cut to Latin and the signs documents use, from the upstream files (`STIXTwoText[wght].ttf`, 418,956 bytes, sha256 `7962b8b7811e6a896c9a91a0bccbb5241047770eb24d4997c5cb5fe21d5c0df2`; `STIXTwoText-Italic[wght].ttf`, 454,368 bytes, sha256 `88c0e2e316eaff56eddc9e51e4850317e2a1e490bbf758b2dec4793aedba9c74`). The result is committed; a build never cuts a font. It was made with `hb-subset` of HarfBuzz 14.2.1, for each of the two files:
+
+```sh
+hb-subset 'STIXTwoText[wght].ttf' \
+  --unicodes=20-7E,A0-17F,218-21B,2C6-2DD,300-308,1E00-1EFF,2009-2015,2018-201E,2020-2022,2026,202F,2030,2032,2033,2039,203A,2044,2070-209C,20A0-20BF,2116,2122,2190-2193,2212,2248,2260,2264,2265 \
+  --layout-features='kern,liga,mark,mkmk,ccmp,lnum,tnum' -o STIXTwoText.ttf
+```
+
+What was checked (fontTools 4.63.0): all of printable ASCII is in every file. Spaces are 0.225 to 0.235 em in STIX Two Text, 0.228 em in Archivo Narrow and 0.28 em in Atkinson Hyperlegible Next. Digits have one width in STIX Two Text and Archivo Narrow. In Atkinson Hyperlegible Next they differ unless the `tnum` feature is on, so tables turn it on. Some signs are not in a family (for example the won, baht and peso signs); they come from the symbols font, as SPEC section 15 says.
+
 ## Not decided here
 
 Other engines were not measured. If 6 MB is too much for phones, the design's fallback applies: seal and finalize on desktop only. A test on real phones decides.
