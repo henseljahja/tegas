@@ -137,16 +137,18 @@ fn assert_fonts(id: &str, name: &str, theme: &Theme, maths: bool, pages: &[Page]
     }
 }
 
+/// A length of a theme in points.
+fn pt(length: &tegas_theme::Length) -> f64 {
+    let number: f64 = length.number.to_string().parse().unwrap();
+    match length.unit {
+        tegas_theme::Unit::Mm => number * 72.0 / 25.4,
+        tegas_theme::Unit::Pt => number,
+    }
+}
+
 /// All text in the order it is laid out, without spaces, the foot of the pages
 /// and the names of table columns, which a new page repeats.
 fn words(theme: &Theme, source: &Source, pages: &[Page]) -> String {
-    let pt = |length: &tegas_theme::Length| {
-        let number: f64 = length.number.to_string().parse().unwrap();
-        match length.unit {
-            tegas_theme::Unit::Mm => number * 72.0 / 25.4,
-            tegas_theme::Unit::Pt => number,
-        }
-    };
     let packed = |text: &str| -> String {
         text.chars()
             .filter(|c| !c.is_whitespace() && *c != MARK)
@@ -530,6 +532,43 @@ fn large_sizes_never_print_text_over_text() {
                     assert_ne!(*id, "grid@1.0");
                 }
             });
+        }
+    });
+}
+
+/// A list of facts has a label column as wide as its longest label, so that
+/// label and the longest word of a value must both fit. Else the label stands
+/// above the value.
+#[test]
+fn a_long_label_leaves_room_for_its_value() {
+    let profile = r#"{"profile-format": 1, "rule-set": 1, "name": "facts", "version": "1.0",
+        "title": "Facts", "untagged-total": "error",
+        "fields": {"of-the-one-who-has-to-pay-for-all-of-it": "text"}, "rules": []}"#;
+    let report = tegas_core::check(
+        b"---\nformat: 1\nprofile: facts@1.0\ntitle: A\nof-the-one-who-has-to-pay-for-all-of-it: Procurement\n---\n\nText.\n",
+        &tegas_core::Options {
+            profiles: &|_| Some(profile.as_bytes().to_vec()),
+            ..Default::default()
+        },
+    );
+    assert!(!report.has_errors(), "{:?}", report.diagnostics);
+    let source = ("long label".to_string(), report, Attachments::new());
+    each_style(|id, _| {
+        for table in [20, 30, 40] {
+            let theme = large(tegas_theme::builtin_theme(id).unwrap(), id, 30, table);
+            let name = format!("at {table} pt");
+            assert!(fits(&theme, &source), "{id} {name}");
+            let pages = pages(&theme, &source);
+            assert_readable(id, &name, &pages);
+            // Not in the right margin either.
+            let value = pages
+                .iter()
+                .flat_map(|p| p.runs.iter().map(move |r| (p.width, r)))
+                .find(|(_, r)| r.item.text == "Procurement")
+                .unwrap();
+            let right = value.1.x + value.1.item.width().to_pt();
+            let margin = pt(&theme.margin.right);
+            assert!(right < value.0 - margin + 0.5, "{id} {name}: {right}");
         }
     });
 }

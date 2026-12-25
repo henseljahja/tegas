@@ -257,13 +257,15 @@
     let labels = rows.map(((k, v)) => k)
     let values = rows.map(((k, v)) => v)
     let (label, value) = (widest(labels, plain), widest(values, plain))
+    // In a list the label column takes each label whole.
+    let names = calc.max(0pt, ..labels.map(k => measure(plain(k)).width))
     let count = if room / th.table >= 45 { 3 } else { 2 }
     let column = (room - (count - 1) * 1.2 * th.table) / count
     if lay.facts == "form" and label <= 0.3 * room - 12pt and value <= 0.7 * room - 12pt {
       boxed(rows)
     } else if lay.facts == "columns" and label <= column and widest(values, w => strong(plain(w))) <= column {
       columned(rows, count)
-    } else if label + value + 1.2 * th.table <= room {
+    } else if names + value + 1.2 * th.table <= room {
       pairs(rows)
     } else {
       stacked(rows)
