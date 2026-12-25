@@ -97,7 +97,7 @@ const state = {
   files: new Map<string, Uint8Array>(),
   /** The names in `files` that came with a template, not from the user. */
   examples: new Set<string>(),
-  tab: "problems" as "problems" | "preview" | "export",
+  tab: "preview" as "problems" | "preview" | "export",
   /** Kept when the panel is drawn again after a check. */
   block: "",
   format: "",
@@ -140,7 +140,6 @@ function mayReplace(): boolean {
 
 /** `focus` is the control to go back to when the editor is drawn again. */
 function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
-  main.classList.add("wide");
   setTitle(t("editorTitle"));
   const messages = h("p", { role: "alert" });
   const gutter = h("div", { class: "gutter", "aria-hidden": "true" });
@@ -154,6 +153,8 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     readonly: state.readOnly,
   });
   area.value = state.text;
+  // A file is read from its start.
+  area.setSelectionRange(0, 0);
   const summary = h("p", { role: "status" });
   const panel = h("div", { role: "tabpanel", id: "panel" });
   // The focused button goes away when the fixes are in.
@@ -202,6 +203,8 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     notes.push(h("div", {}), h("div", {}));
     gutter.replaceChildren(...numbers);
     beside.replaceChildren(...notes);
+    // Without notes the text has the whole width.
+    beside.hidden = first.size === 0;
     scroll();
   }
 
@@ -310,7 +313,11 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
       tabs[i]!.tabIndex = name === state.tab ? 0 : -1;
     });
     panel.setAttribute("aria-labelledby", `tab-${state.tab}`);
+    // The preview is made again after each change, and stays where it was read.
+    const read = panel.querySelector(".preview")?.scrollTop ?? 0;
     panel.replaceChildren(...(state.tab === "problems" ? problems() : state.tab === "preview" ? preview() : exporter()));
+    const shown = panel.querySelector(".preview");
+    if (shown) shown.scrollTop = read;
   }
 
   function check(): void {
@@ -321,6 +328,8 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
       : t("noProblems");
     // Writing the same text again would be read aloud again.
     if (summary.textContent !== counts) summary.textContent = counts;
+    const count = result.diagnostics.length;
+    tabs[0]!.replaceChildren(t("tabProblems"), ...(count ? [" ", h("span", { class: "count" }, String(count))] : []));
     area.lang = /^---\n(?:(?!---).*\n)*?lang:\s*([A-Za-z-]+)/.exec(area.value)?.[1] ?? "";
     const inPanel = panel.contains(document.activeElement);
     fix.disabled = state.readOnly || !result.diagnostics.some((d) => d.fix === "safe");
@@ -380,6 +389,11 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     true,
   );
   attach.disabled = state.readOnly;
+  // Under the line of controls, so that a long list of names moves none of them.
+  const attached = state.files.size
+    ? h("p", { class: "hint", id: "attached" }, t("attached", { names: [...state.files.keys()].join(", ") }))
+    : null;
+  if (attached) attach.setAttribute("aria-describedby", attached.id);
 
   main.replaceChildren(
     h(
@@ -389,15 +403,15 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
       state.readOnly ? alertBox("warn", h("p", {}, t("readOnly"))) : null,
       h(
         "div",
-        { class: "row" },
-        field(t("template"), template),
-        load,
+        { class: "toolbar" },
+        h("div", { class: "pick" }, field(t("template"), template), load),
         field(t("openFile"), open),
-        field(t("attachFiles"), attach, state.files.size ? t("attached", { names: [...state.files.keys()].join(", ") }) : undefined),
+        field(t("attachFiles"), attach),
       ),
+      attached,
       h(
         "div",
-        { class: "row" },
+        { class: "row actions-row" },
         fix,
         button(t("saveText"), "secondary", () => {
           state.saved = area.value;

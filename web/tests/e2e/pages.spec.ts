@@ -22,6 +22,8 @@ test("without a registration the page says so, in both languages", async ({ page
   await page.goto("/");
   await expect(page.getByText("No login registration is set up on this page.")).toBeVisible();
   await expect(page.getByText("Signatures are previews.")).toBeVisible();
+  const by = page.getByRole("link", { name: "An open source project by Straventa" });
+  await expect(by).toHaveAttribute("href", "https://straventa.com");
   await page.emulateMedia({ colorScheme: "dark" });
   await fits(page);
   await shot(page, info, "home-no-registration");
@@ -53,10 +55,15 @@ test("the editor checks, fixes, previews and exports", async ({ page }, info) =>
   await page.goto("/editor.html");
   await loadTemplate(page, "api-orders-en");
   await expect(page.getByText("No problems found.").first()).toBeVisible();
+  // The preview opens first, and without notes there is no column for them.
+  await expect(page.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".beside")).toBeHidden();
 
   await source(page).fill((await source(page).inputValue()).replace("---\n\n", "---\n\n\n"));
   await expect(page.getByRole("status")).toContainText("1 warnings");
   await expect(page.locator(".gutter .warning")).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: "Problems" })).toHaveText("Problems 1");
+  await expect(page.locator(".beside")).not.toHaveAttribute("hidden");
   await page.getByRole("button", { name: "Apply safe fixes" }).click();
   await expect(page.getByText("No problems found.").first()).toBeVisible();
   await fits(page);
@@ -148,12 +155,14 @@ test("example files do not stay for a document that the user opens", async ({ pa
   const text = await source(page).inputValue();
   await page.getByLabel("Open a file").setInputFiles({ name: "mine.tegas", mimeType: "text/plain", buffer: Buffer.from(text) });
   // The own document names a file that the user did not attach.
+  await page.getByRole("tab", { name: "Problems" }).click();
   await expect(page.locator(".problems li.error").filter({ hasText: "T1704" })).toHaveCount(1);
 });
 
 test("the focus outline of a problem is not cut off by its list", async ({ page }) => {
   await page.goto("/editor.html");
   await source(page).fill("---\nformat: 1\n---\n\n## A\n\n[x]{count}\n");
+  await page.getByRole("tab", { name: "Problems" }).click();
   const jump = page.locator(".problems .jump").first();
   await jump.focus();
   await page.keyboard.press("Shift+Tab");

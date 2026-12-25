@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); overflow-wrap: anywhere; }
-h1, h2, h3 { font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin: 0 0 12px; }
-h1 { font-size: 30px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.2; margin: 0 0 12px; }
+h1 { font-size: 32px; letter-spacing: -.01em; }
 h2 { font-size: 22px; }
 h3 { font-size: 18px; }
 p { margin: 0 0 12px; }
@@ -11,26 +11,38 @@ a { color: var(--link); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; background: var(--card); padding: 8px 12px; z-index: 1100; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre-wrap; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px 0; border-bottom: 1px solid var(--hair-2); background: var(--card); }
-/* The name: a T on a double underline, then "tegas". */
-.brand { width: 91px; height: 24px; flex: none; background: currentColor; mask: url("./wordmark.svg") left center / contain no-repeat; }
-@media (forced-colors: active) { .brand { background: CanvasText; } }
+.top, main, footer { width: 100%; max-width: 1112px; margin: 0 auto; padding-inline: 16px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; row-gap: 8px; padding-top: 12px; }
+.brand { display: flex; align-items: center; min-height: 44px; }
 .top nav { display: flex; gap: 4px; }
-.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-bottom: 4px double transparent; text-decoration: none; color: var(--ink-2); }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--pill); text-decoration: none; color: var(--ink-2); }
 .top nav a:hover { color: var(--ink); }
-.top nav a[aria-current] { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
+.top nav a[aria-current] { background: var(--signal-100); color: var(--ink); font-weight: 600; }
 .prefs { display: flex; gap: 8px; margin-left: auto; }
-.banner { flex-basis: calc(100% + 32px); margin: 4px -16px 0; padding: 4px 16px; background: var(--warning-50); color: var(--warning-ink); font-size: 14px; }
+.banner { flex-basis: 100%; margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--warning-50); color: var(--warning-ink); font-size: 14px; }
+footer { padding-bottom: 32px; }
+.by { display: inline-block; max-width: 100%; }
+.by img { max-width: 100%; height: auto; }
+/* The editor is wider than the other views, and its frame is as wide. */
+body[data-page="editor"] :is(.top, main, footer) { max-width: 1400px; }
+@media (max-width: 559px) {
+  .prefs { width: 100%; margin: 0; }
+  .prefs select { flex: 1; min-width: 0; }
+}
 
-main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+main { padding-block: 40px 64px; }
 main:focus { outline: none; }
-.stack > * + * { margin-top: 16px; }
-.card { background: var(--card); border: 1px solid var(--hair); border-radius: var(--radius); padding: 16px; min-width: 0; }
-@media (min-width: 720px) { .card { padding: 24px; } h1 { font-size: 38px; } }
+.stack > * + * { margin-top: 24px; }
+.card { background: var(--card); border: 1px solid var(--hair-2); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: 16px; min-width: 0; }
+@media (min-width: 720px) {
+  .top, main, footer { padding-inline: 32px; }
+  .card { padding: 32px; }
+  h1 { font-size: 40px; }
+}
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .spread { justify-content: space-between; }
 
-.btn { min-height: 44px; padding: 0 20px; border-radius: var(--radius); border: 1px solid var(--ink-3); background: transparent; color: var(--ink); font: 600 15px var(--sans); cursor: pointer; }
+.btn { min-height: 44px; padding: 0 20px; border-radius: var(--pill); border: 1px solid var(--ink-3); background: transparent; color: var(--ink); font: 600 15px var(--sans); cursor: pointer; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.secondary:hover, .btn.quiet:hover { background: var(--surface-2); }
@@ -41,6 +53,10 @@ main:focus { outline: none; }
 [aria-invalid="true"] { outline: 2px solid var(--danger); }
 td .hint, .reason { white-space: pre-wrap; }
 .trusted { padding-left: 20px; }
+/* A heading that the page moved the focus to is not a control. */
+h1[tabindex="-1"]:focus { outline: none; }
+.files { list-style: none; margin: 0 0 8px; padding: 0; }
+.files .btn { padding: 0; }
 #trusted-title { margin-top: 24px; }
 
 .field { margin: 0 0 16px; min-width: 0; }
@@ -50,13 +66,23 @@ fieldset { border: 0; padding: 0; margin: 0 0 16px; }
 .choice input { width: 20px; height: 20px; accent-color: var(--signal); }
 .hint { font-size: 14px; color: var(--ink-3); margin: 4px 0 0; }
 input:not([type="radio"], [type="checkbox"]), select, textarea {
-  min-height: 44px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--ink-3); border-radius: var(--radius);
+  min-height: 44px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--ink-3); border-radius: var(--r-md);
   background: var(--card); color: var(--ink); font: inherit;
 }
 .field input:not([type="radio"], [type="checkbox"]), .field select, .field textarea { width: 100%; }
-input[type="file"] { padding: 9px 12px; font-size: 15px; }
+/* The button inside a file input looks like the other buttons. The input stays
+ * the control, so the keyboard and a screen reader use it as before. */
+input[type="file"] { padding: 5px; font-size: 14px; line-height: 32px; color: var(--ink-2); cursor: pointer; }
+input[type="file"]::file-selector-button {
+  height: 32px; margin: 0 12px 0 0; padding: 0 16px; border: 1px solid var(--ink-3); border-radius: var(--pill);
+  background: transparent; color: var(--ink); font: 600 14px var(--sans); cursor: pointer;
+}
+input[type="file"]:hover::file-selector-button { background: var(--surface-2); }
+input[type="file"]:disabled { opacity: .55; cursor: default; }
+/* The one main action of a view, where it is a file to open. */
+input[type="file"].main::file-selector-button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
-.alert { padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--hair); background: var(--surface-2); }
+.alert { padding: 12px 16px; border-radius: var(--r-md); border: 1px solid var(--hair); background: var(--surface-2); }
 .alert > :last-child { margin-bottom: 0; }
 .alert.warn { background: var(--warning-50); color: var(--warning-ink); border-color: var(--warning); }
 .alert.bad { background: var(--danger-50); color: var(--danger-ink); border-color: var(--danger); }
@@ -65,14 +91,11 @@ input[type="file"] { padding: 9px 12px; font-size: 15px; }
 
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
-th { font: 600 13px var(--sans); color: var(--ink-3); text-align: left; border-top: 1px solid var(--ink-3); }
+th { font: 500 12px var(--mono); text-transform: uppercase; color: var(--ink-3); text-align: left; }
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--hair-2); vertical-align: top; }
-/* Signers are ledger rows, closed by a double rule. */
-.people tbody { border-bottom: 3px double var(--ink-3); }
 .people td small { display: block; color: var(--ink-3); }
 .detail { display: block; font-size: 13px; }
 @media (max-width: 559px) {
-  .people th { border: 0; }
   .people thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .people tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--hair-2); }
   .people td { border: 0; padding: 0; }
@@ -85,13 +108,21 @@ th, td { padding: 10px 8px; border-bottom: 1px solid var(--hair-2); vertical-ali
 dl.facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; margin: 0 0 12px; }
 dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 
+.pages { margin-top: 16px; }
 .pages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--hair); margin-bottom: 4px; background: white; }
 .pages p { font-size: 13px; color: var(--ink-3); text-align: center; }
 
 /* Editor */
+/* One line of controls: the labels are above, and the controls share a base. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; }
+.toolbar .field { margin: 0; }
+@media (max-width: 559px) { .toolbar > *, .toolbar .pick .field { flex: 1 1 100%; } }
+.toolbar .pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.actions-row p { margin: 0; color: var(--ink-2); }
+.actions-row p[role="status"] { margin-left: 8px; }
 .editor-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 960px) { .editor-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } main.wide { max-width: 1400px; } }
-.code { display: flex; border: 1px solid var(--ink-3); border-radius: var(--radius); background: var(--card); overflow: hidden; height: 60vh; min-height: 320px; }
+@media (min-width: 960px) { .editor-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.code { display: flex; border: 1px solid var(--ink-3); border-radius: var(--r-md); background: var(--card); overflow: hidden; height: 60vh; min-height: 320px; }
 .code:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .gutter, .beside { overflow: hidden; font: 14px/22px var(--mono); padding: 8px 0; white-space: pre; user-select: none; }
 .gutter { flex: none; min-width: 44px; text-align: right; background: var(--surface); color: var(--ink-3); border-right: 1px solid var(--hair-2); }
@@ -104,16 +135,27 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .beside div { height: 22px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
 .beside .error { color: var(--danger-ink); }
 .beside .warning { color: var(--warning-ink); }
-@media (min-width: 720px) { .beside { display: block; } }
+@media (min-width: 720px) { .beside:not([hidden]) { display: block; } }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--hair-2); margin-bottom: 12px; }
 .tabs button { min-height: 44px; padding: 0 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-2); font: 600 15px var(--sans); cursor: pointer; }
+.count { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 6px; border-radius: var(--pill); background: var(--surface-2); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--signal); }
 .problems { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
 .problems li { border-bottom: 1px solid var(--hair-2); padding: 8px 0; }
 .problems .jump { outline-offset: -2px; background: none; border: 0; padding: 0; min-height: 44px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; width: 100%; }
 .problems .error b { color: var(--danger-ink); }
 .problems .warning b { color: var(--warning-ink); }
-.preview { max-height: 60vh; overflow: auto; border: 1px solid var(--hair); border-radius: var(--radius); background: white; color: black; }
+.preview { max-height: 60vh; overflow: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: white; color: black; }
+
+/* Side by side, the text and the panel end on the same line. */
+@media (min-width: 960px) {
+  .editor-grid { grid-template-rows: max(60vh, 480px); }
+  .editor-grid .code { height: auto; }
+  .editor-grid .card { display: flex; flex-direction: column; min-height: 0; padding: 16px 24px 24px; }
+  #panel { flex: 1; min-height: 0; overflow: auto; }
+  #panel .preview { height: 100%; max-height: none; }
+  #panel .problems { max-height: none; }
+}
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 

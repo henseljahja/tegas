@@ -1,4 +1,16 @@
-# ![Tegas](web/src/wordmark.svg)
+<h1>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="brand/tegas-logo-dark.svg">
+<img src="brand/tegas-logo.svg" alt="Tegas" width="206" height="60">
+</picture>
+</h1>
+
+<a href="https://straventa.com">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="brand/by-straventa-dark.svg">
+<img src="brand/by-straventa.svg" alt="An open source project by Straventa" width="327" height="60">
+</picture>
+</a>
 
 [Web site](https://straventa.github.io/tegas/) (English and Indonesian)
 
@@ -149,3 +161,7 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 - [Format](spec/SPEC.md), [sealed files](spec/SEAL.md), [target files](spec/TARGETS.md)
 
 Licence: Apache 2.0.
+
+## Names and logos
+
+The licence covers the code. It gives no right to the names and logos of Tegas and Straventa beyond saying where the work comes from. See [TRADEMARKS.md](TRADEMARKS.md).

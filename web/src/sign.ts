@@ -270,6 +270,7 @@ function home(): Node[] {
       await openFile(file!, run);
     });
   });
+  openInput.className = "main";
   const mergeInput = fileInput(
     ".tegasx",
     (files) => {
@@ -675,7 +676,7 @@ function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] 
       opened.attachments.length
         ? h(
             "ul",
-            {},
+            { class: "files" },
             ...opened.attachments.map((a) =>
               h(
                 "li",

@@ -173,9 +173,16 @@ const CSP = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'sel
 const DEMO_CSP = CSP + "; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
 
 const words = {
-  en: { skip: "Skip to content", main: "Main", docs: "Docs", types: "Document types", status: "Status", editor: "Editor", sign: "Sign a file", other: "Bahasa Indonesia", footer: "Tegas is open source under Apache 2.0. By Straventa.", security: "Security", spec: "Format", notProven: "Not proven yet", edit: "Edit this page" },
-  id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", editor: "Editor", sign: "Tanda tangani", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0. Oleh Straventa.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
+  en: { skip: "Skip to content", main: "Main", docs: "Docs", types: "Document types", status: "Status", editor: "Editor", sign: "Sign a file", other: "Bahasa Indonesia", footer: "Tegas is open source under Apache 2.0.", security: "Security", spec: "Format", notProven: "Not proven yet", edit: "Edit this page" },
+  id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", editor: "Editor", sign: "Tanda tangani", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
 };
+
+/** A logo of `brand/`, in the file that fits the colour scheme of the reader. */
+function logo(prefix, name, alt, width, height) {
+  return [["on-light", ""], ["on-dark", "-dark"]]
+    .map(([kind, file]) => `<img class="${kind}" src="${prefix}assets/${name}${file}.svg" alt="${alt}" width="${width}" height="${height}">`)
+    .join("");
+}
 
 /** One whole page. `url` is its place under the site. */
 function page({ url, file = `${url}index.html`, lang = "en", title, description, content, prefix, source, csp = CSP, kind = "" }) {
@@ -206,15 +213,16 @@ function page({ url, file = `${url}index.html`, lang = "en", title, description,
 <meta property="og:image" content="${SITE}assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Tegas home page: a source file beside its checked document.">
+<meta property="og:image:alt" content="Tegas. One checked source for every output, which people can sign. An open source project by Straventa.">
 <meta name="twitter:card" content="summary_large_image">
 ${alternates}<link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${prefix}assets/apple-touch-icon.png">
 <link rel="stylesheet" href="${prefix}assets/site.css">
 </head>
 <body class="${kind}">
 <a class="skip" href="#main">${w.skip}</a>
 <header class="top">
-<a class="brand" href="${prefix}${lang === "id" ? "id/" : ""}"><span class="sr">Tegas</span></a>
+<a class="brand" href="${prefix}${lang === "id" ? "id/" : ""}">${logo(prefix, "tegas-logo", "Tegas", 96, 28)}</a>
 <nav aria-label="${w.main}">
 ${link("docs/", w.docs)}
 ${link("types/", w.types)}
@@ -231,6 +239,7 @@ ${content}
 <footer>
 <p>${w.footer}</p>
 <p><a href="${REPO}">GitHub</a> <a href="${prefix}docs/format/">${w.spec}</a> <a href="${REPO}/blob/main/SECURITY.md">${w.security}</a> <a href="${prefix}status/">${w.notProven}</a>${source ? ` <a href="${REPO}/edit/main/${source}">${w.edit}</a>` : ""}</p>
+<p><a class="by" href="https://straventa.com" lang="en">${logo(prefix, "by-straventa", "An open source project by Straventa", 327, 60)}</a></p>
 </footer>
 </body>
 </html>
@@ -493,15 +502,21 @@ async function gallery() {
 }
 
 function assets() {
-  const css = read("web/src/tokens.css").replaceAll("../../themes/fonts/", "fonts/") + read("web/site/site.css");
-  write("assets/site.css", css);
   const copy = (from, to) => {
     mkdirSync(dirname(join(out, to)), { recursive: true });
     copyFileSync(join(root, from), join(out, to));
   };
-  for (const font of readdirSync(join(root, "themes/fonts"))) copy(`themes/fonts/${font}`, `assets/fonts/${font}`);
-  copy("web/public/favicon.svg", "assets/favicon.svg");
-  copy("web/src/wordmark.svg", "assets/wordmark.svg");
+  // The fonts of the app, as their packages declare them.
+  const faces = ["newsreader", "hanken-grotesk", "jetbrains-mono"].map((name) => {
+    const folder = `web/node_modules/@fontsource-variable/${name}`;
+    const css = read(`${folder}/index.css`);
+    for (const [, file] of css.matchAll(/url\(\.\/files\/([^)]+)\)/g)) copy(`${folder}/files/${file}`, `assets/fonts/${file}`);
+    // The licence of a font goes where the font goes.
+    copy(`${folder}/LICENSE`, `assets/fonts/LICENSE-${name}.txt`);
+    return css.replaceAll("./files/", "fonts/");
+  });
+  write("assets/site.css", faces.join("") + read("web/src/tokens.css") + read("web/site/site.css"));
+  for (const file of readdirSync(join(root, "brand"))) copy(`brand/${file}`, `assets/${file}`);
   copy("web/site/og.png", "assets/og.png");
   copy("web/site/demo.js", "assets/demo.js");
   copy("web/src/unpack.js", "assets/unpack.js");

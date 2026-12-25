@@ -1,5 +1,5 @@
 /** The web site of the project: its main pages at phone and desktop size. */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { fits, watch } from "./helpers.ts";
 
@@ -15,9 +15,20 @@ test.beforeEach(({ context }) => {
 });
 test.afterEach(() => expect(failures).toEqual([]));
 
+/** The logo stands in the header, and the Straventa line at the end. */
+async function branded(page: Page): Promise<void> {
+  await expect(page.getByRole("banner").getByRole("img", { name: "Tegas" })).toBeVisible();
+  const by = page.getByRole("contentinfo").getByRole("link", { name: "An open source project by Straventa" });
+  await expect(by).toHaveAttribute("href", "https://straventa.com");
+  const picture = by.getByRole("img");
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+}
+
 test("home shows the real error of a wrong total, in both languages", async ({ page }) => {
   await page.goto(`${SITE}/tegas/`);
   await fits(page);
+  await branded(page);
   await page.getByRole("button", { name: "Write a wrong total" }).click();
   await expect(page.locator("#demo .result")).toContainText("error T1602: The rows add up to IDR 1500000, but the cell says IDR 1600000.");
   await fits(page);
@@ -37,6 +48,7 @@ test("home shows the real error of a wrong total, in both languages", async ({ p
 test("a document page, the gallery and the editor link", async ({ page }) => {
   await page.goto(`${SITE}/tegas/docs/quickstart/`);
   await expect(page.getByRole("heading", { level: 1, name: "Quickstart" })).toBeVisible();
+  await branded(page);
   await fits(page);
   await page.goto(`${SITE}/tegas/docs/rules/`);
   await fits(page);

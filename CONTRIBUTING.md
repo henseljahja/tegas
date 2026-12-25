@@ -34,4 +34,8 @@ The checks on GitHub also compare the PDF bytes of four systems (`scripts/pdf-by
 - Plain English in every message: what is wrong, where, and what to do.
 - No secrets, real people or real companies in files. Use `.example` domains.
 
+## Names and logos
+
+The licence covers the code, not the names and logos of Tegas and Straventa: see [TRADEMARKS.md](TRADEMARKS.md).
+
 Security problems: see [SECURITY.md](SECURITY.md).

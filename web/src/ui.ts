@@ -1,5 +1,12 @@
 /** The frame of both pages and small helpers. No HTML text is ever built from
  * data: elements are made one by one, and text goes in as text. */
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/jetbrains-mono";
+import byDark from "../../brand/by-straventa-dark.svg";
+import byLight from "../../brand/by-straventa.svg";
+import logoDark from "../../brand/tegas-logo-dark.svg";
+import logoLight from "../../brand/tegas-logo.svg";
 import "./tokens.css";
 import "./app.css";
 import { codeId, codeOf } from "./codes.ts";
@@ -223,11 +230,20 @@ function applyTheme(theme: string): void {
   else delete document.documentElement.dataset.theme;
 }
 
+/** A logo of `brand/`, in the file that fits the theme of the page. */
+function logo(light: string, dark: string, alt: string, width: number, height: number): HTMLImageElement[] {
+  const size = { alt, width: String(width), height: String(height) };
+  return [h("img", { class: "on-light", src: light, ...size }), h("img", { class: "on-dark", src: dark, ...size })];
+}
+
 /** Draws the header and calls `draw` again when the language changes. */
 export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void): void {
   const header = document.querySelector<HTMLElement>("header.top")!;
   const main = document.getElementById("main")!;
   applyTheme(stored("tegas.theme") ?? "");
+  // The line is a picture of English text, so it is the same in both languages.
+  const by = logo(byLight, byDark, "An open source project by Straventa", 327, 60);
+  main.after(h("footer", {}, h("a", { class: "by", href: "https://straventa.com", lang: "en" }, ...by)));
 
   const paint = () => {
     document.documentElement.lang = lang;
@@ -249,7 +265,7 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
     // The header is made again, so the focus is given back.
     const focused = header.querySelector<HTMLElement>("select:focus")?.dataset.pref;
     header.replaceChildren(
-      h("span", { class: "brand" }, h("span", { class: "sr" }, "Tegas")),
+      h("span", { class: "brand" }, ...logo(logoLight, logoDark, "Tegas", 96, 28)),
       h("nav", {}, link("sign", "./", "navSign"), link("editor", "./editor.html", "navEdit")),
       h(
         "div",
