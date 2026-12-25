@@ -458,7 +458,10 @@ fn two_letters(latex: &str) -> bool {
 fn dollar_check(latex: &str, letter_after: bool) -> Option<String> {
     let github = latex.len() > 1 && latex.starts_with('`') && latex.ends_with('`');
     let words = two_letters(latex);
-    let open = latex.ends_with(['/', '-', '+', '=', '*', ',', ':', '<', '>']);
+    // After ^ or _ the sign is an index, as in x^+.
+    let open = latex
+        .strip_suffix(['/', '-', '+', '=', '*', ',', ':', '<', '>'])
+        .is_some_and(|before| !before.ends_with(['^', '_']));
     let surely = latex.starts_with(char::is_alphabetic) && !words && !open && !letter_after;
     if github || command(latex) || surely {
         None

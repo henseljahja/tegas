@@ -745,10 +745,10 @@ impl Reader<'_> {
                         .filter_map(|n| attr(n, "string").or_else(|| n.text()))
                         .collect();
                     self.odd(format!("drawing or embedded object: {}", shape.trim()));
-                    let href = part.descendants().filter_map(|n| attr(n, "href"));
-                    for link in base.link.as_deref().into_iter().chain(href) {
+                    if let Some(link) = base.link.as_deref() {
                         self.odd(format!("the link of a picture: {link}"));
                     }
+                    self.skipped_links(part);
                 }
                 "footnoteReference" | "endnoteReference" | "commentReference" => {
                     self.odd("note or comment mark");

@@ -481,4 +481,7 @@ fn a_formula_that_ends_in_an_operator_is_checked() {
             &format!("may be money or a name: ${formula}$"),
         );
     }
+    let import = draft("## A\n\n$x^+$ and $A^*$ and $x_-$\n");
+    let raised = import.report.dropped.join("\n");
+    assert!(!raised.contains("may be money"), "{raised}");
 }

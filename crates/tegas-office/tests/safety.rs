@@ -851,7 +851,10 @@ fn a_lost_link_in_a_skipped_part_of_a_word_file_is_said() {
         "<w:r><w:drawing><w:txbxContent><w:p>{link}</w:p></w:txbxContent></w:drawing></w:r>"
     );
     let shape = "<w:r><mc:AlternateContent xmlns:mc=\"urn:mc\"><mc:Choice><w:drawing><wp:anchor xmlns:wp=\"urn:wp\" xmlns:a=\"urn:a\"><wp:docPr id=\"1\" name=\"s\"><a:hlinkClick r:id=\"rIdX\"/></wp:docPr></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>";
-    for added in [textbox.as_str(), shape] {
+    let old = format!(
+        "<w:r><w:pict><v:textbox xmlns:v=\"urn:v\"><w:txbxContent><w:p>{link}</w:p></w:txbxContent></v:textbox></w:pict></w:r>"
+    );
+    for added in [textbox.as_str(), shape, old.as_str()] {
         let dropped = linked(added);
         assert!(
             dropped.contains("https://client.example/offer"),

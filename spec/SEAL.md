@@ -509,7 +509,7 @@ To check it, run: tegas verify final.pdf report.tegasx
 
    The released engine versions are: `0.1.1`, `0.2.0`.
 
-   Each released engine version has a tag `engine-VERSION`, and the tag of the present one is made when the next one is added.
+   Each earlier engine version has a git tag `engine-VERSION`. The present one gets its tag when the next one is added.
 5. Every signature (sections 4, 6, 9), then the count of the confirmed ones (section 10). A time stamp of an unconfirmed signature is not judged further than section 4.5. A missing signer is S4011, a missing author S4010, a rejection S4012, both decisions S4013.
 6. What the user asked for: the author's email (S3011), the profile (S3010). `--require-profile` is met only by that name in the state `released`, or `custom` if the name is not a released one.
 7. The final PDF, if there is one (12.2).
