@@ -545,7 +545,7 @@ These words are only a guess at what a signature claims to be. They give no trus
 - An `e-meterai` that is `confirmed` is allowed. If it is `not-confirmed`, that is S7007 with exit code 3.
 - A `certified` signature is allowed only for the released profile `contract@1.0`, and is reported as information. If it is `not-confirmed`, that is S7007.
 - Every `broken` one, every `other` one, and `certified` for another profile is S7006 with exit code 1.
-- Algorithms: RSA PKCS #1 v1.5 with 2048 to 4096 bits and SHA-256, SHA-384 or SHA-512, and ECDSA P-256 with SHA-256. DER only. Chains of at most 6 certificates. Each must be valid at the time in question, and each issuer must be a CA that may sign certificates. An unknown critical extension is refused. The time in question is the signed `signingTime`, else the present time. Revocation is not checked.
+- Algorithms: RSA PKCS #1 v1.5 with 2048 to 4096 bits and SHA-256, SHA-384 or SHA-512, ECDSA P-256 with SHA-256, and ECDSA P-384 with SHA-384 or SHA-512. DER only. Chains of at most 6 certificates. Each must be valid at the time in question, and each issuer must be a CA that may sign certificates. An unknown critical extension is refused. The time in question is the signed `signingTime`, else the present time. Revocation is not checked.
 
 ### 12.4 Output
 

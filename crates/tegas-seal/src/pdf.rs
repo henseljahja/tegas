@@ -39,7 +39,7 @@ impl Roots {
             let why = if der.starts_with(b"-----BEGIN") {
                 "It is PEM text. Convert it to DER first"
             } else {
-                "It must be one X.509 version 3 certificate in DER, with an RSA key of 2048 to 4096 bits or a P-256 key"
+                "It must be one X.509 version 3 certificate in DER, with an RSA key of 2048 to 4096 bits or a P-256 or P-384 key"
             };
             return fail(
                 Code::S6011,

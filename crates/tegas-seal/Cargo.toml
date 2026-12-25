@@ -20,6 +20,8 @@ zeroize = { version = "1.8", features = ["derive"] }
 ed25519-dalek = { version = "3", default-features = false, features = ["alloc", "zeroize"] }
 rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic"] }
+# Only to check certificates and time stamps, never login tokens.
+p384 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic"] }
 
 [dev-dependencies]
 proptest.workspace = true

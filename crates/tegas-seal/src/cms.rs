@@ -27,7 +27,10 @@ const RSA_SHA384: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x01 0x0C);
 const RSA_SHA512: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x01 0x0D);
 const EC: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x02 0x01);
 const P256: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x03 0x01 0x07);
+const P384: &[u8] = oid!(0x2B 0x81 0x04 0x00 0x22);
 const ECDSA_SHA256: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x04 0x03 0x02);
+const ECDSA_SHA384: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x04 0x03 0x03);
+const ECDSA_SHA512: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x04 0x03 0x04);
 const BASIC_CONSTRAINTS: &[u8] = oid!(0x55 0x1D 0x13);
 const KEY_USAGE: &[u8] = oid!(0x55 0x1D 0x0F);
 const EXTENDED_KEY_USAGE: &[u8] = oid!(0x55 0x1D 0x25);
@@ -44,7 +47,15 @@ const MAX_CHAIN: usize = 6;
 #[derive(Clone, Copy, PartialEq)]
 enum Scheme {
     Rsa(Hash),
-    EcdsaSha256,
+    Ecdsa(Hash),
+}
+
+/// A key of a certificate. Time stamp authorities also use P-384, which login
+/// tokens do not.
+#[derive(Clone, Debug)]
+enum CertificateKey {
+    Listed(PublicKey),
+    P384(p384::ecdsa::VerifyingKey),
 }
 
 fn scheme(algorithm: &[u8], digest: Option<Hash>) -> Option<Scheme> {
@@ -53,16 +64,27 @@ fn scheme(algorithm: &[u8], digest: Option<Hash>) -> Option<Scheme> {
         RSA_SHA384 => Scheme::Rsa(Hash::Sha384),
         RSA_SHA512 => Scheme::Rsa(Hash::Sha512),
         RSA => Scheme::Rsa(digest?),
-        ECDSA_SHA256 => Scheme::EcdsaSha256,
+        ECDSA_SHA256 => Scheme::Ecdsa(Hash::Sha256),
+        ECDSA_SHA384 => Scheme::Ecdsa(Hash::Sha384),
+        ECDSA_SHA512 => Scheme::Ecdsa(Hash::Sha512),
         _ => return None,
     })
 }
 
-fn verify(key: &PublicKey, scheme: Scheme, message: &[u8], signature: &[u8]) -> bool {
+/// P-256 goes with SHA-256 only, P-384 with SHA-384 and SHA-512.
+fn verify(key: &CertificateKey, scheme: Scheme, message: &[u8], signature: &[u8]) -> bool {
     match (key, scheme) {
-        (PublicKey::Rsa { .. }, Scheme::Rsa(hash)) => key.verify_rsa(hash, message, signature),
-        (PublicKey::P256(key), Scheme::EcdsaSha256) => p256::ecdsa::Signature::from_der(signature)
-            .is_ok_and(|s| key.verify_prehash(&Sha256::digest(message), &s).is_ok()),
+        (CertificateKey::Listed(key @ PublicKey::Rsa { .. }), Scheme::Rsa(hash)) => {
+            key.verify_rsa(hash, message, signature)
+        }
+        (CertificateKey::Listed(PublicKey::P256(key)), Scheme::Ecdsa(Hash::Sha256)) => {
+            p256::ecdsa::Signature::from_der(signature)
+                .is_ok_and(|s| key.verify_prehash(&Sha256::digest(message), &s).is_ok())
+        }
+        (CertificateKey::P384(key), Scheme::Ecdsa(hash @ (Hash::Sha384 | Hash::Sha512))) => {
+            p384::ecdsa::Signature::from_der(signature)
+                .is_ok_and(|s| key.verify_prehash(&hash.of(message), &s).is_ok())
+        }
         _ => false,
     }
 }
@@ -100,7 +122,7 @@ pub(crate) struct Certificate<'a> {
     from: i64,
     until: i64,
     /// `None` if this program cannot use the key.
-    key: Option<PublicKey>,
+    key: Option<CertificateKey>,
     /// Object identifier, critical, value.
     extensions: Vec<(&'a [u8], bool, &'a [u8])>,
 }
@@ -238,7 +260,7 @@ impl<'a> Certificate<'a> {
     }
 }
 
-fn public_key(mut info: Der) -> Option<PublicKey> {
+fn public_key(mut info: Der) -> Option<CertificateKey> {
     let mut id = info.open(der::SEQUENCE)?;
     let kind = id.oid()?;
     let bits = info.bits()?;
@@ -248,9 +270,15 @@ fn public_key(mut info: Der) -> Option<PublicKey> {
             let mut numbers = der::only(bits, der::SEQUENCE)?;
             let key = PublicKey::rsa(numbers.unsigned()?, numbers.unsigned()?)?;
             numbers.end()?;
-            Some(key)
+            Some(CertificateKey::Listed(key))
         }
-        EC if id.oid()? == P256 => PublicKey::p256_point(bits),
+        EC => match id.oid()? {
+            P256 => PublicKey::p256_point(bits).map(CertificateKey::Listed),
+            P384 => p384::ecdsa::VerifyingKey::from_sec1_bytes(bits)
+                .ok()
+                .map(CertificateKey::P384),
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -617,5 +645,23 @@ mod tests {
         assert!(names_certificate(&signed, signed.signer().unwrap()));
         let other = Certificate::parse(&root).unwrap();
         assert!(!names_certificate(&signed, &other));
+    }
+
+    /// A recorded answer of freetsa.org from 2026-12-25, for the SHA-256 of
+    /// `tegas fixed token`. Its signer has a P-384 key and signs with SHA-512.
+    /// The root is the one that the authority publishes.
+    #[test]
+    fn a_real_stamp_with_a_p384_signer() {
+        let answer = include_bytes!("../tests/data/freetsa-answer.der");
+        let root = include_bytes!("../tests/data/freetsa-root.der").to_vec();
+        let hash: [u8; 32] = Sha256::digest(b"tegas fixed token").into();
+        let token = timestamp_answer(answer).unwrap();
+        let roots = std::slice::from_ref(&root);
+        assert!(check_timestamp(token, &hash, roots).unwrap().1);
+        assert!(!check_timestamp(token, &hash, &[]).unwrap().1);
+        // The signature is the last thing in the token.
+        let mut changed = token.to_vec();
+        *changed.last_mut().unwrap() ^= 1;
+        assert!(check_timestamp(&changed, &hash, roots).is_err());
     }
 }
