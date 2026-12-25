@@ -50,6 +50,18 @@ fn delimited(
     out.push_str("</m:e></m:d>");
 }
 
+/// Holds the left side of a cell that is empty or starts with a relation:
+/// LibreOffice shows `¿` there without it.
+const NOTHING: &str = "\u{200b}";
+
+fn needs_left_side(cell: &[Node]) -> bool {
+    match cell.first() {
+        None => true,
+        Some(Node::Symbol(c)) => "=<>≤≥≠≈≡∼≃≅≪≫∝→⇒⇔↦∈∉⊂⊆⊃⊇".contains(*c),
+        _ => false,
+    }
+}
+
 fn matrix(env: Env, rows: &[Vec<Vec<Node>>], block: bool, out: &mut String) {
     let columns = rows.first().map_or(0, Vec::len);
     out.push_str("<m:m><m:mPr><m:mcs>");
@@ -69,7 +81,12 @@ fn matrix(env: Env, rows: &[Vec<Vec<Node>>], block: bool, out: &mut String) {
     for row in rows {
         out.push_str("<m:mr>");
         for cell in row {
-            part("e", cell, block, out);
+            out.push_str("<m:e>");
+            if needs_left_side(cell) {
+                run("", NOTHING, out);
+            }
+            sequence(cell, block, out);
+            out.push_str("</m:e>");
         }
         out.push_str("</m:mr>");
     }
@@ -274,7 +291,7 @@ impl Reader {
 
     fn sign(&mut self, c: char) -> Result<(), Unsaid> {
         match c {
-            ' ' => Ok(()),
+            ' ' | '\u{200b}' => Ok(()),
             '−' | '-' => self.push("-"),
             '∗' => self.push("*"),
             '′' => self.push("'"),

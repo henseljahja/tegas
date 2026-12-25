@@ -165,3 +165,11 @@ fn a_spreadsheet_cell_holds_the_source() {
     );
     assert!(import.tegas.contains("=x^2"), "{}", import.tegas);
 }
+
+#[test]
+fn a_cell_without_a_left_side_gets_an_unseen_one() {
+    let source = document("[`\\begin{aligned} a &= b \\\\ &= c \\end{aligned}`]{math:block}");
+    let word = export_docx(&source, &ExportOptions::default()).unwrap();
+    // Both cells with `=`, and the empty one.
+    assert_eq!(main_part(&word).matches('\u{200b}').count(), 3);
+}
