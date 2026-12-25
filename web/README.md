@@ -3,7 +3,7 @@
 One static web app with two pages, and no server of ours.
 
 - `index.html`, the signing page: open a `.tegasx` file, read it (as pages or as text), sign or reject, merge copies, see who is missing, verify, seal and finalize.
-- `editor.html`, the editor: write `.tegas` text with live checks, apply safe fixes, preview it, and export one block.
+- `editor.html`, the editor: write `.tegas` text with live checks, apply safe fixes, preview it, and export one block or the whole document.
 
 **Signatures are previews. Do not use them for real sign-offs.**
 
