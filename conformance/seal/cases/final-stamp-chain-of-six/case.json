@@ -1,0 +1,14 @@
+{
+  "about": "A stamp with a chain of 6 certificates, the most that is allowed",
+  "spec": "12.3",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/final-stamp-chain-of-six/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": "cases/final-stamp-chain-of-six/engine-final.pdf"},
+  "roots": {"timestamp": [], "e-meterai": ["cases/final-stamp-chain-of-six/e-meterai-root.der"], "certified": []},
+  "final": "cases/final-stamp-chain-of-six/final.pdf",
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

@@ -159,10 +159,10 @@ test("verify: every sealed case, as the command", () => {
         for (const file of files) args.push(flag, at(file));
         options.roots[kind] = files.map((file) => read(at(file)));
       }
-      if (about["expect-author"]) {
+      if (about["expect-author"] !== null) {
         args.push("--expect-author", (options.expectAuthor = about["expect-author"]));
       }
-      if (about["require-profile"]) {
+      if (about["require-profile"] !== null) {
         args.push("--require-profile", (options.requireProfile = about["require-profile"]));
       }
       const theirs = command(args);

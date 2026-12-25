@@ -932,7 +932,7 @@ impl Report {
             .peekable();
         if found.peek().is_none() {
             "no"
-        } else if found.any(|s| s.trust == Trust::Confirmed) {
+        } else if found.all(|s| s.trust == Trust::Confirmed) {
             "confirmed"
         } else {
             "not-confirmed"

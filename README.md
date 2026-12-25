@@ -154,11 +154,11 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 - Signatures are previews. Do not use them for real sign-offs.
 - No lawyer has reviewed this. Tegas makes no legal claim.
 - No outside security review has been done.
-- No independent verifier has been written from the spec.
+- A second [verifier](conformance/verifier/verify.py) was written from the spec by the same project (with an AI), not by an outsider. It is partial and never gives a full pass: it does not check the document rules, the profile rules or released engine versions, and it does not rebuild the document.
 - Nobody outside the project has tested signing on a phone.
-- Login has been tested only against a fake provider on one macOS computer. No real Google, Microsoft or other registration has been tried.
-- The final PDF, with or without the attached file, has not been checked with a PDF/A validator.
-- Time stamps have been tested only with a fake authority. No real one has been tried.
+- Login has been tested only against a fake provider, by tests that CI runs on Linux, Windows and macOS. No real Google, Microsoft or other registration has been tried.
+- The final PDF, with and without the attached file, passes veraPDF 1.30.4 as PDF/A-3b for the small document of the signing test. No other document in final form and no other validator was tried.
+- Time stamps from two real authorities, DigiCert and freeTSA, were confirmed on 2026-12-25, one stamp each, for a made-up sample. No other authority was tried. See [time stamps](docs/timestamps.md).
 - e-Meterai stamping is not tested with a real provider, and Tegas has no adapter for one.
 
 ## Read more

@@ -27,7 +27,10 @@ const RSA_SHA384: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x01 0x0C);
 const RSA_SHA512: &[u8] = oid!(0x2A 0x86 0x48 0x86 0xF7 0x0D 0x01 0x01 0x0D);
 const EC: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x02 0x01);
 const P256: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x03 0x01 0x07);
+const P384: &[u8] = oid!(0x2B 0x81 0x04 0x00 0x22);
 const ECDSA_SHA256: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x04 0x03 0x02);
+const ECDSA_SHA384: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x04 0x03 0x03);
+const ECDSA_SHA512: &[u8] = oid!(0x2A 0x86 0x48 0xCE 0x3D 0x04 0x03 0x04);
 const BASIC_CONSTRAINTS: &[u8] = oid!(0x55 0x1D 0x13);
 const KEY_USAGE: &[u8] = oid!(0x55 0x1D 0x0F);
 const EXTENDED_KEY_USAGE: &[u8] = oid!(0x55 0x1D 0x25);
@@ -44,7 +47,15 @@ const MAX_CHAIN: usize = 6;
 #[derive(Clone, Copy, PartialEq)]
 enum Scheme {
     Rsa(Hash),
-    EcdsaSha256,
+    Ecdsa(Hash),
+}
+
+/// A key of a certificate. Time stamp authorities also use P-384, which login
+/// tokens do not.
+#[derive(Clone, Debug)]
+enum CertificateKey {
+    Listed(PublicKey),
+    P384(p384::ecdsa::VerifyingKey),
 }
 
 fn scheme(algorithm: &[u8], digest: Option<Hash>) -> Option<Scheme> {
@@ -53,30 +64,50 @@ fn scheme(algorithm: &[u8], digest: Option<Hash>) -> Option<Scheme> {
         RSA_SHA384 => Scheme::Rsa(Hash::Sha384),
         RSA_SHA512 => Scheme::Rsa(Hash::Sha512),
         RSA => Scheme::Rsa(digest?),
-        ECDSA_SHA256 => Scheme::EcdsaSha256,
+        ECDSA_SHA256 => Scheme::Ecdsa(Hash::Sha256),
+        ECDSA_SHA384 => Scheme::Ecdsa(Hash::Sha384),
+        ECDSA_SHA512 => Scheme::Ecdsa(Hash::Sha512),
         _ => return None,
     })
 }
 
-fn verify(key: &PublicKey, scheme: Scheme, message: &[u8], signature: &[u8]) -> bool {
-    match (key, scheme) {
-        (PublicKey::Rsa { .. }, Scheme::Rsa(hash)) => key.verify_rsa(hash, message, signature),
-        (PublicKey::P256(key), Scheme::EcdsaSha256) => p256::ecdsa::Signature::from_der(signature)
-            .is_ok_and(|s| key.verify_prehash(&Sha256::digest(message), &s).is_ok()),
-        _ => false,
+/// P-256 goes with SHA-256 only, P-384 with SHA-384 and SHA-512. `None` for a
+/// pair of key and scheme that the spec does not list: nothing was checked.
+fn verify(key: &CertificateKey, scheme: Scheme, message: &[u8], signature: &[u8]) -> Option<bool> {
+    Some(match (key, scheme) {
+        (CertificateKey::Listed(key @ PublicKey::Rsa { .. }), Scheme::Rsa(hash)) => {
+            key.verify_rsa(hash, message, signature)
+        }
+        (CertificateKey::Listed(PublicKey::P256(key)), Scheme::Ecdsa(Hash::Sha256)) => {
+            p256::ecdsa::Signature::from_der(signature)
+                .is_ok_and(|s| key.verify_prehash(&Sha256::digest(message), &s).is_ok())
+        }
+        (CertificateKey::P384(key), Scheme::Ecdsa(hash @ (Hash::Sha384 | Hash::Sha512))) => {
+            p384::ecdsa::Signature::from_der(signature)
+                .is_ok_and(|s| key.verify_prehash(&hash.of(message), &s).is_ok())
+        }
+        _ => return None,
+    })
+}
+
+/// The object identifier of an AlgorithmIdentifier, and whether it has no
+/// parameters other than NULL.
+fn any_algorithm<'a>(der: &mut Der<'a>) -> Option<(&'a [u8], bool)> {
+    let mut seq = der.open(der::SEQUENCE)?;
+    let id = seq.oid()?;
+    let mut plain = true;
+    if !seq.is_empty() {
+        let parameters = seq.next()?;
+        plain = parameters.tag == 0x05 && parameters.body.is_empty();
     }
+    seq.end()?;
+    Some((id, plain))
 }
 
 /// The object identifier of an AlgorithmIdentifier. Parameters other than
 /// NULL are refused.
 fn algorithm<'a>(der: &mut Der<'a>) -> Option<&'a [u8]> {
-    let mut seq = der.open(der::SEQUENCE)?;
-    let id = seq.oid()?;
-    if !seq.is_empty() {
-        seq.take(0x05).filter(|n| n.body.is_empty())?;
-    }
-    seq.end()?;
-    Some(id)
+    any_algorithm(der).filter(|a| a.1).map(|a| a.0)
 }
 
 fn digest_algorithm(der: &mut Der) -> Option<Hash> {
@@ -92,6 +123,8 @@ fn digest_algorithm(der: &mut Der) -> Option<Hash> {
 pub(crate) struct Certificate<'a> {
     whole: &'a [u8],
     signed: &'a [u8],
+    /// Of the signature of the issuer. Empty if it has parameters, as
+    /// RSASSA-PSS has: the certificate is read, but no link rests on it.
     algorithm: &'a [u8],
     signature: &'a [u8],
     serial: &'a [u8],
@@ -100,7 +133,7 @@ pub(crate) struct Certificate<'a> {
     from: i64,
     until: i64,
     /// `None` if this program cannot use the key.
-    key: Option<PublicKey>,
+    key: Option<CertificateKey>,
     /// Object identifier, critical, value.
     extensions: Vec<(&'a [u8], bool, &'a [u8])>,
 }
@@ -115,7 +148,7 @@ impl<'a> Certificate<'a> {
     fn parse(whole: &'a [u8]) -> Option<Certificate<'a>> {
         let mut outer = der::only(whole, der::SEQUENCE)?;
         let signed = outer.take(der::SEQUENCE)?;
-        let algorithm_outside = algorithm(&mut outer)?;
+        let (algorithm_outside, plain) = any_algorithm(&mut outer)?;
         let signature = outer.bits()?;
         outer.end()?;
 
@@ -126,7 +159,7 @@ impl<'a> Certificate<'a> {
         }
         version.end()?;
         let serial = tbs.take(der::INTEGER)?.whole;
-        if algorithm(&mut tbs)? != algorithm_outside {
+        if any_algorithm(&mut tbs)?.0 != algorithm_outside {
             return None;
         }
         let issuer = tbs.take(der::SEQUENCE)?.whole;
@@ -159,7 +192,7 @@ impl<'a> Certificate<'a> {
         Some(Certificate {
             whole,
             signed: signed.whole,
-            algorithm: algorithm_outside,
+            algorithm: if plain { algorithm_outside } else { &[] },
             signature,
             serial,
             issuer,
@@ -225,7 +258,8 @@ impl<'a> Certificate<'a> {
                 .key
                 .as_ref()
                 .zip(scheme(other.algorithm, None))
-                .is_some_and(|(key, scheme)| verify(key, scheme, other.signed, other.signature))
+                .and_then(|(key, scheme)| verify(key, scheme, other.signed, other.signature))
+                == Some(true)
     }
 
     /// The texts in the name of the holder.
@@ -238,7 +272,7 @@ impl<'a> Certificate<'a> {
     }
 }
 
-fn public_key(mut info: Der) -> Option<PublicKey> {
+fn public_key(mut info: Der) -> Option<CertificateKey> {
     let mut id = info.open(der::SEQUENCE)?;
     let kind = id.oid()?;
     let bits = info.bits()?;
@@ -248,9 +282,18 @@ fn public_key(mut info: Der) -> Option<PublicKey> {
             let mut numbers = der::only(bits, der::SEQUENCE)?;
             let key = PublicKey::rsa(numbers.unsigned()?, numbers.unsigned()?)?;
             numbers.end()?;
-            Some(key)
+            Some(CertificateKey::Listed(key))
         }
-        EC if id.oid()? == P256 => PublicKey::p256_point(bits),
+        EC => match id.oid()? {
+            P256 => PublicKey::p256_point(bits).map(CertificateKey::Listed),
+            // An uncompressed point, as for P-256.
+            P384 if bits.len() == 97 && bits[0] == 4 => {
+                p384::ecdsa::VerifyingKey::from_sec1_bytes(bits)
+                    .ok()
+                    .map(CertificateKey::P384)
+            }
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -432,12 +475,13 @@ impl<'a> Signed<'a> {
             return Trust::Broken;
         }
         let key = self.signer().and_then(|c| c.key.as_ref());
-        match key.zip(self.scheme) {
+        let right = key
+            .zip(self.scheme)
+            .and_then(|(key, scheme)| verify(key, scheme, &self.attributes, self.signature));
+        match right {
             None => Trust::NotConfirmed,
-            Some((key, scheme)) if verify(key, scheme, &self.attributes, self.signature) => {
-                Trust::Confirmed
-            }
-            Some(_) => Trust::Broken,
+            Some(true) => Trust::Confirmed,
+            Some(false) => Trust::Broken,
         }
     }
 
@@ -457,8 +501,10 @@ impl<'a> Signed<'a> {
                 return true;
             }
             let fits = |c: &&Certificate| c.is_ca(below) && c.issued(current);
-            if let Some(root) = roots.iter().find(fits) {
-                return root.valid_at(time);
+            // A root that is not valid then is skipped, as an embedded one is.
+            if roots.iter().any(|r| r.valid_at(time) && fits(&r)) {
+                // The root counts too.
+                return below + 1 < MAX_CHAIN;
             }
             let next = self
                 .certificates
@@ -617,5 +663,135 @@ mod tests {
         assert!(names_certificate(&signed, signed.signer().unwrap()));
         let other = Certificate::parse(&root).unwrap();
         assert!(!names_certificate(&signed, &other));
+    }
+
+    /// Detached signatures of OpenSSL, one for each pair of curve and hash
+    /// that the other rules could mix up (SEAL section 12.3).
+    #[test]
+    fn a_pair_that_is_not_listed_is_not_confirmed_and_not_broken() {
+        let file = |name: &str| {
+            let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/pair-");
+            std::fs::read(format!("{folder}{name}")).unwrap()
+        };
+        let content = file("content.txt");
+        let roots = [file("root.der")];
+        let check = |cms: &[u8]| {
+            let signed = Signed::parse(cms).unwrap();
+            signed.check_detached(&content, &roots, 0)
+        };
+        for name in ["p256-sha384.der", "p384-sha256.der"] {
+            assert_eq!(check(&file(name)), Trust::NotConfirmed, "{name}");
+        }
+        let listed = file("p384-sha384.der");
+        assert_eq!(check(&listed), Trust::Confirmed);
+        let signed = Signed::parse(&listed).unwrap();
+        let signer = signed.signer().unwrap();
+        assert_eq!(signer.subject(), "Tegas test, p384 signer");
+        // The signature is the last thing in the file.
+        let mut changed = listed.clone();
+        *changed.last_mut().unwrap() ^= 1;
+        assert_eq!(check(&changed), Trust::Broken);
+    }
+
+    fn file(name: &str) -> Vec<u8> {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/");
+        std::fs::read(format!("{folder}{name}")).unwrap()
+    }
+
+    /// Certificates that their CA signed with RSASSA-PSS (SEAL section 12.3).
+    #[test]
+    fn a_certificate_signed_with_rsassa_pss_is_read_and_is_no_link() {
+        let (content, root) = (file("pair-content.txt"), file("pss-root.der"));
+        let roots = [root.clone()];
+        // The signature of a root is not checked, so PSS is as good there.
+        assert!(Certificate::is_usable(&root));
+        let cms = file("pss-leaf-signed.der");
+        let signed = Signed::parse(&cms).unwrap();
+        assert_eq!(signed.signer().unwrap().subject(), "Tegas test e-meterai");
+        assert_eq!(
+            signed.check_detached(&content, &roots, 1_800_000_000),
+            Trust::NotConfirmed
+        );
+        assert_eq!(
+            signed.check_detached(b"other", &roots, 1_800_000_000),
+            Trust::Broken
+        );
+        let cms = file("pss-root-leaf-signed.der");
+        let signed = Signed::parse(&cms).unwrap();
+        assert_eq!(
+            signed.check_detached(&content, &roots, 1_800_000_000),
+            Trust::Confirmed
+        );
+        let hash: [u8; 32] = Sha256::digest(b"tegas fixed token").into();
+        let token = file("pss-token.der");
+        assert!(!check_timestamp(&token, &hash, &roots).unwrap().1);
+    }
+
+    /// Two roots with one name and key, the first of them expired.
+    #[test]
+    fn a_root_that_is_not_valid_then_is_skipped() {
+        let content = file("pair-content.txt");
+        let (old, new) = (file("renewed-old-root.der"), file("renewed-new-root.der"));
+        let cms = file("renewed-signed.der");
+        let signed = Signed::parse(&cms).unwrap();
+        for roots in [[old.clone(), new.clone()], [new.clone(), old.clone()]] {
+            assert_eq!(
+                signed.check_detached(&content, &roots, 1_800_000_000),
+                Trust::Confirmed
+            );
+        }
+        assert_eq!(
+            signed.check_detached(&content, &[old], 1_800_000_000),
+            Trust::NotConfirmed
+        );
+    }
+
+    /// Both curves take uncompressed points only.
+    #[test]
+    fn a_compressed_p384_point_is_refused() {
+        let key = |point: &[u8]| {
+            let ec = der::write(der::OID, &[EC]);
+            let curve = der::write(der::OID, &[P384]);
+            let info = der::write(
+                der::SEQUENCE,
+                &[
+                    &der::write(der::SEQUENCE, &[&ec, &curve]),
+                    &der::write(der::BIT_STRING, &[&[0], point]),
+                ],
+            );
+            public_key(der::only(&info, der::SEQUENCE).unwrap())
+        };
+        // The base point of the curve (FIPS 186-4, D.1.2.4).
+        let hex = concat!(
+            "aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a38",
+            "5502f25dbf55296c3a545e3872760ab7",
+            "3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c0",
+            "0a60b1ce1d7e819d7a431d7c90ea0e5f"
+        );
+        let both: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect();
+        assert!(key(&[&[4], &both[..]].concat()).is_some());
+        // The `y` of the base point is odd.
+        assert!(key(&[&[3], &both[..48]].concat()).is_none());
+    }
+
+    /// A recorded answer of freetsa.org from 2026-12-25, for the SHA-256 of
+    /// `tegas fixed token`. Its signer has a P-384 key and signs with SHA-512.
+    /// The root is the one that the authority publishes.
+    #[test]
+    fn a_real_stamp_with_a_p384_signer() {
+        let answer = include_bytes!("../tests/data/freetsa-answer.der");
+        let root = include_bytes!("../tests/data/freetsa-root.der").to_vec();
+        let hash: [u8; 32] = Sha256::digest(b"tegas fixed token").into();
+        let token = timestamp_answer(answer).unwrap();
+        let roots = std::slice::from_ref(&root);
+        assert!(check_timestamp(token, &hash, roots).unwrap().1);
+        assert!(!check_timestamp(token, &hash, &[]).unwrap().1);
+        // The signature is the last thing in the token.
+        let mut changed = token.to_vec();
+        *changed.last_mut().unwrap() ^= 1;
+        assert!(check_timestamp(&changed, &hash, roots).is_err());
     }
 }

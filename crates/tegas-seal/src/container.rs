@@ -69,12 +69,12 @@ fn kind(name: &str) -> Option<Kind<'_>> {
     })
 }
 
-/// Whether the statement may list a file with this name.
-pub(crate) fn is_content_name(name: &str) -> bool {
-    !matches!(
-        kind(name),
-        None | Some(Kind::Statement) | Some(Kind::Signature(_))
-    )
+/// The row in the table of section 2 of a file that the statement may list.
+pub(crate) fn content_row(name: &str) -> Option<usize> {
+    match kind(name)? {
+        Kind::Statement | Kind::Signature(_) => None,
+        kind => Some(kind.row()),
+    }
 }
 
 impl Kind<'_> {
@@ -265,15 +265,6 @@ impl Container {
                     .at(&l.name),
                 );
             }
-        }
-        if out.is_empty() && have != *listed {
-            out.push(
-                Problem::new(
-                    Code::S2003,
-                    "The statement lists its files twice or in another order",
-                )
-                .at(STATEMENT),
-            );
         }
         if self.statement.profile != self.profile.0 || self.statement.theme != self.theme.0 {
             out.push(

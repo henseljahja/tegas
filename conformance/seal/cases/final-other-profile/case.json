@@ -1,0 +1,14 @@
+{
+  "about": "A good final PDF, and the user asked for another profile. The PDF is still compared",
+  "spec": "12.2",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/final-other-profile/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": "cases/final-other-profile/final.pdf"},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": "cases/final-other-profile/final.pdf",
+  "others": [],
+  "expect-author": null,
+  "require-profile": "uat@1.0"
+}

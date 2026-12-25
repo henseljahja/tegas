@@ -225,6 +225,15 @@ test("the built page is served with the headers that are documented for hosting"
   }
 });
 
+// Each browser words its message its own way, and `watch` must know them all.
+test("a break of the security policy is noticed", async ({ page }) => {
+  await page.setContent(
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'"><style>p { color: red }</style>`,
+  );
+  await expect.poll(() => failures.length).toBeGreaterThan(0);
+  failures.length = 0;
+});
+
 test("a file can be opened with the keyboard only", async ({ page, browserName }) => {
   await page.goto("/");
   const open = page.getByLabel("Open a sealed file (.tegasx)");

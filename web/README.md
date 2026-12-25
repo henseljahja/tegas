@@ -86,7 +86,7 @@ The browser keeps the language, theme, added company domains, the entries from c
 
 ```sh
 npm test                                   # unit tests
-npx playwright install chromium webkit     # once
+npx playwright install chromium firefox webkit   # once
 npm run e2e                                # builds, then browser tests, phone and desktop
 ```
 
@@ -97,7 +97,8 @@ The browser tests run on the production build, served with the headers above, an
 ## Not proven
 
 - No real Google, Microsoft or other registration has been tried.
-- No real phone, no screen reader and no Firefox have been tried. The phone tests are Chromium and WebKit at 360 px on a Mac.
+- No real phone and no screen reader have been tried. The phone tests are Chromium and WebKit at 360 px.
+- Firefox is tested at desktop size only, with the build that Playwright ships, not with a released Firefox.
 - No outside security or accessibility review.
 - Messages of the checker and of export are in English only. Results of status, verify and signing are also in Indonesian, chosen by their code. The English message follows, because it names the details. An error without a code stays in English.
 - The page compares no other copy for a newer version. Use `tegas verify --newer`.

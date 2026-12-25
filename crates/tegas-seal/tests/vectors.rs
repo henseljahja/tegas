@@ -6,7 +6,7 @@
 
 mod common;
 
-use common::certs::{Authority, Use};
+use common::certs::{der, oid, Authority, OtherKey, Use};
 use common::engine::FakeEngine;
 use common::*;
 use std::collections::BTreeMap;
@@ -442,6 +442,77 @@ fn content_cases(out: &mut Vec<Case>) {
         },
         "S2003",
     ));
+    let entries = |s: &str| {
+        let (head, rest) = s.split_once("\"files\":[").unwrap();
+        let (list, tail) = rest.split_once("],\"profile\"").unwrap();
+        let items: Vec<String> = list
+            .split("},{")
+            .map(|i| i.trim_matches(['{', '}']).to_string())
+            .collect();
+        (head.to_string(), items, tail.to_string())
+    };
+    let listed = |head: String, items: Vec<String>, tail: String| {
+        format!(
+            "{head}\"files\":[{{{}}}],\"profile\"{tail}",
+            items.join("},{")
+        )
+    };
+    for (name, about, twice) in [
+        (
+            "statement-files-order",
+            "The statement lists its files in another order. Nothing else is checked",
+            false,
+        ),
+        (
+            "statement-file-twice",
+            "The statement lists one file twice. Nothing else is checked",
+            true,
+        ),
+    ] {
+        let mut c = statement(
+            name,
+            about,
+            &|s| {
+                let (head, mut items, tail) = entries(&s);
+                if twice {
+                    items.insert(0, items[0].clone());
+                } else {
+                    items.reverse();
+                }
+                listed(head, items, tail)
+            },
+            "S2003",
+        );
+        c.fields = r#"{"complete":false,"content-unchanged":"no","statement":null}"#;
+        out.push(c);
+    }
+    let mut c = statement(
+        "statement-wrong-type",
+        "The version of the document is written as a text. A wrong JSON type is wrong JSON",
+        &|s| s.replace(r#""document-version":1"#, r#""document-version":"1""#),
+        "S2001",
+    );
+    c.fields = r#"{"statement":null}"#;
+    out.push(c);
+    let mut files = Files::normal(&[BUDI]);
+    let text = String::from_utf8(files.get("statement.json").clone()).unwrap();
+    *files.get("statement.json") = text
+        .replace(
+            r#""profile":"site-note@1.0""#,
+            r#""profile":"other-note@1.0""#,
+        )
+        .into_bytes();
+    let files = files.signed(&[HANA, BUDI]);
+    let mut c = case(
+        "statement-other-profile",
+        "The statement names another profile than the file holds and the document names",
+        "12.4",
+        &files,
+        1,
+        &["S2005", "S2005"],
+    );
+    c.fields = r#"{"content-unchanged":"no","complete":true}"#;
+    out.push(c);
     let mut says = Says::new(&[BUDI, BUDI]);
     says.signers[1].email = "Budi@client.example".into();
     let mut files = Files::normal(&[BUDI]);
@@ -663,6 +734,26 @@ fn content_cases(out: &mut Vec<Case>) {
     c.require_profile = Some("uat@1.0");
     out.push(c);
     let mut c = case(
+        "expected-author-empty",
+        "The user expected an author and gave an empty text. It is still checked",
+        "12.1",
+        &signed(),
+        1,
+        &["S3011"],
+    );
+    c.expect_author = Some("");
+    out.push(c);
+    let mut c = case(
+        "required-profile-empty",
+        "The user asked for a profile and gave an empty text. It is still checked",
+        "12.1",
+        &signed(),
+        1,
+        &["S3010"],
+    );
+    c.require_profile = Some("");
+    out.push(c);
+    let mut c = case(
         "expected-author",
         "The author and the profile are the ones the user asked for",
         "12.1",
@@ -848,6 +939,28 @@ fn signature_cases(out: &mut Vec<Case>) {
         "S4005",
     );
     broken(
+        "signature-small-order-r",
+        "The signer built a signature whose `R` is of small order. The plain Ed25519 equation holds",
+        "4.2",
+        &|_, mut s| {
+            use curve25519_dalek::scalar::{clamp_integer, Scalar};
+            use sha2::{Digest, Sha512};
+            let pae = format!("DSSEv1 {} {TYPE} {} {}", TYPE.len(), s.record.len(), s.record);
+            let mut r = [0; 32];
+            r[0] = 1; // the identity
+            let secret: [u8; 64] = Sha512::digest(s.key.to_bytes()).into();
+            let a = Scalar::from_bytes_mod_order(clamp_integer(secret[..32].try_into().unwrap()));
+            let k = Sha512::new()
+                .chain_update(r)
+                .chain_update(s.key.verifying_key().as_bytes())
+                .chain_update(pae);
+            let k = Scalar::from_bytes_mod_order_wide(&k.finalize().into());
+            s.signature = [r, (k * a).to_bytes()].concat();
+            s.bytes()
+        },
+        "S4005",
+    );
+    broken(
         "nonce-of-another-login",
         "A normal login of the signer, but for something else. This is how a copied token looks",
         "4.4",
@@ -960,7 +1073,10 @@ fn login_cases(out: &mut Vec<Case>) {
         let author = name.starts_with("google-") && name != "google-no-email";
         let missing = if author { "S4010" } else { "S4011" };
         let mut c = case(name, about, "6", &files, 1, &[code, missing]);
-        c.fields = if author {
+        c.fields = if name.ends_with("email-null") {
+            // A token that names nobody makes the file broken, not unconfirmed.
+            r#"{"complete":false,"signed":0,"logins":1,"logins-confirmed":1}"#
+        } else if author {
             r#"{"complete":false,"signed":1,"missing":[],"logins":2,"logins-confirmed":1}"#
         } else {
             r#"{"complete":false,"signed":0,"rejected":[],"logins":2,"logins-confirmed":1}"#
@@ -1066,6 +1182,60 @@ fn login_cases(out: &mut Vec<Case>) {
         "The user ID fits, but Google did not send the email",
         files,
         "S5016",
+    );
+    for (name, about, person, claimed) in [
+        (
+            "email-null",
+            "The token has an email that is null. It names nobody, also with the right user ID",
+            BUDI,
+            claims(BUDI, "NONCE").replace(&format!(r#""email":"{BUDI}""#), r#""email":null"#),
+        ),
+        (
+            "entra-email-null",
+            "The same for Microsoft, which may leave the email out but not send null",
+            SITI,
+            claims(SITI, "NONCE") + r#","email":null"#,
+        ),
+    ] {
+        let mut says = Says::new(&[person]);
+        if person == BUDI {
+            says.signers[0].user_id = Some("u-7".into());
+        }
+        let mut files = Files::normal(&[person]);
+        files.state(&says);
+        let mut files = files.signed(&[HANA]);
+        let sig = files.sig_with(person, None, |n| {
+            let claimed = claimed.replace("NONCE", n);
+            provider_of(person).token(&with_times(&claimed, NOW - 60))
+        });
+        files.add(sig.bytes());
+        add(name, about, files, "S4007");
+    }
+    let mut says = Says::new(&[BUDI]);
+    says.author.user_id = Some("x9".into());
+    let mut files = Files::normal(&[BUDI]);
+    files.state(&says);
+    let sig = files
+        .sig_with(HANA, None, |n| {
+            let claims = claims(HANA, n).replace(
+                &format!(r#""email":"{HANA}","email_verified":true"#),
+                r#""oid":"x9""#,
+            );
+            provider_of(HANA).token(&with_times(&claims, NOW - 60))
+        })
+        .bytes();
+    files.add(sig);
+    add(
+        "google-no-email-other-user",
+        "Google sent no email, and the user ID field is not the one in the statement. The user ID is checked first",
+        files.signed(&[BUDI]),
+        "S5015",
+    );
+    add(
+        "token-nbf-negative",
+        "`nbf` is not a whole number from 0",
+        budi_claims(|s| s + r#","nbf":-1"#),
+        "S5012",
     );
     let client = provider_of(BUDI);
     let normal = |n: &str| with_times(&claims(BUDI, n), NOW - 60);
@@ -1240,13 +1410,38 @@ fn login_cases(out: &mut Vec<Case>) {
 fn stamp_cases(out: &mut Vec<Case>) {
     let root = Authority::new("Fake stamp root", Use::Root, None);
     let tsa = Authority::new("Fake stamp service", Use::Stamp, Some(&root));
-    let stamped = |hash: Option<[u8; 32]>, at| {
+    let stamped_by = |tsa: &Authority, hash: Option<[u8; 32]>, at| {
         let mut files = Files::normal(&[BUDI]).signed(&[HANA]);
         let mut sig = files.sig(BUDI, None);
         sig.timestamp = Some(tsa.stamp(&hash.unwrap_or(sig.stamped_hash()), at));
         files.add(sig.bytes());
         files
     };
+    let stamped = |hash, at| stamped_by(&tsa, hash, at);
+    for (name, about, usage) in [
+        (
+            "timestamp-usage-not-critical",
+            "The certificate of the time stamp has a usage that is not critical. The signature still counts",
+            Use::StampNotCritical,
+        ),
+        (
+            "timestamp-usage-wider",
+            "The certificate of the time stamp has more usages than `timeStamping`. The signature still counts",
+            Use::StampWider,
+        ),
+        (
+            "timestamp-usage-missing",
+            "The certificate of the time stamp has no extended key usage. The signature still counts",
+            Use::StampNoUsage,
+        ),
+    ] {
+        let odd = Authority::new("Fake stamp service", usage, Some(&root));
+        let files = stamped_by(&odd, None, NOW);
+        let mut c = case(name, about, "9", &files, 3, &["S4009"]);
+        c.roots[0] = vec![root.cert.clone()];
+        c.fields = r#"{"complete":true,"signed":1}"#;
+        out.push(c);
+    }
     let mut c = case(
         "timestamp",
         "A signature with a time stamp that leads to a root of the verifier",
@@ -1282,10 +1477,57 @@ fn stamp_cases(out: &mut Vec<Case>) {
         c.roots[0] = vec![root.cert.clone()];
         out.push(c);
     }
+    let mut files = Files::normal(&[BUDI]).signed(&[HANA]);
+    let mut sig = files.sig(BUDI, None);
+    sig.timestamp = Some(vec![0x30; 65537]);
+    files.add(sig.bytes());
+    out.push(case(
+        "timestamp-too-large",
+        "A time stamp of more than 65536 bytes",
+        "4.3",
+        &files,
+        1,
+        &["S4001", "S4011"],
+    ));
+}
+
+/// An RSA key that signs with SHA-512, over a message digest with SHA-256.
+fn rsa_sha512() -> OtherKey {
+    use rsa::traits::PublicKeyParts;
+    use sha2::{Digest, Sha512};
+    let SecretKey::Rsa(key) = SecretKey::rsa("Fake e-Meterai RSA") else {
+        unreachable!()
+    };
+    // A zero byte keeps the number positive.
+    let n = key.n().to_be_bytes_trimmed_vartime();
+    let numbers = der(0x30, &[&der(0x02, &[&[0], &n]), &der(0x02, &[&[1, 0, 1]])]);
+    let id = der(0x30, &[&oid("1.2.840.113549.1.1.1"), &[5, 0]]);
+    OtherKey {
+        info: der(0x30, &[&id, &der(0x03, &[&[0], &numbers])]),
+        algorithm: "1.2.840.113549.1.1.13",
+        sign: Box::new(move |signed| {
+            key.sign(rsa::Pkcs1v15Sign::new::<Sha512>(), &Sha512::digest(signed))
+                .unwrap()
+        }),
+    }
 }
 
 fn final_cases(out: &mut Vec<Case>) {
     let files = signed();
+    let mut cut = files.zip();
+    cut.truncate(cut.len() - 1);
+    let mut c = case(
+        "final-of-unreadable",
+        "The sealed file is cut off. Nothing is compared with the final PDF",
+        "12.2",
+        &files,
+        1,
+        &["S1002"],
+    );
+    c.sealed = cut;
+    c.final_pdf = Some(b"%PDF-1.7\n".to_vec());
+    c.fields = r#"{"final-pdf":"not-checked","statement":null}"#;
+    out.push(c);
     let page = |name: &str, email: &str, provider: &str, decision: &str| PageLine {
         name: name.into(),
         email: email.into(),
@@ -1322,6 +1564,7 @@ fn final_cases(out: &mut Vec<Case>) {
             .unwrap()
     };
     let good = make(&files, engine::VERSION, false);
+    let mut asked = Vec::new();
     let sealed_pdf = files.0[2].1.clone();
     let mut add = |name: &str, about, pdf: Vec<u8>, exit, codes: &[&'static str], fields| {
         let mut c = case(name, about, "12.2", &files, exit, codes);
@@ -1373,6 +1616,30 @@ fn final_cases(out: &mut Vec<Case>) {
         &["S7005", "S7006"],
         r#"{"final-pdf":"not-confirmed","certified":"no"}"#,
     );
+    for (name, about, author, profile, code) in [
+        (
+            "final-other-author",
+            "A good final PDF, and the user expected another author. The PDF is still compared",
+            Some("dewi@vendor.example"),
+            None,
+            "S3011",
+        ),
+        (
+            "final-other-profile",
+            "A good final PDF, and the user asked for another profile. The PDF is still compared",
+            None,
+            Some("uat@1.0"),
+            "S3010",
+        ),
+    ] {
+        let mut c = case(name, about, "12.2", &files, 1, &[code]);
+        c.engine.as_mut().unwrap().2 = Some(good.clone());
+        c.final_pdf = Some(good.clone());
+        c.expect_author = author;
+        c.require_profile = profile;
+        c.fields = r#"{"final-pdf":"matches"}"#;
+        asked.push(c);
+    }
     add(
         "final-cut",
         "The signature page was cut off",
@@ -1444,6 +1711,91 @@ fn final_cases(out: &mut Vec<Case>) {
     c.roots[1] = vec![stamp_root.cert.clone()];
     c.fields = open;
     out.push(c);
+
+    // The rules of section 12.3 for stamps, each with a root of the verifier.
+    let mut stamp_case = |name: &str, about, pdf: Vec<u8>, confirmed: bool| {
+        let codes: &[&str] = if confirmed {
+            &["S7005"]
+        } else {
+            &["S7005", "S7007"]
+        };
+        let mut c = case(name, about, "12.3", &files, 3, codes);
+        c.engine.as_mut().unwrap().2 = Some(good.clone());
+        c.final_pdf = Some(pdf);
+        c.roots[1] = vec![stamp_root.cert.clone()];
+        c.fields = open;
+        asked.push(c);
+    };
+    let chained = |signer: &Authority, chain: &[&Authority], inside| {
+        signer.sign_pdf_with(&good, NOW + DAY, "/ByteRange", chain, inside)
+    };
+    let service = "Fake e-Meterai Service";
+    // CAs under the root, the one that signs the signer's certificate last.
+    let chain = |names: &[&'static str]| {
+        let mut cas: Vec<Authority> = Vec::new();
+        for name in names {
+            let issuer = cas.last().unwrap_or(&stamp_root);
+            let next = Authority::new(name, Use::Root, Some(issuer));
+            cas.push(next);
+        }
+        let signer = Authority::new(service, Use::Document, cas.last());
+        chained(&signer, &cas.iter().collect::<Vec<_>>(), false)
+    };
+    stamp_case(
+        "final-stamp-chain-of-six",
+        "A stamp with a chain of 6 certificates, the most that is allowed",
+        chain(&["CA 1", "CA 2", "CA 3", "CA 4"]),
+        true,
+    );
+    stamp_case(
+        "final-stamp-chain-of-seven",
+        "A stamp with a chain of 7 certificates",
+        chain(&["CA 1", "CA 2", "CA 3", "CA 4", "CA 5"]),
+        false,
+    );
+    let limited = Authority::new("Limited CA", Use::CaBelow(0), Some(&stamp_root));
+    let below = Authority::new("CA below", Use::Root, Some(&limited));
+    let signer = Authority::new(service, Use::Document, Some(&below));
+    stamp_case(
+        "final-stamp-path-length",
+        "A CA with a path length limit of 0 has another CA below it",
+        chained(&signer, &[&below, &limited], false),
+        false,
+    );
+    let signer = Authority::new(service, Use::Encipher, Some(&stamp_root));
+    stamp_case(
+        "final-stamp-key-usage",
+        "The key usage of the signing certificate does not allow signing",
+        chained(&signer, &[], false),
+        false,
+    );
+    let signer = Authority::with_key(service, Use::Document, Some(&stamp_root), rsa_sha512());
+    stamp_case(
+        "final-stamp-two-hashes",
+        "An RSA signature with SHA-512 over a message digest with SHA-256",
+        chained(&signer, &[], false),
+        true,
+    );
+    stamp_case(
+        "final-stamp-content-inside",
+        "A signature that holds the content, so it is not detached",
+        chained(&stamp, &[], true),
+        false,
+    );
+    let second = Authority::new("Fake PSrE Signer 2", Use::Document, None);
+    let mut c = case(
+        "final-certified-one-of-two",
+        "Two signatures that call themselves certified, one confirmed and one not",
+        "12.4",
+        &files,
+        1,
+        &["S7005", "S7006", "S7006"],
+    );
+    c.engine.as_mut().unwrap().2 = Some(good.clone());
+    c.final_pdf = Some(second.sign_pdf(&certified.sign_pdf(&good, NOW + DAY), NOW + DAY));
+    c.roots[2] = vec![certified_root.cert.clone()];
+    c.fields = r#"{"final-pdf":"not-confirmed","certified":"not-confirmed"}"#;
+    asked.push(c);
 
     // Other engines, and another sealed file.
     for (name, about, version, exit, code) in [
@@ -1663,6 +2015,7 @@ fn final_cases(out: &mut Vec<Case>) {
     c.others = vec![next.signed(&[HANA]).zip()];
     c.fields = r#"{"newer-version":"supplied"}"#;
     out.extend([unsigned, c]);
+    out.extend(asked);
 }
 
 /// The key list of the cases, with another key under the ID of Budi's provider
@@ -1833,6 +2186,30 @@ fn lists() -> String {
             "S6003",
         ),
         ("Not JSON", t, "", "x".into(), "S6005"),
+        (
+            "The time an entry was added is not a time",
+            t,
+            "",
+            trusted.replace("\"added\": \"2026-", "\"added\": \"x2026-"),
+            "S6005",
+        ),
+        (
+            "The tenant of personal Microsoft accounts",
+            t,
+            "",
+            trusted.replace(TENANT, "9188040d-6c67-4c5b-b112-36a304b66dad"),
+            "S6005",
+        ),
+        (
+            "The version of a trusted list is true",
+            t,
+            "",
+            trusted.replace(
+                "\"trusted-list-version\": 1",
+                "\"trusted-list-version\": true",
+            ),
+            "S6005",
+        ),
     ]);
     let k = "key-list";
     let keys = keys_json();
@@ -1866,6 +2243,30 @@ fn lists() -> String {
             "S6006",
         ),
         ("Two different keys with one ID", k, "", twice, "S6007"),
+        (
+            "The version of a key list is true",
+            k,
+            "",
+            keys.replace("\"key-list-version\": 1", "\"key-list-version\": true"),
+            "S6006",
+        ),
+        (
+            "A key was gone at the time when it was last seen",
+            k,
+            "",
+            keys.replace("\"gone-at\": null", "\"gone-at\": \"2026-12-24T10:00:00Z\""),
+            "S6006",
+        ),
+        (
+            "A key was not seen at the time when it was first seen",
+            k,
+            "",
+            keys.replace(
+                "\"not-seen-at\": null",
+                "\"not-seen-at\": \"2026-12-01T00:00:00Z\"",
+            ),
+            "S6006",
+        ),
         (
             "A company has another key under an ID of the provider",
             k,

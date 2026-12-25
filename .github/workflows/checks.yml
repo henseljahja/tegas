@@ -64,6 +64,10 @@ jobs:
             macOS) brew install --quiet poppler ;;
             Windows) choco install poppler --yes --no-progress ;;
           esac
+      # The linux-arm64 runner can hold a half installed toolchain that rustup
+      # cannot repair. Without it, rustup installs a clean one.
+      - if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        run: rustup toolchain uninstall "$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
       # Git for Windows brings another pdftotext, which cannot read a pipe. The
       # one from poppler goes first.
       - run: |
@@ -85,11 +89,11 @@ jobs:
           node-version: "24"
       - name: build the pages
         run: scripts/web.sh
-      - name: browser tests in Chromium and WebKit
+      - name: browser tests in Chromium, Firefox and WebKit
         run: |
           [ -f web/package.json ] || exit 0
           cd web
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium firefox webkit
           npm run e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -246,8 +250,10 @@ jobs:
           unzip -q verapdf.zip
           java -jar verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar "$GITHUB_WORKSPACE/scripts/verapdf-install.xml"
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet openapi-spec-validator==0.9.0 -r "$GITHUB_WORKSPACE/scripts/requirements.txt"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet openapi-spec-validator==0.9.0 cryptography==51.0.1 -r "$GITHUB_WORKSPACE/scripts/requirements.txt"
           printf '%s\n' "$bin" "$RUNNER_TEMP/protoc/bin" /tmp/verapdf >> "$GITHUB_PATH"
+      - name: second verifier, written from the spec, on the sealed cases
+        run: '"$RUNNER_TEMP/venv/bin/python" conformance/verifier/test.py'
       # The signing test makes the final PDFs, with and without the sealed file.
       - run: cargo test --locked -p tegas-cli --test signing
       - run: cargo run --locked --release -p tegas-render --example dump_outputs -- out/pdf

@@ -168,6 +168,20 @@ mod tests {
         assert_eq!(released.last(), Some(&super::VERSION));
     }
 
+    /// A reader of the spec must know the same releases as this program, or a
+    /// genuine file looks made up (SEAL section 12.1, S3008).
+    #[test]
+    fn the_spec_lists_the_released_engines() {
+        let list: Vec<String> = super::Engine
+            .released()
+            .iter()
+            .map(|v| format!("`{v}`"))
+            .collect();
+        let line = format!("The released engine versions are: {}.", list.join(", "));
+        let spec = include_str!("../../../spec/SEAL.md");
+        assert!(spec.lines().any(|l| l.trim() == line), "SEAL.md: {line}");
+    }
+
     #[test]
     fn the_engine_version_is_pinned_to_the_render_crate() {
         let made = tegas_render::engine_version();

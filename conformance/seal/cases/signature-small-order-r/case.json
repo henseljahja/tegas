@@ -1,0 +1,14 @@
+{
+  "about": "The signer built a signature whose `R` is of small order. The plain Ed25519 equation holds",
+  "spec": "4.2",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/signature-small-order-r/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

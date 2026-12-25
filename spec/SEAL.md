@@ -25,7 +25,7 @@ The container is a zip file ending in `.tegasx`. Whether it stays a zip is open,
 - **Times** are whole seconds in UTC, written `2026-12-24T10:00:00Z`. In tokens they are Unix seconds.
 - **Clock margin** is 600 seconds. **Key margin** is 86400 seconds.
 - `int`, `slug`, `text` and `email` are defined in SPEC sections 3 and 7.
-- **Safe text** is not empty, is in NFC, has no space at its start or end, and has no character from the hidden list of SPEC section 3. A tab and a line feed are not allowed either.
+- **Safe text** is not empty, is in NFC (of Unicode 16.0, as in SPEC section 3; a program with older tables may differ for newer characters, and says so), has no space at its start or end, and has no character from the hidden list of SPEC section 3. A tab and a line feed are not allowed either.
 
 ### 1.1 Strict JSON
 
@@ -133,7 +133,7 @@ If a file breaks several of these, any of the fitting codes is right. After a co
 |---|---|
 | `statement-version` | `1-preview`. Any other text is S2002, and nothing else is read |
 | `algorithms` | Exactly the value above. The version fixes it. It is written out so that a reader can see it. Another value is S2002 |
-| `files` | Every file except `statement.json` and those in `signatures/`, in the order of the container. A name that rows 2 to 6 of section 2 do not allow is S2003 |
+| `files` | Every file except `statement.json` and those in `signatures/`, in the order of the container, each once. A name that rows 2 to 6 of section 2 do not allow is S2003. So is another order or a name twice |
 | `profile`, `theme` | The names in the file names of rows 4 and 5. `profile` is the one in the front matter. `theme` is the one in the front matter, or `straventa@1.0` if there is none |
 | `title` | The `title` of the front matter, exactly |
 | `document-version` | An integer from 1 |
@@ -154,7 +154,16 @@ A person has four members:
 
 No two signers have the same email, and no two have the same `provider` and `user-id` (S2004). **Emails are compared without looking at the case of ASCII letters**, here and everywhere on this page. The author may also be a signer. Then that person signs twice, once in each role.
 
-Wrong JSON is S2001. A wrong value is S2003. If `profile`, `theme` or `title` differ from the document, it is S2005.
+Which code, the first that fits:
+
+1. `statement-version` is a text, and it is not `1-preview` or `algorithms` is there with another value: S2002.
+2. Wrong JSON, a member that is missing, unknown or repeated, a value of the wrong JSON type (such as `"document-version": true`), or another spelling: S2001.
+3. A value of the right type that breaks a rule: S2003.
+4. S2004.
+
+Nothing else is checked after any of these.
+
+S2005 is given once if `profile` or `theme` is not the name in the file name of row 4 or 5, and once if `title`, `profile` or `theme` differ from the document. Both can be there. The other checks go on, with the profile and the theme that the file holds.
 
 The hash covers the exact bytes of each file. A file that is not in `files` is S1010. A file that is listed but not there, or has another size or hash, is S1011.
 
@@ -185,7 +194,7 @@ PAE     = "DSSEv1" SP len(type) SP type SP len(body) SP body
 sig     = Ed25519(throwaway key, PAE)
 ```
 
-`len` is the number of bytes in decimal. `SP` is one space. Ed25519 is RFC 8032 without a context. A verifier must refuse a public key of small order, and an `S` that is not in its lowest form.
+`len` is the number of bytes in decimal. `SP` is one space. Ed25519 is RFC 8032 without a context. A verifier must refuse a public key of small order, a signature whose `R` is of small order, and an `S` that is not in its lowest form.
 
 ### 4.3 The signature file
 
@@ -205,7 +214,7 @@ sig     = Ed25519(throwaway key, PAE)
 }
 ```
 
-There is exactly one signature in the envelope, and no `keyid`. `timestamp` is `null` or the base64 of an RFC 3161 token (section 9). Wrong JSON, sizes or base64 is S4001.
+There is exactly one signature in the envelope, and no `keyid`. `timestamp` is `null` or the base64 of an RFC 3161 token (section 9) of at most 65536 bytes. Wrong JSON, sizes or base64 is S4001.
 
 ### 4.4 The login nonce
 
@@ -271,16 +280,16 @@ A login is **confirmed** only if every step passes. The first step that fails gi
 
 1. **Shape.** The token has three parts in base64url. The first two are JSON objects. At most 16384 characters (S5001).
 2. **Algorithm.** `alg` is `RS256` or `ES256`. `none`, `HS256` and every other name are refused. A header with `crit` is refused. If there is a `typ`, it is `JWT` in any case. Keys or addresses in the header (`jwk`, `jku`, `x5c`, `x5u`) are never used (S5002).
-3. **Person.** Find the person in the statement for the role in the record: `iss` equals the person's `provider`, and `email` equals the person's email. If the token has no email, `sub` or `oid` equals the person's `user-id`. No such person is S4007. Google may write its issuer without `https://`. For Google only, both spellings are the same.
+3. **Person.** Find the person in the statement for the role in the record: `iss` equals the person's `provider`, and `email` equals the person's email. If the token has no email, `sub` or `oid` equals the person's `user-id`. A token has an email if the member `email` is there, whatever its value: one that is not a text, such as `null`, names nobody. No such person is S4007. Google may write its issuer without `https://`. For Google only, both spellings are the same.
 4. **Nonce** (S4006). Steps 1 to 4 need no trusted list, so `merge` and `status` can do them.
 5. **Entry.** Look in the trusted list of the person who verifies, never in the sealed file:
    - an entry with this issuer, else S5003
    - which covers the domain of the person's email, else S5005
    - and holds the registration, else S5006. `aud` is a text, or a list with one text. If there is an `azp`, it must be a registration of the entry too.
 6. **Key.** Find the key by issuer and `kid` in the verifier's own key list (section 8), else S5007. A record from a company counts only for addresses at the domain of that company, and never for Google. For others it is as if it were not there. The key's type must fit `alg`: an RSA key for RS256, a P-256 key for ES256 (S5009). Then check the token's signature (S5010). An ES256 signature is the 64 bytes of `r` and `s`.
-7. **Time.** `iat` and `exp` are integers. `exp` is later than `iat` by at most 86400 seconds. `nbf`, if there, is at most the clock margin after `iat`. `iat` is at most the clock margin after the present time (S5012). `iat` is inside the time of the key, in one of the records that count (S5011).
+7. **Time.** `iat`, `exp` and, if it is there, `nbf` are whole numbers from 0 to 9007199254740991. `exp` is later than `iat` by at most 86400 seconds. `nbf` is at most the clock margin after `iat`. `iat` is at most the clock margin after the present time (S5012). `iat` is inside the time of the key, in one of the records that count (S5011).
    **The signing time is `iat`. A token is judged at that time. It does not matter that `exp` has passed when someone verifies.**
-8. **Person again**, by the kind of the entry, below.
+8. **Person again**, by the kind of the entry, below, in this order: the tenant (S5008), the user ID (S5015), an email that is not the one in the statement (S5015), a missing email that must be there (S5016), `email_verified` and `xms_edov` (S5013), and `hd` (S5014).
 
 | | `google` | `entra` | `oidc` (Okta, Keycloak and any other) |
 |---|---|---|---|
@@ -335,7 +344,7 @@ It belongs to the person who verifies.
 | `user-id-claim` | `sub` for `google`, `oid` for `entra`, else a name of 1 to 64 characters from letters, digits, `_`, `-`, `.`, `:` and `/` |
 | `source` | Where the entry came from. `kind` is `built-in`, `company-file` (fetched), `imported` (company file confirmed by its fingerprint) or `user` (typed in). `verify` prints it |
 
-`address` and `sha256` are `null` for `built-in` and `user`. Wrong lists are S6005.
+`address` and `sha256` are `null` for `built-in` and `user`. The version is the number 1, not `true`. An entry with the tenant of personal accounts (section 6) is wrong. Wrong lists are S6005.
 
 The project's list has one entry for Google with `domains` `["*"]`. **It holds no registration yet**, because the owner has not made one. Until then a login with Google is confirmed only through an entry that the user adds.
 
@@ -390,6 +399,8 @@ The **key list** belongs to the person who verifies. It is collected over time b
 - An RS256 key has `n` and `e`. An ES256 key has `x` and `y`, 32 bytes each, in place of them. `n` has 2048 to 4096 bits and no zero byte at its start. `e` is 65537. A point must be on the curve.
 - `kid` has 1 to 200 characters from U+0021 to U+007E.
 - `source` is `provider` (this program fetched it from the provider), `published` (from a list of the project) or `company:DOMAIN` (from the list of the company with that mail domain). `verify` prints it for each login.
+- `first-seen` is not after `last-seen`. `not-seen-at`, if not `null`, is before `first-seen`, and `gone-at`, if not `null`, is after `last-seen`. An equal time is not enough.
+- The version is the number 1, not `true`.
 - For one issuer and `kid` there is at most one record that is not from a company, and at most one from each company. The same record twice is S6006.
 - A `kid` stands for one key of an issuer. Two different keys under one `kid` are refused (S6007) in the records that are not from a company, taken together with a new key set, and in the records of any one company.
 - A company record never stands against a record that is not from a company, or against the record of another company. Both are kept. To check a login, if there is a record that is not from a company, its key is the key of that `kid`, and a company record with another key is not used. A program says which company records differ, so that the person can remove them. Otherwise any company that the person added first could block the keys of another company's provider.
@@ -427,10 +438,10 @@ stamped hash = SHA-256(frame("tegas-timestamp-v1-preview", sig, token))
 
 `sig` is the 64 signature bytes and `token` the ASCII bytes of the ID token. The request is an RFC 3161 `TimeStampReq` with version 1, SHA-256, `certReq` true, and nothing else. `timestamp` holds the `TimeStampToken` in DER.
 
-- The token is CMS `SignedData` with one signer and `TSTInfo` content. The hash algorithm is SHA-256 and the hash is the stamped hash. The time is from the clock margin before `iat` to 86400 seconds after it. The signed attributes hold the content type, the message digest and `signingCertificateV2` or, only if that is absent, `signingCertificate`, and all fit. The second names the certificate by its SHA-1 hash; RFC 5816 section 2.2.1 allows both, and large authorities still send it. The signature is right. `SignerInfo` has version 1. Otherwise the signature file is broken (S4008).
-- The certificate has the extended key usage `timeStamping` alone, marked critical, and leads to a root that **the verifier supplied**, at the time of the stamp. If not, the time stamp is "not confirmed" (S4009, exit code 3). The signature still counts.
+- The token is CMS `SignedData` with one signer and `TSTInfo` content. The hash algorithm is SHA-256 and the hash is the stamped hash. The time is from the clock margin before `iat` to 86400 seconds after it. The signed attributes hold the content type, the message digest and `signingCertificateV2` or, only if that is absent, `signingCertificate`, and all fit. The second names the certificate by its SHA-1 hash; RFC 5816 section 2.2.1 allows both, and large authorities still send it. The signature is right. Every value that these rules read is DER, and so are the tag and length of each value that they skip. What is inside the CRLs, the unsigned attributes and the `SET` of digest algorithms is not read and need not be DER. `TSTInfo` has version 1, the hash algorithm of its imprint has no parameters other than NULL, and its time is a `GeneralizedTime`. Nothing follows the token, and nothing follows `TSTInfo` in the content. Nothing of `TSTInfo` behind the time is read. `SignerInfo` has version 1 and names the certificate by its issuer and serial number. The version of `SignedData` is a whole number that is not judged. The values of the CMS have the form of section 12.3, and the certificate of the signer is among those of the token. Otherwise the signature file is broken (S4008).
+- The certificate has the extended key usage `timeStamping` alone, marked critical, and leads to a root that **the verifier supplied**, at the time of the stamp. If not, also when the usage is missing, not critical or has more in it, the time stamp is "not confirmed" (S4009, exit code 3). The signature still counts.
 
-A root certificate is one X.509 version 3 certificate in DER, with a key that section 12.3 allows. Another file, such as PEM text, is refused when it is given (S6011), and never left out without a word. Section 12.3 lists the algorithms for certificates. Revocation is not checked. Verify says so.
+A root certificate is one X.509 version 3 certificate in DER that can be read (section 12.3), with a key that section 12.3 allows. Another file, such as PEM text, is refused when it is given (S6011), and never left out without a word. The signature of a root is not checked, so it may be of any algorithm, also RSASSA-PSS. Section 12.3 lists the algorithms for certificates. Revocation is not checked. Verify says so.
 
 ## 10. Merge, status and complete
 
@@ -482,8 +493,8 @@ To check it, run: tegas verify final.pdf report.tegasx
 ### 12.1 What it checks
 
 1. The container and the hashes (sections 2, 3).
-2. The document, with the rules of its own `format` number, the profile in the file and the names of the attachments. An error is S3001, and so is a warning from T1002 to T1201.
-3. The profile and the theme. A program knows the names, versions and hashes of the released ones:
+2. The document, with the rules of its own `format` number, the profile in the file and the names of the attachments. An error is S3001, and so is a warning from T1002 to T1201. There is no code for "the document rules were not checked". A program that cannot check them sets `profile.rules` to `not-checked` and never exits with 0.
+3. The profile and the theme. A program knows the names, versions and hashes of the released ones. They are in [`../profiles/SHA256SUMS`](../profiles/SHA256SUMS) and [`../themes/SHA256SUMS`](../themes/SHA256SUMS), one line for each: the SHA-256 of the file's bytes, two spaces, and `NAME@VERSION.json`.
 
 | Name and version | State |
 |---|---|
@@ -493,8 +504,10 @@ To check it, run: tegas verify final.pdf report.tegasx
 | a released name, with any other version | `wrong`, S3002 or S3004. It is made up |
 | another name | `custom` |
 
-   A theme that breaks SPEC section 15 is `wrong`, unless it is `unknown`. For an `unknown` profile the rules are "not checked" if the program cannot read it.
+   A profile that cannot be read is one that breaks a rule of SPEC section 14, such as a member that is missing, wrong or unknown (14.1). It is `wrong` (S3002), unless it is `unknown`. A theme that breaks SPEC section 15 is `wrong`, unless it is `unknown`. For an `unknown` profile the rules are "not checked" if the program cannot read it.
 4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009 and the answer is "not checked", because nothing was compared. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007). A lower version that was released is "not checked", and the program names the release that can check it (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".
+
+   The released engine versions are: `0.1.1`, `0.2.0`.
 5. Every signature (sections 4, 6, 9), then the count of the confirmed ones (section 10). A time stamp of an unconfirmed signature is not judged further than section 4.5. A missing signer is S4011, a missing author S4010, a rejection S4012, both decisions S4013.
 6. What the user asked for: the author's email (S3011), the profile (S3010). `--require-profile` is met only by that name in the state `released`, or `custom` if the name is not a released one.
 7. The final PDF, if there is one (12.2).
@@ -511,6 +524,8 @@ For each file of rule 2 there is a note with its name and the reason, also when 
 
 ### 12.2 The final PDF
 
+If the sealed file itself cannot be read (S1001 to S1009, S2001 to S2004), nothing is compared with it: the answer is `not-checked`, with no code for the final PDF. A final PDF of more than 209715200 bytes is `does-not-match` (S1001) and is not read further. Else the first rule that fits gives the answer:
+
 1. It does not start with the bytes of `document.pdf`: `does-not-match` (S7002).
 2. No right marker follows: `does-not-match` (S7003).
 3. The sealed file could not have been finalized: `does-not-match` (S7002). That is so if a signature is broken, if the author or a signer does not have the state `signed` when unconfirmed signatures are counted too, or if there is any failure from S1001 to S3008. Do not make the page then: it would say that people signed who did not.
@@ -524,7 +539,7 @@ In steps 4 and 5 the end of the finalized part is not known. So PDF signatures a
 
 ### 12.3 PDF signatures in the added part
 
-A program looks for the name `/ByteRange` in the added bytes. As in every PDF name, each character may also be written as `#` and two hex digits, such as `/Byte#52ange`. The text must be `[0 B C D]` with `<` hex `>` from B to C, and the range must fit in the file. The hex, without zero bytes behind the DER value, is a CMS `SignedData`.
+A program looks for the name `/ByteRange` in the added bytes. As in every PDF name, each character may also be written as `#` and two hex digits, such as `/Byte#52ange`. The text must be `[0 B C D]` with `<` hex `>` from B to C, and the range must fit in the file. B is not before the end of the marker. The hex, without zero bytes behind the DER value, is a CMS `SignedData` of content type `data`, with no content inside it: the signature is detached.
 
 | Kind | How it is recognised |
 |---|---|
@@ -540,12 +555,22 @@ These words are only a guess at what a signature claims to be. They give no trus
 |---|---|
 | `confirmed` | The message digest, the signature and the chain are right, and the chain ends at a root for this kind that **the verifier supplied** |
 | `not-confirmed` | It cannot be checked: no root was supplied, another root, or an algorithm or form that this page does not list |
-| `broken` | The digest or the signature is wrong |
+| `broken` | The digest or the signature is wrong, or the signed `contentType` attribute is missing or is not the content type |
 
 - An `e-meterai` that is `confirmed` is allowed. If it is `not-confirmed`, that is S7007 with exit code 3.
 - A `certified` signature is allowed only for the released profile `contract@1.0`, and is reported as information. If it is `not-confirmed`, that is S7007.
 - Every `broken` one, every `other` one, and `certified` for another profile is S7006 with exit code 1.
-- Algorithms: RSA PKCS #1 v1.5 with 2048 to 4096 bits and SHA-256, SHA-384 or SHA-512, and ECDSA P-256 with SHA-256. DER only. Chains of at most 6 certificates. Each must be valid at the time in question, and each issuer must be a CA that may sign certificates. An unknown critical extension is refused. The time in question is the signed `signingTime`, else the present time. Revocation is not checked.
+- The key usage of the signing certificate, if it has one, allows `digitalSignature` or `nonRepudiation`. Else the signature is at most `not-confirmed`.
+- A signed attribute that is there twice, or does not have exactly one value, counts as missing.
+- The message digest uses the digest algorithm of `SignerInfo`. The signature uses the key and hash that its `signatureAlgorithm` names: `sha256WithRSAEncryption`, `sha384WithRSAEncryption`, `sha512WithRSAEncryption`, `ecdsa-with-SHA256`, `ecdsa-with-SHA384`, `ecdsa-with-SHA512`, or `rsaEncryption`, which takes the hash of the digest algorithm. The two hashes may differ. An `AlgorithmIdentifier` with parameters other than NULL, as RSASSA-PSS has, makes the signature one that cannot be read. So an RSASSA-PSS signature with its usual parameters is `other`: its state is `not-confirmed`, but it is S7006 with exit code 1, also when the stamp is genuine.
+- Algorithms: RSA PKCS #1 v1.5 with 2048 to 4096 bits, the exponent 65537 and SHA-256, SHA-384 or SHA-512, ECDSA P-256 with SHA-256, and ECDSA P-384 with SHA-384 or SHA-512. Any other pair of key and hash is not listed: nothing is checked, so it is `not-confirmed`, not `broken`. An EC key is an uncompressed point; a certificate with a compressed one cannot be used. DER only. Chains of at most 6 certificates, the signing certificate and the root among them. These rules hold for certificates too: a link is checked with the algorithm that the `signatureAlgorithm` of the certificate names, and the key of the issuer must be of its kind. So a link signed with SHA-1 or MD5, one that names only `rsaEncryption`, and one that names ECDSA for an RSA key, is no link. Each must be valid at the time in question, and each issuer must be a CA that may sign certificates. A CA with a path length limit in its basic constraints has at most that many CA certificates between it and the signing certificate. The only extensions that may be critical are basic constraints, key usage, extended key usage, certificate policies and subject alternative name. The time in question is the signed `signingTime`. If that is missing or cannot be read, it is the present time, and `time` is `null`. Revocation is not checked.
+- A certificate **cannot be read** if its X.509 structure is wrong: it is not a version 3 certificate in DER with a serial number, one algorithm identifier named inside and outside, two names, two times, a key and, if it has any, extensions that each have an identifier, maybe the critical flag, and a value, none of them twice. The values of extensions are not part of this. Only basic constraints, key usage and extended key usage are ever read, and a value of these that cannot be read allows nothing: the certificate is no CA, may not sign, or is not for time stamps.
+- A certificate whose `signatureAlgorithm` is not listed above, or has parameters other than NULL, is read like any other. So a certificate that its CA signed with RSASSA-PSS still gives the names, the kind and the check of the digest and the signature. The link to its issuer cannot be checked, so it leads to no root: the signature is `not-confirmed`, never `broken` for this reason, and a time stamp is "not confirmed" (S4009).
+- Of the certificates in a token or a PDF signature, one that cannot be read is left out, and at most 20 of the others are used. One whose key cannot be used issues nothing. The chain is built from the signing certificate upwards: the first supplied root that issued the last certificate and is valid at the time in question ends it, else the first embedded certificate that did and is valid. A supplied root that is not valid then is skipped, so the order of the roots does not matter. No certificate is used twice, and there is no going back.
+- A PDF signature whose signing certificate is absent, or was left out, is still read. `subject` and `issuer` are `null`, `time` and `covers-whole-file` are filled in, and the kind comes from the certificates that are there, so it is never `e-meterai`. The digest and the `contentType` attribute are checked: it is `broken` if they are wrong, else `not-confirmed`.
+- In `ContentInfo`, `SignedData`, `SignerInfos`, `SignerInfo`, the signer's issuer and serial number and the content, each value has the tag that RFC 5652 gives it, and there is no other value. Else the signature cannot be read.
+- `SignerInfo` has version 1 and names the certificate by its issuer and serial number, as in section 9. A signature that cannot be read is `other` and `not-confirmed`: `subject`, `issuer` and `time` are `null`, and `covers-whole-file` is false.
+- `subject` and `issuer` are the texts of all parts of the name, in their order, joined by a comma and a space. Each is cut after 200 characters, and a character of the hidden list of SPEC section 3, a tab or a line feed is shown as `?`.
 
 ### 12.4 Output
 
@@ -557,10 +582,10 @@ Separate answers, never one green tick. JSON:
 | `status` | `preview` |
 | `exit-code` | see 12.5 |
 | `complete` | true or false |
-| `content-unchanged` | `yes`, `no` |
+| `content-unchanged` | `yes`, `no`. `no` if the container or the statement cannot be read (S1001 to S1009, S2001 to S2004), if a file differs from the statement (S1010, S1011), or if the profile or theme in the zip is not the one that the statement names (S2005). Else `yes`, also when another code is there |
 | `pdf-matches-source` | `yes`, `no`, `not-checked`. S3009 is `not-checked` and still a failure |
 | `final-pdf` | `matches`, `does-not-match`, `not-confirmed`, `not-checked`, `none-supplied` |
-| `statement` | its SHA-256. `null` if the container is broken |
+| `statement` | its SHA-256. `null` if the container or the statement cannot be read (S1001 to S1009, S2001 to S2004) |
 | `title`, `document-version`, `previous`, `engine` | from the statement |
 | `profile` | `id`, `state` (`released`, `custom`, `unknown`, `wrong`), `rules` (`pass`, `fail`, `not-checked`) |
 | `theme` | `id`, `state` |
@@ -570,19 +595,21 @@ Separate answers, never one green tick. JSON:
 | `missing`, `rejected` | emails. `both` counts as rejected |
 | `unconfirmed` | unconfirmed signatures (section 4.5), by file name. For each: `file`, `role`, `email` and `provider` of the person that it claims to be from, `decision` (`sign`, `reject`), `login-code` |
 | `logins-confirmed`, `logins` | how many of the author and signers have a confirmed login, and how many have any signature that is not broken |
-| `certified` | a PSrE signature on the final PDF: `no` (none found), `confirmed`, `not-confirmed`, `not-checked` (the final PDF was not searched, because it failed before), `none-supplied` (no final PDF) |
+| `certified` | a PSrE signature on the final PDF: `no` (none found), `confirmed` (every one found is `confirmed`), `not-confirmed`, `not-checked` (the final PDF was not searched, because it failed before), `none-supplied` (no final PDF) |
 | `pdf-signatures` | for each: `kind`, `state`, `subject`, `issuer`, `time`, `covers-whole-file` |
 | `newer-version` | `none-supplied`, `supplied`, `not-confirmed` |
 | `newer-version-notes` | texts: which supplied file could not be read or linked, and why |
 | `unused-attachments` | attachments that the document does not name. A reader of the PDF may not know of them, so a signer is warned of each (S4015, section 5) |
-| `problems` | for each: `code`, `name`, `result` (`failed`, `not-checked`), `file` or `null`, `message` |
+| `problems` | for each: `code`, `name`, `result` (`failed`, `not-checked`), `file` (the file in the sealed file that it is about, such as `statement.json`, or `null`), `message` |
 | `note` | `Facts and legal terms were not checked.` |
 
-A person: `email`, `name`, `provider`, `user-id`, `state` (section 10), `reason`, `time`, `login` (`confirmed`, `not-confirmed` if there are only unconfirmed signatures, or `null` if there is no signature). With `not-confirmed` the state is `missing`, and `reason`, `time` and `timestamp` are `null`, `login-code` (why it is not confirmed), `registration`, `vouched-by`, `source` (the source of the entry), `key-source` (the `source` of the key), `timestamp` (`null`, or `state` and `time`).
+A person: `email`, `name`, `provider`, `user-id`, `state` (section 10), `reason`, `time`, `login` (`confirmed`, `not-confirmed` if there are only unconfirmed signatures, or `null` if there is no signature), `login-code` (why it is not confirmed, else `null`), `registration`, `vouched-by`, `source` (the source of the entry), `key-source` (the `source` of the key), `timestamp` (`null`, or `state` and `time`). With `not-confirmed` the state is `missing`, and `reason`, `time`, `registration`, `vouched-by`, `source`, `key-source` and `timestamp` are `null`.
+
+The words of `message`, `file`, `vouched-by`, `source` and `newer-version-notes` are for people. They are not fixed, and the test cases do not compare them.
 
 **Text from the file is not trusted.** In every message and every line of text output, a character of the hidden list of SPEC section 3, a line feed and every other control character is escaped, such as `\n` or `\u{1b}`. Otherwise a file could write its own report. The text output also gives for each person the provider address, the source of the entry and of the key, whether there is a time stamp and whether it is confirmed, and the full reason of a rejection.
 
-If the container is broken, `statement` and everything that comes from it is `null` or empty, and `problems` says why.
+If the container or the statement cannot be read, `statement` and everything that comes from it is `null` or empty, and `problems` says why.
 
 ### 12.5 Exit codes
 

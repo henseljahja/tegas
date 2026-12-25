@@ -190,7 +190,7 @@ class Other(unittest.TestCase):
                         args += [flag, str(seal / path)]
                         roots.setdefault(kind, []).append((seal / path).read_bytes())
                 for name in ("expect-author", "require-profile"):
-                    if about[name]:
+                    if about[name] is not None:
                         args += [f"--{name}", about[name]]
                 code, out = command(*args)
                 ours = tegas.verify(
