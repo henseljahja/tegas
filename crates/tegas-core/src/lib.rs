@@ -51,12 +51,21 @@ macro_rules! builtin {
 
 builtin!(
     "api@1.0",
+    "change-request@1.0",
     "config@1.0",
     "contract@1.0",
     "deliverable@1.0",
+    "expense-claim@1.0",
+    "handover@1.0",
+    "incident-review@1.0",
+    "invoice@1.0",
     "minutes@1.0",
+    "payment-receipt@1.0",
+    "purchase-order@1.0",
+    "quotation@1.0",
     "record@1.0",
     "sprint@1.0",
+    "statement-of-work@1.0",
     "uat@1.0",
     "user-guide@1.0"
 );

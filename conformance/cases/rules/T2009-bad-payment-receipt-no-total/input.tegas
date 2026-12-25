@@ -1,0 +1,23 @@
+---
+format: 1
+profile: payment-receipt@1.0
+title: Test
+number: K-1
+date: 2026-12-25
+received-from: B
+received-by: A
+payment-method: transfer
+total: IDR 6000000
+---
+
+## Payments {#payments}
+
+| Reference {#reference} | Description {#description} | Amount {money sum #amount} |
+|------------------------|----------------------------|----------------------------|
+| INV-1                  | Termin 1                   | IDR 6000000                |
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | received-by                   |

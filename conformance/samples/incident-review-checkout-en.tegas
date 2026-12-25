@@ -1,0 +1,52 @@
+---
+format: 1
+profile: incident-review@1.0
+title: Review: card payments failed for one hour
+lang: en
+date: 2026-12-16
+owner: Priya Sample
+status: complete
+severity: high
+started: 2026-12-11T18:05:00+07:00
+detected: 2026-12-11T18:22:00+07:00
+resolved: 2026-12-11T19:10:00+07:00
+---
+
+## Summary {#summary}
+
+A certificate that the payment service uses expired. Card payments failed until it was replaced.
+
+## Impact {#impact}
+
+Guests could not pay by card for 65 minutes. Bank transfers worked.
+
+## Timeline {#timeline}
+
+| Time {datetime #time}     | Event {#event}                                           |
+|---------------------------|----------------------------------------------------------|
+| 2026-12-11T18:05:00+07:00 | The certificate expires                                  |
+| 2026-12-11T18:22:00+07:00 | The front desk reports a failed payment                  |
+| 2026-12-11T19:10:00+07:00 | A new certificate is installed and a test payment passes |
+
+## Causes {#causes}
+
+Nobody owned the renewal date. No alert watched it.
+
+## Lessons {#lessons}
+
+The fix was quick once found. Finding it took most of the time.
+
+## Actions {#actions}
+
+| ID {id #id} | Action {#action}                           | Type {enum:action-type #type} | Owner {#owner} | Due {date #due} | State {enum:action-state #state} |
+|-------------|--------------------------------------------|-------------------------------|----------------|-----------------|----------------------------------|
+| A1          | Alert 30 days before a certificate expires | detect                        | Priya Sample   | 2027-01-08      | open                             |
+| A2          | List every certificate and its owner       | prevent                       | Omar Example   | 2027-01-15      | open                             |
+| A3          | Install the new certificate                | repair                        | Priya Sample   | 2026-12-11      | done                             |
+
+## Signatures {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| Priya Sample      | Sample Studio Ltd                 | priya@studio.example | author                        |
+| Omar Example      | Sample Studio Ltd                 | omar@studio.example  | reviewer                      |

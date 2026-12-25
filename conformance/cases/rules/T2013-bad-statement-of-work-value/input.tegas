@@ -1,0 +1,41 @@
+---
+format: 1
+profile: statement-of-work@1.0
+title: Test
+number: S-1
+date: 2026-12-25
+client: B
+vendor: A
+project: P
+start-date: 2027-01-01
+end-date: 2027-03-31
+value: IDR 200
+---
+
+## Part {#scope}
+
+Text.
+
+## Part {#out-of-scope}
+
+Text.
+
+## Deliverables {#deliverables}
+
+| ID {id #id} | Name {#name} | Due {date #due} | Acceptance {#acceptance} |
+|-------------|--------------|-----------------|--------------------------|
+| D1          | Site         | 2027-02-01      | Passes UAT               |
+
+## Payment {#payment}
+
+| Milestone {#milestone} | Deliverable {ref #deliverable} | Due {date optional #due} | Amount {money sum #amount} |
+|------------------------|--------------------------------|--------------------------|----------------------------|
+| Go live                | D1                             |                          | IDR 100                    |
+| [Total]{total}         |                                |                          | IDR 100                    |
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | client-approver               |
+| P1                | O                                 | p1@x.example         | vendor-approver               |

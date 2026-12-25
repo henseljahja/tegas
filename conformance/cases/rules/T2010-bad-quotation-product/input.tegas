@@ -1,0 +1,31 @@
+---
+format: 1
+profile: quotation@1.0
+title: Test
+number: Q-1
+date: 2026-12-25
+valid-until: 2027-01-24
+seller: PT Vendor
+buyer: PT Klien
+total: IDR 1665000
+---
+
+## Rincian {#items}
+
+| Jenis {enum:line-kind #kind} | ID {id optional #id} | Uraian {text #item} | Jumlah {count optional #qty} | Harga {money optional #unit-price} | Nilai {money sum #amount} |
+|------------------------------|----------------------|---------------------|------------------------------|------------------------------------|---------------------------|
+| item                         | L1                   | Setup               | 1                            | IDR 1000000                        | IDR 1000000               |
+| item                         | L2                   | Uji                 | 3                            | IDR 250000                         | IDR 500000                |
+| [Subtotal]{subtotal}         |                      |                     |                              |                                    | IDR 1500000               |
+| tax                          |                      | PPN                 |                              |                                    | IDR 165000                |
+| [Total]{total}               |                      |                     |                              |                                    | IDR 1665000               |
+
+## Syarat {#terms}
+
+Pembayaran 30 hari.
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Hana              | PT Vendor                       | hana@vendor.example  | prepared-by                    |

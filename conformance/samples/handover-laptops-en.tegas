@@ -1,0 +1,32 @@
+---
+format: 1
+profile: handover@1.0
+title: Handover of office computers
+lang: en
+number: HO-2026-052
+date: 2027-01-15
+place: Exampleton
+from: Sample Office Supply
+to: Example City Library
+reference: PO-2026-311
+---
+
+## Items {#items}
+
+| ID {id #id} | Item {#item}     | Ordered {count #ordered} | Delivered {count #delivered} | Unit {#unit} | Condition {enum:condition #condition} | Note {#note}          |
+|-------------|------------------|--------------------------|------------------------------|--------------|---------------------------------------|-----------------------|
+| I1          | Laptop, 14 inch  | 10                       | 10                           | unit         | good                                  |                       |
+| I2          | Monitor, 24 inch | 10                       | 10                           | unit         | damaged                               | One screen is cracked |
+| I3          | Docking station  | 10                       | 8                            | unit         | incomplete                            | Two follow next week  |
+
+## Statement {#statement}
+
+Both sides checked the goods together. The open points are in the note column and stay open until the supplier delivers them.
+
+## Signatures {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| Kai Sample        | Sample Office Supply              | kai@supply.example   | handed-over-by                |
+| Omar Example      | Example City Library              | omar@library.example | received-by                   |
+| Lena Example      | Example City Library              | lena@library.example | witness                       |

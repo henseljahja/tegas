@@ -1,0 +1,86 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "statement-of-work",
+  "version": "1.0",
+  "title": "Statement of work",
+  "untagged-total": "error",
+  "fields": {
+    "number": "text",
+    "date": "date",
+    "client": "text",
+    "vendor": "text",
+    "project": "text",
+    "reference": "text",
+    "start-date": "date",
+    "end-date": "date",
+    "value": "money"
+  },
+  "enums": {
+    "signer-role": ["client-approver", "vendor-approver"]
+  },
+  "columns": {
+    "deliverables": {"id": "id", "due": "date"},
+    "payment": {"deliverable": "ref", "due": "date", "amount": "money"},
+    "signers": {"name": "text", "organisation": "text", "email": "email", "role": "enum:signer-role"}
+  },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "number": "Number",
+      "date": "Date",
+      "client": "Client",
+      "vendor": "Vendor",
+      "project": "Project",
+      "reference": "Reference",
+      "start-date": "Start date",
+      "end-date": "End date",
+      "value": "Value"
+    },
+    "id": {
+      "profile": "Profil",
+      "number": "Nomor",
+      "date": "Tanggal",
+      "client": "Klien",
+      "vendor": "Vendor",
+      "project": "Proyek",
+      "reference": "Referensi",
+      "start-date": "Tanggal mulai",
+      "end-date": "Tanggal berakhir",
+      "value": "Nilai"
+    }
+  },
+  "rules": [
+    {"kind": "required", "field": "number"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "client"},
+    {"kind": "required", "field": "vendor"},
+    {"kind": "required", "field": "project"},
+    {"kind": "required", "field": "start-date"},
+    {"kind": "required", "field": "end-date"},
+    {"kind": "required", "field": "value"},
+    {"kind": "required", "section": "scope"},
+    {"kind": "required", "section": "out-of-scope"},
+    {"kind": "required", "section": "deliverables"},
+    {"kind": "required", "section": "deliverables", "column": "id"},
+    {"kind": "required", "section": "deliverables", "column": "name"},
+    {"kind": "required", "section": "deliverables", "column": "due"},
+    {"kind": "required", "section": "deliverables", "column": "acceptance"},
+    {"kind": "min-count", "section": "deliverables", "min": 1},
+    {"kind": "unique", "section": "deliverables", "column": "id"},
+    {"kind": "required", "section": "payment"},
+    {"kind": "required", "section": "payment", "column": "milestone"},
+    {"kind": "required", "section": "payment", "column": "deliverable"},
+    {"kind": "required", "section": "payment", "column": "amount"},
+    {"kind": "min-count", "section": "payment", "min": 1},
+    {"kind": "total-required", "section": "payment", "column": "amount"},
+    {"kind": "total-equals", "section": "payment", "column": "amount", "field": "value"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "required", "section": "signers", "column": "role"},
+    {"kind": "min-count", "section": "signers", "min": 2},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

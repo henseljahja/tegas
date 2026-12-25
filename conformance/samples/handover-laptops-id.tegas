@@ -1,0 +1,32 @@
+---
+format: 1
+profile: handover@1.0
+title: Berita Acara Serah Terima komputer kantor
+lang: id
+number: BAST/2026/12/052
+date: 2027-01-15
+place: Surabaya
+from: CV Perangkat Contoh
+to: PT Contoh Maju
+reference: PO/2026/12/015
+---
+
+## Barang dan pekerjaan {#items}
+
+| ID {id #id} | Barang {#item}  | Dipesan {count #ordered} | Dikirim {count #delivered} | Satuan {#unit} | Kondisi {enum:condition #condition} | Catatan {#note}           |
+|-------------|-----------------|--------------------------|----------------------------|----------------|-------------------------------------|---------------------------|
+| I1          | Laptop 14 inci  | 10                       | 10                         | unit           | good                                |                           |
+| I2          | Monitor 24 inci | 10                       | 10                         | unit           | damaged                             | Satu layar retak          |
+| I3          | Dok laptop      | 10                       | 8                          | unit           | incomplete                          | Dua menyusul minggu depan |
+
+## Pernyataan {#statement}
+
+Kedua pihak memeriksa barang bersama. Hal yang belum selesai tercatat di kolom catatan dan tetap terbuka sampai pemasok menyerahkannya.
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email}    | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|-------------------------|--------------------------------|
+| Hadi Contoh       | CV Perangkat Contoh             | hadi@perangkat.example  | handed-over-by                 |
+| Sari Contoh       | PT Contoh Maju                  | sari@contohmaju.example | received-by                    |
+| Budi Contoh       | PT Contoh Maju                  | budi@contohmaju.example | witness                        |

@@ -1,0 +1,84 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "incident-review",
+  "version": "1.0",
+  "title": "Incident review",
+  "untagged-total": "error",
+  "fields": {
+    "date": "date",
+    "owner": "text",
+    "status": "enum:review-status",
+    "severity": "enum:severity",
+    "started": "datetime",
+    "detected": "datetime",
+    "resolved": "datetime"
+  },
+  "enums": {
+    "review-status": ["draft", "in-review", "complete"],
+    "severity": ["critical", "high", "medium", "low"],
+    "action-type": ["investigate", "mitigate", "repair", "detect", "prevent"],
+    "action-state": ["open", "done", "dropped"],
+    "signer-role": ["author", "reviewer"]
+  },
+  "columns": {
+    "timeline": {"time": "datetime"},
+    "actions": {"id": "id", "type": "enum:action-type", "due": "date", "state": "enum:action-state"},
+    "signers": {"name": "text", "organisation": "text", "email": "email", "role": "enum:signer-role"}
+  },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "date": "Date",
+      "owner": "Owner",
+      "status": "Status",
+      "severity": "Severity",
+      "started": "Started",
+      "detected": "Detected",
+      "resolved": "Resolved"
+    },
+    "id": {
+      "profile": "Profil",
+      "date": "Tanggal",
+      "owner": "Penanggung jawab",
+      "status": "Status",
+      "severity": "Tingkat keparahan",
+      "started": "Mulai",
+      "detected": "Terdeteksi",
+      "resolved": "Selesai"
+    }
+  },
+  "rules": [
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "owner"},
+    {"kind": "required", "field": "status"},
+    {"kind": "required", "field": "severity"},
+    {"kind": "required", "field": "started"},
+    {"kind": "required", "field": "detected"},
+    {"kind": "required-when", "field": "resolved", "when": {"field": "status", "in": ["complete"]}},
+    {"kind": "required", "section": "summary"},
+    {"kind": "required", "section": "impact"},
+    {"kind": "required", "section": "timeline"},
+    {"kind": "required", "section": "timeline", "column": "time"},
+    {"kind": "required", "section": "timeline", "column": "event"},
+    {"kind": "min-count", "section": "timeline", "min": 1},
+    {"kind": "required", "section": "causes"},
+    {"kind": "required", "section": "lessons"},
+    {"kind": "required", "section": "actions"},
+    {"kind": "required", "section": "actions", "column": "id"},
+    {"kind": "required", "section": "actions", "column": "action"},
+    {"kind": "required", "section": "actions", "column": "type"},
+    {"kind": "required", "section": "actions", "column": "owner"},
+    {"kind": "required", "section": "actions", "column": "due"},
+    {"kind": "required", "section": "actions", "column": "state"},
+    {"kind": "min-count", "section": "actions", "min": 1},
+    {"kind": "unique", "section": "actions", "column": "id"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "required", "section": "signers", "column": "role"},
+    {"kind": "min-count", "section": "signers", "min": 1},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

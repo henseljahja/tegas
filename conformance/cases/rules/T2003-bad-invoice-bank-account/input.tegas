@@ -1,0 +1,36 @@
+---
+format: 1
+profile: invoice@1.0
+title: Test
+number: N-1
+date: 2026-12-25
+seller: A
+seller-address: Jl A
+seller-country: ID
+buyer: B
+buyer-address: Jl B
+buyer-country: ID
+total: IDR 1665000
+payment-due: 2027-01-24
+payment-method: transfer
+---
+
+## Rincian {#items}
+
+| Jenis {enum:line-kind #kind} | ID {id optional #id} | Uraian {text #item} | Jumlah {count optional #qty} | Harga {money optional #unit-price} | Nilai {money sum #amount} |
+|------------------------------|----------------------|---------------------|------------------------------|------------------------------------|---------------------------|
+| item                         | L1                   | Setup               | 1                            | IDR 1000000                        | IDR 1000000               |
+| item                         | L2                   | Uji                 | 2                            | IDR 250000                         | IDR 500000                |
+| [Subtotal]{subtotal}         |                      |                     |                              |                                    | IDR 1500000               |
+| tax                          |                      | PPN                 |                              |                                    | IDR 165000                |
+| [Total]{total}               |                      |                     |                              |                                    | IDR 1665000               |
+
+## Part {#payment}
+
+Text.
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | issued-by                     |

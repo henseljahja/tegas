@@ -1,0 +1,44 @@
+---
+format: 1
+profile: invoice@1.0
+title: Tagihan perlengkapan kasir
+lang: id
+number: INV/2026/12/042
+date: 2026-12-10
+seller: CV Sampel Niaga
+seller-address: Jalan Contoh 3, Semarang
+seller-country: ID
+buyer: Toko Contoh Sejahtera
+buyer-address: Jalan Contoh 21, Semarang
+buyer-country: ID
+reference: PO/2026/11/007
+payment-due: 2027-01-09
+payment-method: transfer
+bank-account: Bank Contoh, 000-111-222
+total: IDR 10110000
+---
+
+## Rincian {#items}
+
+| Jenis {enum:line-kind #kind} | ID {id optional #id} | Uraian {text #item}             | Jumlah {count optional #qty} | Harga satuan {money optional #unit-price} | Nilai {money sum #amount} |
+|------------------------------|----------------------|---------------------------------|------------------------------|-------------------------------------------|---------------------------|
+| item                         | L1                   | Kertas struk, satu dus          | 12                           | IDR 180000                                | IDR 2160000               |
+| item                         | L2                   | Pemindai kode batang            | 3                            | IDR 650000                                | IDR 1950000               |
+| item                         | L3                   | Printer struk                   | 3                            | IDR 1200000                               | IDR 3600000               |
+| item                         | L4                   | Laci uang                       | 3                            | IDR 550000                                | IDR 1650000               |
+| [Subtotal]{subtotal}         |                      |                                 |                              |                                           | IDR 9360000               |
+| discount                     |                      | Potongan jumlah besar           |                              |                                           | IDR -2500000              |
+| shipping                     |                      | Ongkos kirim                    |                              |                                           | IDR 900000                |
+| other                        |                      | Kredit barang yang dikembalikan |                              |                                           | IDR -650000               |
+| tax                          |                      | PPN                             |                              |                                           | IDR 3000000               |
+| [Jumlah]{total}              |                      |                                 |                              |                                           | IDR 10110000              |
+
+## Pembayaran {#payment}
+
+Bayar lewat transfer bank dan cantumkan nomor tagihan. Ini tagihan komersial, bukan Faktur Pajak.
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Devi Sampel       | CV Sampel Niaga                 | devi@niaga.example   | issued-by                      |

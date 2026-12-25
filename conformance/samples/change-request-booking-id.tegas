@@ -1,0 +1,47 @@
+---
+format: 1
+profile: change-request@1.0
+title: Permintaan perubahan: pemesanan rombongan
+lang: id
+number: PP-004
+date: 2026-12-14
+client: PT Hotel Contoh Bahari
+project: Halaman pemesanan daring
+reference: SOW/2026/09
+requested-by: Rina Contoh
+status: proposed
+current-end-date: 2027-03-31
+new-end-date: 2027-04-16
+new-value: IDR 161000000
+---
+
+## Alasan {#reason}
+
+Kamar kini dijual ke rombongan. Lingkup lama hanya untuk perorangan.
+
+## Perubahan {#changes}
+
+| ID {id #id} | Saat ini {#current}     | Usulan {#proposed}           |
+|-------------|-------------------------|------------------------------|
+| C1          | Satu tamu per pemesanan | Sampai 30 tamu per pemesanan |
+| C2          | Surat sambutan cetak    | Dihapus                      |
+
+## Dampak {#impact}
+
+Tanggal selesai mundur enam belas hari. Hasil kerja lain tidak berubah.
+
+## Biaya {#cost}
+
+| Uraian {#item}         | Nilai {money sum #amount} |
+|------------------------|---------------------------|
+| Nilai SOW              | IDR 144000000             |
+| Pemesanan rombongan    | IDR 26000000              |
+| Surat sambutan dihapus | IDR -9000000              |
+| [Nilai baru]{total}    | IDR 161000000             |
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Rina Contoh       | PT Hotel Contoh Bahari          | rina@bahari.example  | requested-by                   |
+| Hana Sampel       | PT Sampel Digital               | hana@sampel.example  | approved-by                    |
