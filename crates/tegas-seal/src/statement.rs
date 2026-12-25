@@ -1,7 +1,7 @@
 //! The statement: what everyone signs (SEAL section 3).
 
 use crate::bytes::{is_issuer, is_safe_text, is_sha256, is_token_text, same_email, sha256_hex};
-use crate::container::is_content_name;
+use crate::container::content_row;
 use crate::error::{fail, Code, Problem, Result};
 use crate::form::{self, object, opt, Reader};
 use tegas_core::json::Json;
@@ -237,11 +237,17 @@ impl Statement {
     /// The rules of section 3 that need no other file.
     pub(crate) fn check(&self) -> Result<()> {
         let bad = |why: String| fail(Code::S2003, why);
-        if let Some(f) = self.files.iter().find(|f| !is_content_name(&f.name)) {
+        if let Some(f) = self.files.iter().find(|f| content_row(&f.name).is_none()) {
             return bad(format!(
                 "`files` lists a name that a sealed file cannot hold: `{}`",
                 f.name
             ));
+        }
+        // The order of the container, so also no name twice. Nothing else is
+        // checked after this (SEAL section 2.2).
+        let place = |f: &FileEntry| (content_row(&f.name), f.name.clone());
+        if !self.files.windows(2).all(|w| place(&w[0]) < place(&w[1])) {
+            return bad("The statement lists its files twice or in another order".into());
         }
         if let Some(f) = self.files.iter().find(|f| !is_sha256(&f.sha256)) {
             return bad(format!("The hash of `{}` is not a SHA-256", f.name));

@@ -6,7 +6,7 @@ So it never exits with 0.
 
     python verify.py --trusted trusted.json --keys keys.json report.tegasx
 
-Needs Python 3.13 and the "cryptography" package.
+Needs Python 3.12 or later and the "cryptography" package.
 """
 
 import argparse
@@ -34,6 +34,8 @@ NOT_CHECKED_HERE = [
     "that the final PDF pages were made from the sealed file, and what was added after them",
     "whether the engine version was ever released",
 ]
+if int(unicodedata.unidata_version.split(".")[0]) < 16:  # SPEC section 3 means Unicode 16.0
+    NOT_CHECKED_HERE.append("NFC for characters newer than Unicode " + unicodedata.unidata_version)
 PAYLOAD_TYPE = "application/vnd.tegas.signature.v1-preview+json"
 ALGORITHMS = {"hash": "SHA-256", "signature": "Ed25519", "envelope": "DSSEv1", "tokens": ["RS256", "ES256"]}
 CLOCK, KEY_MARGIN, MB = 600, 86400, 1048576
@@ -235,7 +237,6 @@ def read_zip(data):
     signatures = sum(n.startswith("signatures/") for n in names)
     need(signatures <= 300 and len(names) - signatures <= 1000, "S1001", "too many files")
     for name, _, length, _ in entries:
-        # A signature file over its limit is reported with the signatures.
         need(length <= limit_of(name), "S1001", name)
     files = {}
     for name, body, length, crc in entries:
@@ -265,25 +266,35 @@ def read_statement(raw):
     need(isinstance(raw, bytes), "S2001")
     s = one_spelling(raw, "S2001")
     need(isinstance(s, dict), "S2001")
-    if "statement-version" in s:
-        need(s["statement-version"] == "1-preview", "S2002", "version")
+    if isinstance(s.get("statement-version"), str):
+        other = "algorithms" in s and json.dumps(s["algorithms"]) != json.dumps(ALGORITHMS)
+        need(s["statement-version"] == "1-preview" and not other, "S2002", "version or algorithms")
     shape(s, "statement-version algorithms files profile theme title document-version previous author signers engine",
           "S2001")
     need(json.dumps(s["algorithms"]) == json.dumps(ALGORITHMS), "S2002", "algorithms")
-    need(isinstance(s["files"], list) and isinstance(s["signers"], list), "S2003")
+    # A wrong JSON type is wrong JSON (section 3).
+    need(isinstance(s["statement-version"], str) and isinstance(s["files"], list)
+         and isinstance(s["signers"], list), "S2001")
     people = [s["author"], *s["signers"]]
     for item in s["files"]:
         shape(item, "name size sha256", "S2001")
     for person in people:
         shape(person, "email provider user-id name", "S2001")
+    text = lambda v: isinstance(v, str)
+    text_or_null = lambda v: v is None or text(v)
+    need(all(text(f["name"]) and type(f["size"]) is int and text(f["sha256"]) for f in s["files"])
+         and all(text(p["email"]) and text(p["provider"]) and text_or_null(p["user-id"]) and text(p["name"])
+                 for p in people)
+         and all(text(s[m]) for m in ("profile", "theme", "title", "engine"))
+         and type(s["document-version"]) is int and text_or_null(s["previous"]), "S2001", "a wrong type")
     names = [f["name"] for f in s["files"]]
-    need(all(isinstance(n, str) and row_of(n) in (2, 3, 4, 5, 6) for n in names), "S2003", "file name")
+    need(all(row_of(n) in (2, 3, 4, 5, 6) for n in names), "S2003", "file name")
     need(names == sorted(set(names), key=lambda n: (row_of(n), n.encode())), "S2003", "file order")
-    need(all(type(f["size"]) is int and matches("[0-9a-f]{64}", f["sha256"]) for f in s["files"]), "S2003")
+    need(all(matches("[0-9a-f]{64}", f["sha256"]) for f in s["files"]), "S2003")
     need(matches(PROFILE_ID, s["profile"]) and matches(PROFILE_ID, s["theme"]), "S2003", "profile or theme")
-    need(isinstance(s["title"], str), "S2003", "title")
+    need(safe_text(s["title"], 65536), "S2003", "title")
     version, previous = s["document-version"], s["previous"]
-    need(type(version) is int and version >= 1, "S2003", "document-version")
+    need(version >= 1, "S2003", "document-version")
     need(previous is None if version == 1 else matches("[0-9a-f]{64}", previous), "S2003", "previous")
     need(1 <= len(s["signers"]) <= 100 and all(map(person_ok, people)), "S2003", "a person")
     need(matches(rf"{INT}\.{INT}\.{INT}", s["engine"], 32)
@@ -339,7 +350,8 @@ def read_trusted(data):
     code = "S6005"
     need(len(data) <= 4 * MB, code)
     top = members(parse_json(data, code), "trusted-list-version entries", code)
-    need(top["trusted-list-version"] == 1 and isinstance(top["entries"], list), code)
+    version = top["trusted-list-version"]
+    need(type(version) is int and version == 1 and isinstance(top["entries"], list), code)
     for e in top["entries"]:
         members(e, "kind issuer tenant client-ids domains user-id-claim source", code)
         source = members(e["source"], "kind address sha256 added", code)
@@ -348,7 +360,7 @@ def read_trusted(data):
         need((kind == "google") == (issuer == GOOGLE) and (kind == "entra") == issuer.startswith(ENTRA), code)
         if kind == "entra":
             need(matches(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", e["tenant"])
-                 and issuer == f"{ENTRA}{e['tenant']}/v2.0", code)
+                 and issuer == f"{ENTRA}{e['tenant']}/v2.0" and e["tenant"] != PERSONAL_TENANT, code)
         else:
             need(e["tenant"] is None, code)
         ids, domains = e["client-ids"], e["domains"]
@@ -385,7 +397,8 @@ def read_keys(data):
     code = "S6006"
     need(len(data) <= 4 * MB, code)
     top = members(parse_json(data, code), "key-list-version keys", code)
-    need(top["key-list-version"] == 1 and isinstance(top["keys"], list), code)
+    version = top["key-list-version"]
+    need(type(version) is int and version == 1 and isinstance(top["keys"], list), code)
     seen = {}
     for k in top["keys"]:
         need(isinstance(k, dict) and k.get("alg") in ("RS256", "ES256"), code)
@@ -430,23 +443,21 @@ def nonce_of(key, salt, record):
 
 
 def find_person(statement, role, claims, issuer):
-    email = claims.get("email")
     people = [statement["author"]] if role == "author" else statement["signers"]
     for index, person in enumerate(people):
         google = person["provider"] == GOOGLE and issuer in (GOOGLE, GOOGLE[8:])
         if not (issuer == person["provider"] or google):
             continue
-        if email is None:
+        if "email" not in claims:
             if person["user-id"] is not None and person["user-id"] in (claims.get("sub"), claims.get("oid")):
                 return index, person
-        elif isinstance(email, str) and lower(email) == lower(person["email"]):
+        elif isinstance(claims["email"], str) and lower(claims["email"]) == lower(person["email"]):
             return index, person
     raise Fail("S4007")
 
 
 def check_signature_file(name, data, statement, statement_hash):
     """Everything that needs no list (section 4.5: a fault here makes the file broken)."""
-    need(len(data) <= 131072, "S1001", name)
     need(name == f"signatures/{sha(data)}.json", "S4002")
     top = shape(one_spelling(data, "S4001"), "envelope login timestamp", "S4001")
     envelope = shape(top["envelope"], "payloadType payload signatures", "S4001")
@@ -460,7 +471,7 @@ def check_signature_file(name, data, statement, statement_hash):
     token = login["token"]
     need(isinstance(token, str), "S4001")
     stamp = None if top["timestamp"] is None else b64(top["timestamp"], "S4001")
-    need(stamp is None or len(stamp) <= 65536, "S1001", "time stamp")
+    need(stamp is None or len(stamp) <= 65536, "S4001", "time stamp")
 
     record = shape(one_spelling(record_bytes, "S4003"), "record-version statement role decision reason", "S4003")
     role, decision, reason = record["role"], record["decision"], record["reason"]
@@ -532,8 +543,9 @@ def check_login(s, entries, keys, now):
         raise Fail("S5010") from error
 
     iat, exp, nbf = claims.get("iat"), claims.get("exp"), claims.get("nbf")
-    need(type(iat) is int and type(exp) is int and 0 < exp - iat <= 86400 and iat <= now + CLOCK, "S5012")
-    need("nbf" not in claims or (type(nbf) is int and nbf <= iat + CLOCK), "S5012")
+    whole = lambda v: type(v) is int and 0 <= v < 2**53
+    need(whole(iat) and whole(exp) and 0 < exp - iat <= 86400 and iat <= now + CLOCK, "S5012")
+    need("nbf" not in claims or (whole(nbf) and nbf <= iat + CLOCK), "S5012")
 
     def covers(times):
         start = times.get("not-seen-at")
@@ -543,19 +555,19 @@ def check_login(s, entries, keys, now):
     used = next((k for k in records if covers(k["_times"])), None)
     need(used, "S5011")
 
-    email, kind = claims.get("email"), entry["kind"]
+    present, email, kind = "email" in claims, claims.get("email"), entry["kind"]
     truths = [True, "true"] + (["1", 1] if kind == "entra" else [])
     true = lambda v: any(type(v) is type(t) and v == t for t in truths)
     if kind == "entra":
         need(claims.get("tid") == entry["tenant"] and entry["tenant"] != PERSONAL_TENANT, "S5008")
-    need(kind != "google" or email is not None, "S5016")
     if person["user-id"] is not None:
         need(claims.get(entry["user-id-claim"]) == person["user-id"], "S5015")
-    if email is not None:
+    if present:
         need(isinstance(email, str) and lower(email) == lower(person["email"]), "S5015")
+    need(present or (kind != "google" and person["user-id"] is not None), "S5016")
     if kind == "entra":
         need(all(true(claims[c]) for c in ("email_verified", "xms_edov") if c in claims), "S5013")
-    elif email is not None:
+    elif present:
         need(true(claims.get("email_verified")), "S5013")
     if kind == "google" and domain not in ("gmail.com", "googlemail.com"):
         need(isinstance(claims.get("hd"), str) and lower(claims["hd"]) == domain, "S5014")
@@ -577,6 +589,8 @@ def der(data):
             if not 0 < count <= 4 or data[body:body + 1] == b"\0":
                 raise ValueError("length")
             length, body = int.from_bytes(data[body:body + count]), body + count
+            if length < 0x80:
+                raise ValueError("length is not in its shortest form")
         if body + length > len(data):
             raise ValueError("cut off")
         out.append((tag, data[body:body + length], data[at:body + length]))
@@ -612,7 +626,11 @@ def digest_of(algorithm, data):
 
 
 def read_time(item):
+    """DER: all digits and `Z`. A GeneralizedTime may have a fraction, which is cut off."""
     text = item[1].decode("ascii")
+    pattern = r"\d{12}Z" if item[0] == 0x17 else r"\d{14}(\.\d+)?Z"
+    if item[0] not in (0x17, 0x18) or not re.fullmatch(pattern, text):
+        raise ValueError("not a time")
     if item[0] == 0x17:  # UTCTime
         text = ("19" if int(text[:2]) >= 50 else "20") + text
     moment = datetime.datetime.strptime(text[:14], "%Y%m%d%H%M%S").replace(tzinfo=datetime.UTC)
@@ -638,22 +656,17 @@ class Signed:
         if len(infos) != 1:
             raise ValueError("not one signer")
         info = seq(infos[0])
-        if fields[0][0] != 2 or info[0][0] != 2:
-            raise ValueError("a version is not an integer")
-        self.version = int.from_bytes(info[0][1])
+        if fields[0][0] != 2 or info[0][0] != 2 or int.from_bytes(info[0][1]) != 1:
+            raise ValueError("a version is wrong")
         sid, self.digest = info[1], DIGESTS[oid(seq(info[2])[0])]()
         if info[3][0] != 0xA0:
             raise ValueError("no signed attributes")
         self.to_sign = b"\x31" + info[3][2][1:]
         self.attributes = {oid(seq(a)[0]): seq(seq(a)[1]) for a in der(info[3][1])}
         self.signature = info[5][1]
-        if sid[0] == 0x30:
-            issuer, serial = seq(sid)
-            found = [c for c in self.certificates
-                     if c.serial_number == int.from_bytes(serial[1]) and c.issuer.public_bytes() == issuer[2]]
-        else:
-            found = [c for c in self.certificates if
-                     x509.SubjectKeyIdentifier.from_public_key(c.public_key()).digest == sid[1]]
+        issuer, serial = seq(sid)  # version 1 names the certificate this way
+        found = [c for c in self.certificates
+                 if c.serial_number == int.from_bytes(serial[1]) and c.issuer.public_bytes() == issuer[2]]
         self.signer = found[0]
 
     def verify(self, content):
@@ -663,18 +676,30 @@ class Signed:
         check_with(self.signer.public_key(), self.signature, self.to_sign, self.digest)
 
 
+def uncompressed(cert):
+    """False for an EC key written as a compressed point, which is refused."""
+    if not isinstance(cert.public_key(), ec.EllipticCurvePublicKey):
+        return True
+    info = seq(seq(der(cert.tbs_certificate_bytes)[0])[6])
+    return info[1][1][1] == 4
+
+
+# The hashes that go with each curve (section 12.3).
+CURVES = {"secp256r1": ("sha256",), "secp384r1": ("sha384", "sha512")}
+
+
 def check_with(key, signature, data, algorithm):
     if isinstance(key, rsa.RSAPublicKey) and 2048 <= key.key_size <= 4096:
         key.verify(signature, data, padding.PKCS1v15(), algorithm)
-    elif isinstance(key, ec.EllipticCurvePublicKey) and key.curve.name == "secp256r1" \
-            and algorithm.name == "sha256":
+    elif isinstance(key, ec.EllipticCurvePublicKey) and algorithm.name in CURVES.get(key.curve.name, ()):
         key.verify(signature, data, ec.ECDSA(algorithm))
     else:
         raise ValueError("algorithm not listed")
 
 
+# The only ones that may be critical (section 12.3).
 KNOWN_EXTENSIONS = (x509.BasicConstraints, x509.KeyUsage, x509.ExtendedKeyUsage,
-                    x509.SubjectKeyIdentifier, x509.AuthorityKeyIdentifier)
+                    x509.CertificatePolicies, x509.SubjectAlternativeName)
 
 
 def chains(leaf, others, roots, at):
@@ -682,7 +707,7 @@ def chains(leaf, others, roots, at):
     moment = datetime.datetime.fromtimestamp(at, datetime.UTC)
 
     def usable(cert, ca):
-        if not cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc:
+        if not uncompressed(cert) or not cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc:
             return False
         if any(e.critical and not isinstance(e.value, KNOWN_EXTENSIONS) for e in cert.extensions):
             return False
@@ -722,7 +747,7 @@ def check_timestamp(s, roots):
         imprint = seq(info[2])
         parts = (b"tegas-timestamp-v1-preview", s["signature"], s["token"])
         stamped = hashlib.sha256(b"".join(len(x).to_bytes(8) + x for x in parts)).digest()
-        need(signed.content_type == "1.2.840.113549.1.9.16.1.4" and signed.version == 1, "S4008")
+        need(signed.content_type == "1.2.840.113549.1.9.16.1.4", "S4008")
         need(oid(seq(imprint[0])[0]) == "2.16.840.1.101.3.4.2.1" and imprint[1][1] == stamped, "S4008", "hash")
         at = read_time(info[4])
         need(type(iat) is int and iat - CLOCK <= at <= iat + 86400, "S4008", "time")
@@ -736,6 +761,7 @@ def check_timestamp(s, roots):
         cert_hash = first[1] if first[0][0] == 0x30 else first[0]
         need(cert_hash[1] == signed.signer.fingerprint(algorithm), "S4008", "certificate")
         signed.verify(signed.content)
+        need(uncompressed(signed.signer), "S4008", "key")
         usage = signed.signer.extensions.get_extension_for_class(x509.ExtendedKeyUsage)
         need(usage.critical and [u.dotted_string for u in usage.value] == ["1.3.6.1.5.5.7.3.8"], "S4008", "usage")
         return at, chains(signed.signer, signed.certificates, roots, at)
@@ -769,7 +795,7 @@ def pdf_signature(match, final, start, roots, now):
         out["kind"] = "e-meterai"
     elif any(w in every for w in ("psre", "root ca indonesia", "kominfo", "komdigi")):
         out["kind"] = "certified"
-    out["subject"], out["issuer"] = map(common_name, (signed.signer.subject, signed.signer.issuer))
+    out["subject"], out["issuer"] = map(subject_text, (signed.signer.subject, signed.signer.issuer))
     try:
         at = now
         if "1.2.840.113549.1.9.5" in signed.attributes:
@@ -785,9 +811,10 @@ def pdf_signature(match, final, start, roots, now):
     return out
 
 
-def common_name(name):
-    found = name.get_attributes_for_oid(x509.NameOID.COMMON_NAME)
-    return found[0].value if found else name.rfc4514_string()
+def subject_text(name):
+    """All texts of a name, joined by commas (section 12.3)."""
+    hidden = lambda c: c in "\t\n" or ord(c) & 0xFFFE == 0xFFFE or any(a <= ord(c) <= b for a, b in HIDDEN)
+    return ", ".join("".join("?" if hidden(c) else c for c in str(part.value)[:200]) for part in name)
 
 
 def der_first(blob):
@@ -815,7 +842,7 @@ def person_result(person, group, unconfirmed):
         first = min(group, key=lambda s: (s["decision"] != "reject", s["iat"], s["file"]))
         out.update({"reason": first["reason"], "time": stamp_text(first["iat"]), "login": "confirmed",
                     "registration": first["registration"], "vouched-by": first["vouched-by"],
-                    "source": first["entry"]["source"], "key-source": first["key"]["source"],
+                    "source": first["entry"]["source"]["kind"], "key-source": first["key"]["source"],
                     "timestamp": first.get("time-stamp")})
     return out
 
@@ -836,7 +863,7 @@ def verify(sealed, o):
         files = read_zip(sealed)
         statement = read_statement(files["statement.json"])
     except Fail as fail:
-        problems.append((fail.code, None))
+        problems.append((fail.code, "statement.json" if fail.code.startswith("S2") else None))
         newer_versions(out, None, o)
         return finish(out, problems, o, sealed, None)
     statement_hash = sha(files["statement.json"])
@@ -857,16 +884,20 @@ def verify(sealed, o):
 
     matter = front_matter(files["document.tegas"])
     theme = matter.get("theme", "straventa@1.0")
-    if (matter.get("title"), matter.get("profile"), theme) != (statement["title"], statement["profile"],
-                                                              statement["theme"]):
-        problems.append(("S2005", None))
+    identities = {}
     for kind in ("profile", "theme"):
         name = next(n for n in files if n.startswith(f"{kind}/"))
-        identity = name[len(kind) + 1:-len(".json")]
-        state = released_state(kind, identity, files[name], o.released, problems)
-        if name != f"{kind}/{statement[kind]}.json" and ("S2005", None) not in problems:
-            problems.append(("S2005", name))
-        out[kind] = {"id": statement[kind], "state": state}
+        identities[kind] = name[len(kind) + 1:-len(".json")]
+    if (statement["profile"], statement["theme"]) != (identities["profile"], identities["theme"]):
+        problems.append(("S2005", "statement.json"))
+        out["content-unchanged"] = "no"
+    if (matter.get("title"), matter.get("profile"), theme) != (statement["title"], statement["profile"],
+                                                              statement["theme"]):
+        problems.append(("S2005", "document.tegas"))
+    for kind, identity in identities.items():
+        data = files[f"{kind}/{identity}.json"]
+        out[kind] = {"id": statement[kind],
+                     "state": released_state(kind, identity, data, o.released, problems)}
     out["profile"]["rules"] = "not-checked"
     problems.append(("S3007", "document.pdf"))
 
@@ -923,9 +954,9 @@ def verify(sealed, o):
     out["rejected"] = [p["email"] for p in out["signers"] if p["state"] in ("rejected", "both")]
     out["complete"] = out["author"]["state"] == "signed" and out["signed"] == out["required"]
 
-    if o.expect_author and lower(o.expect_author) != lower(statement["author"]["email"]):
+    if o.expect_author is not None and lower(o.expect_author) != lower(statement["author"]["email"]):
         problems.append(("S3011", None))
-    if o.require_profile and not (statement["profile"] == o.require_profile
+    if o.require_profile is not None and not (statement["profile"] == o.require_profile
                                   and out["profile"]["state"] in ("released", "custom")):
         problems.append(("S3010", None))
     newer_versions(out, statement, o)
@@ -983,7 +1014,8 @@ def final_pdf(out, problems, o, sealed, files):
     else:
         marker = re.compile(rf"\n%tegas-final 1-preview engine={INT}\.{INT}\.{INT} attach=(no|yes)\n".encode())
         found = marker.match(final, len(pdf))
-        failed = any(c not in NOT_CHECKED_CODES and c[:2] in ("S1", "S2", "S3") for c, _ in problems)
+        # "S1001 to S3008" (section 12.2): not what the user asked for, S3010 and S3011.
+        failed = any(c not in NOT_CHECKED_CODES and "S1001" <= c <= "S3008" for c, _ in problems)
         code = "S7003" if not found else "S7002" if failed or out["_broken"] or not out["_counted-all"] else "S7004"
     problems.append((code, None))
     if code != "S7004":
@@ -1065,7 +1097,8 @@ def main():
                     key = cert.public_key()
                     need(cert.version == x509.Version.v3 and (
                         (isinstance(key, rsa.RSAPublicKey) and 2048 <= key.key_size <= 4096)
-                        or (isinstance(key, ec.EllipticCurvePublicKey) and key.curve.name == "secp256r1")), "S6011")
+                        or (isinstance(key, ec.EllipticCurvePublicKey) and key.curve.name in CURVES
+                            and uncompressed(cert))), "S6011")
             except ValueError as error:
                 raise Fail("S6011", "a root certificate cannot be read") from error
         def listed(reader, path, code):
@@ -1076,8 +1109,8 @@ def main():
 
         o = argparse.Namespace(
             entries=listed(read_trusted, a.trusted, "S6005"), keys=listed(read_keys, a.keys, "S6006"), roots=roots,
-            released=read_released(a.released), now=when(a.now) if a.now else int(datetime.datetime.now().timestamp()),
-            final=read(a.final) if a.final else None, others=[(path, read(path)) for path in a.newer],
+            released=read_released(a.released), now=when(a.now) if a.now is not None else int(datetime.datetime.now().timestamp()),
+            final=read(a.final) if a.final is not None else None, others=[(path, read(path)) for path in a.newer],
             expect_author=a.expect_author, require_profile=a.require_profile)
         result = verify(read(a.sealed), o)
     except Exception as error:  # also a list with a value of the wrong type

@@ -442,6 +442,77 @@ fn content_cases(out: &mut Vec<Case>) {
         },
         "S2003",
     ));
+    let entries = |s: &str| {
+        let (head, rest) = s.split_once("\"files\":[").unwrap();
+        let (list, tail) = rest.split_once("],\"profile\"").unwrap();
+        let items: Vec<String> = list
+            .split("},{")
+            .map(|i| i.trim_matches(['{', '}']).to_string())
+            .collect();
+        (head.to_string(), items, tail.to_string())
+    };
+    let listed = |head: String, items: Vec<String>, tail: String| {
+        format!(
+            "{head}\"files\":[{{{}}}],\"profile\"{tail}",
+            items.join("},{")
+        )
+    };
+    for (name, about, twice) in [
+        (
+            "statement-files-order",
+            "The statement lists its files in another order. Nothing else is checked",
+            false,
+        ),
+        (
+            "statement-file-twice",
+            "The statement lists one file twice. Nothing else is checked",
+            true,
+        ),
+    ] {
+        let mut c = statement(
+            name,
+            about,
+            &|s| {
+                let (head, mut items, tail) = entries(&s);
+                if twice {
+                    items.insert(0, items[0].clone());
+                } else {
+                    items.reverse();
+                }
+                listed(head, items, tail)
+            },
+            "S2003",
+        );
+        c.fields = r#"{"complete":false,"content-unchanged":"no","statement":null}"#;
+        out.push(c);
+    }
+    let mut c = statement(
+        "statement-wrong-type",
+        "The version of the document is written as a text. A wrong JSON type is wrong JSON",
+        &|s| s.replace(r#""document-version":1"#, r#""document-version":"1""#),
+        "S2001",
+    );
+    c.fields = r#"{"statement":null}"#;
+    out.push(c);
+    let mut files = Files::normal(&[BUDI]);
+    let text = String::from_utf8(files.get("statement.json").clone()).unwrap();
+    *files.get("statement.json") = text
+        .replace(
+            r#""profile":"site-note@1.0""#,
+            r#""profile":"other-note@1.0""#,
+        )
+        .into_bytes();
+    let files = files.signed(&[HANA, BUDI]);
+    let mut c = case(
+        "statement-other-profile",
+        "The statement names another profile than the file holds and the document names",
+        "12.4",
+        &files,
+        1,
+        &["S2005", "S2005"],
+    );
+    c.fields = r#"{"content-unchanged":"no","complete":true}"#;
+    out.push(c);
     let mut says = Says::new(&[BUDI, BUDI]);
     says.signers[1].email = "Budi@client.example".into();
     let mut files = Files::normal(&[BUDI]);
@@ -661,6 +732,26 @@ fn content_cases(out: &mut Vec<Case>) {
         &["S3010"],
     );
     c.require_profile = Some("uat@1.0");
+    out.push(c);
+    let mut c = case(
+        "expected-author-empty",
+        "The user expected an author and gave an empty text. It is still checked",
+        "12.1",
+        &signed(),
+        1,
+        &["S3011"],
+    );
+    c.expect_author = Some("");
+    out.push(c);
+    let mut c = case(
+        "required-profile-empty",
+        "The user asked for a profile and gave an empty text. It is still checked",
+        "12.1",
+        &signed(),
+        1,
+        &["S3010"],
+    );
+    c.require_profile = Some("");
     out.push(c);
     let mut c = case(
         "expected-author",
@@ -960,7 +1051,10 @@ fn login_cases(out: &mut Vec<Case>) {
         let author = name.starts_with("google-") && name != "google-no-email";
         let missing = if author { "S4010" } else { "S4011" };
         let mut c = case(name, about, "6", &files, 1, &[code, missing]);
-        c.fields = if author {
+        c.fields = if name.ends_with("email-null") {
+            // A token that names nobody makes the file broken, not unconfirmed.
+            r#"{"complete":false,"signed":0,"logins":1,"logins-confirmed":1}"#
+        } else if author {
             r#"{"complete":false,"signed":1,"missing":[],"logins":2,"logins-confirmed":1}"#
         } else {
             r#"{"complete":false,"signed":0,"rejected":[],"logins":2,"logins-confirmed":1}"#
@@ -1066,6 +1160,60 @@ fn login_cases(out: &mut Vec<Case>) {
         "The user ID fits, but Google did not send the email",
         files,
         "S5016",
+    );
+    for (name, about, person, claimed) in [
+        (
+            "email-null",
+            "The token has an email that is null. It names nobody, also with the right user ID",
+            BUDI,
+            claims(BUDI, "NONCE").replace(&format!(r#""email":"{BUDI}""#), r#""email":null"#),
+        ),
+        (
+            "entra-email-null",
+            "The same for Microsoft, which may leave the email out but not send null",
+            SITI,
+            claims(SITI, "NONCE") + r#","email":null"#,
+        ),
+    ] {
+        let mut says = Says::new(&[person]);
+        if person == BUDI {
+            says.signers[0].user_id = Some("u-7".into());
+        }
+        let mut files = Files::normal(&[person]);
+        files.state(&says);
+        let mut files = files.signed(&[HANA]);
+        let sig = files.sig_with(person, None, |n| {
+            let claimed = claimed.replace("NONCE", n);
+            provider_of(person).token(&with_times(&claimed, NOW - 60))
+        });
+        files.add(sig.bytes());
+        add(name, about, files, "S4007");
+    }
+    let mut says = Says::new(&[BUDI]);
+    says.author.user_id = Some("x9".into());
+    let mut files = Files::normal(&[BUDI]);
+    files.state(&says);
+    let sig = files
+        .sig_with(HANA, None, |n| {
+            let claims = claims(HANA, n).replace(
+                &format!(r#""email":"{HANA}","email_verified":true"#),
+                r#""oid":"x9""#,
+            );
+            provider_of(HANA).token(&with_times(&claims, NOW - 60))
+        })
+        .bytes();
+    files.add(sig);
+    add(
+        "google-no-email-other-user",
+        "Google sent no email, and the user ID field is not the one in the statement. The user ID is checked first",
+        files.signed(&[BUDI]),
+        "S5015",
+    );
+    add(
+        "token-nbf-negative",
+        "`nbf` is not a whole number from 0",
+        budi_claims(|s| s + r#","nbf":-1"#),
+        "S5012",
     );
     let client = provider_of(BUDI);
     let normal = |n: &str| with_times(&claims(BUDI, n), NOW - 60);
@@ -1282,6 +1430,18 @@ fn stamp_cases(out: &mut Vec<Case>) {
         c.roots[0] = vec![root.cert.clone()];
         out.push(c);
     }
+    let mut files = Files::normal(&[BUDI]).signed(&[HANA]);
+    let mut sig = files.sig(BUDI, None);
+    sig.timestamp = Some(vec![0x30; 65537]);
+    files.add(sig.bytes());
+    out.push(case(
+        "timestamp-too-large",
+        "A time stamp of more than 65536 bytes",
+        "4.3",
+        &files,
+        1,
+        &["S4001", "S4011"],
+    ));
 }
 
 fn final_cases(out: &mut Vec<Case>) {
@@ -1322,6 +1482,7 @@ fn final_cases(out: &mut Vec<Case>) {
             .unwrap()
     };
     let good = make(&files, engine::VERSION, false);
+    let mut asked = Vec::new();
     let sealed_pdf = files.0[2].1.clone();
     let mut add = |name: &str, about, pdf: Vec<u8>, exit, codes: &[&'static str], fields| {
         let mut c = case(name, about, "12.2", &files, exit, codes);
@@ -1373,6 +1534,30 @@ fn final_cases(out: &mut Vec<Case>) {
         &["S7005", "S7006"],
         r#"{"final-pdf":"not-confirmed","certified":"no"}"#,
     );
+    for (name, about, author, profile, code) in [
+        (
+            "final-other-author",
+            "A good final PDF, and the user expected another author. The PDF is still compared",
+            Some("dewi@vendor.example"),
+            None,
+            "S3011",
+        ),
+        (
+            "final-other-profile",
+            "A good final PDF, and the user asked for another profile. The PDF is still compared",
+            None,
+            Some("uat@1.0"),
+            "S3010",
+        ),
+    ] {
+        let mut c = case(name, about, "12.2", &files, 1, &[code]);
+        c.engine.as_mut().unwrap().2 = Some(good.clone());
+        c.final_pdf = Some(good.clone());
+        c.expect_author = author;
+        c.require_profile = profile;
+        c.fields = r#"{"final-pdf":"matches"}"#;
+        asked.push(c);
+    }
     add(
         "final-cut",
         "The signature page was cut off",
@@ -1663,6 +1848,7 @@ fn final_cases(out: &mut Vec<Case>) {
     c.others = vec![next.signed(&[HANA]).zip()];
     c.fields = r#"{"newer-version":"supplied"}"#;
     out.extend([unsigned, c]);
+    out.extend(asked);
 }
 
 /// The key list of the cases, with another key under the ID of Budi's provider
@@ -1833,6 +2019,23 @@ fn lists() -> String {
             "S6003",
         ),
         ("Not JSON", t, "", "x".into(), "S6005"),
+        (
+            "The tenant of personal Microsoft accounts",
+            t,
+            "",
+            trusted.replace(TENANT, "9188040d-6c67-4c5b-b112-36a304b66dad"),
+            "S6005",
+        ),
+        (
+            "The version of a trusted list is true",
+            t,
+            "",
+            trusted.replace(
+                "\"trusted-list-version\": 1",
+                "\"trusted-list-version\": true",
+            ),
+            "S6005",
+        ),
     ]);
     let k = "key-list";
     let keys = keys_json();
@@ -1866,6 +2069,30 @@ fn lists() -> String {
             "S6006",
         ),
         ("Two different keys with one ID", k, "", twice, "S6007"),
+        (
+            "The version of a key list is true",
+            k,
+            "",
+            keys.replace("\"key-list-version\": 1", "\"key-list-version\": true"),
+            "S6006",
+        ),
+        (
+            "A key was gone at the time when it was last seen",
+            k,
+            "",
+            keys.replace("\"gone-at\": null", "\"gone-at\": \"2026-12-24T10:00:00Z\""),
+            "S6006",
+        ),
+        (
+            "A key was not seen at the time when it was first seen",
+            k,
+            "",
+            keys.replace(
+                "\"not-seen-at\": null",
+                "\"not-seen-at\": \"2026-12-01T00:00:00Z\"",
+            ),
+            "S6006",
+        ),
         (
             "A company has another key under an ID of the provider",
             k,

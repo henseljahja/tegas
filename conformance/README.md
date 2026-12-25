@@ -16,6 +16,8 @@ Not tested yet: the protocol buffer output was not compiled, and the OpenAPI out
 | `cases/targets` | Export to JSON, YAML, TOML, env, Kubernetes, Compose, OpenAPI and protocol buffers |
 | `samples` | Full documents for every profile, in English and Indonesian |
 | `profiles` | Profiles that only the tests use |
+| `seal` | Sealed files and what `verify` must say. See [its own page](seal/README.md) |
+| `verifier` | A second, partial verifier of sealed files, written in Python from the spec |
 
 In a good case for a rule, that rule is not broken, and nothing else is.
 
@@ -75,6 +77,15 @@ python3 conformance/lint.py
 ```
 
 This checks the suite itself, not a Tegas program. It needs only Python. It finds a rule without a good or a bad case, a code that is not in `RULES.md`, a position outside its file, JSON that does not parse, and files that are missing or left over. Run it after every change.
+
+## The second verifier
+
+```text
+python3 -m pip install cryptography
+python3 conformance/verifier/test.py
+```
+
+It needs Python 3.12 or later. It runs `verifier/verify.py` over every case in `seal`. `verify.py` has no document engine, so it never gives a full pass, and `test.py` says how that changes the expected codes.
 
 ## Samples
 

@@ -48,7 +48,7 @@ export function watch(context: BrowserContext, allowed: string[], failures: stri
       // WebKit: Playwright adds a style of its own to take a screenshot, which
       // the policy of the page refuses. Nothing else is left out.
       if (page.screenshotting && /refused to apply a stylesheet/i.test(message.text())) return;
-      if (/content security policy|refused to/i.test(message.text())) failures.push(message.text());
+      if (/content[- ]security[- ]policy|refused to/i.test(message.text())) failures.push(message.text());
     });
   });
 }

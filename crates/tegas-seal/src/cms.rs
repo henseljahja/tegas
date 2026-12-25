@@ -71,9 +71,10 @@ fn scheme(algorithm: &[u8], digest: Option<Hash>) -> Option<Scheme> {
     })
 }
 
-/// P-256 goes with SHA-256 only, P-384 with SHA-384 and SHA-512.
-fn verify(key: &CertificateKey, scheme: Scheme, message: &[u8], signature: &[u8]) -> bool {
-    match (key, scheme) {
+/// P-256 goes with SHA-256 only, P-384 with SHA-384 and SHA-512. `None` for a
+/// pair of key and scheme that the spec does not list: nothing was checked.
+fn verify(key: &CertificateKey, scheme: Scheme, message: &[u8], signature: &[u8]) -> Option<bool> {
+    Some(match (key, scheme) {
         (CertificateKey::Listed(key @ PublicKey::Rsa { .. }), Scheme::Rsa(hash)) => {
             key.verify_rsa(hash, message, signature)
         }
@@ -85,8 +86,8 @@ fn verify(key: &CertificateKey, scheme: Scheme, message: &[u8], signature: &[u8]
             p384::ecdsa::Signature::from_der(signature)
                 .is_ok_and(|s| key.verify_prehash(&hash.of(message), &s).is_ok())
         }
-        _ => false,
-    }
+        _ => return None,
+    })
 }
 
 /// The object identifier of an AlgorithmIdentifier. Parameters other than
@@ -247,7 +248,8 @@ impl<'a> Certificate<'a> {
                 .key
                 .as_ref()
                 .zip(scheme(other.algorithm, None))
-                .is_some_and(|(key, scheme)| verify(key, scheme, other.signed, other.signature))
+                .and_then(|(key, scheme)| verify(key, scheme, other.signed, other.signature))
+                == Some(true)
     }
 
     /// The texts in the name of the holder.
@@ -274,9 +276,12 @@ fn public_key(mut info: Der) -> Option<CertificateKey> {
         }
         EC => match id.oid()? {
             P256 => PublicKey::p256_point(bits).map(CertificateKey::Listed),
-            P384 => p384::ecdsa::VerifyingKey::from_sec1_bytes(bits)
-                .ok()
-                .map(CertificateKey::P384),
+            // An uncompressed point, as for P-256.
+            P384 if bits.len() == 97 && bits[0] == 4 => {
+                p384::ecdsa::VerifyingKey::from_sec1_bytes(bits)
+                    .ok()
+                    .map(CertificateKey::P384)
+            }
             _ => None,
         },
         _ => None,
@@ -460,12 +465,13 @@ impl<'a> Signed<'a> {
             return Trust::Broken;
         }
         let key = self.signer().and_then(|c| c.key.as_ref());
-        match key.zip(self.scheme) {
+        let right = key
+            .zip(self.scheme)
+            .and_then(|(key, scheme)| verify(key, scheme, &self.attributes, self.signature));
+        match right {
             None => Trust::NotConfirmed,
-            Some((key, scheme)) if verify(key, scheme, &self.attributes, self.signature) => {
-                Trust::Confirmed
-            }
-            Some(_) => Trust::Broken,
+            Some(true) => Trust::Confirmed,
+            Some(false) => Trust::Broken,
         }
     }
 
@@ -645,6 +651,65 @@ mod tests {
         assert!(names_certificate(&signed, signed.signer().unwrap()));
         let other = Certificate::parse(&root).unwrap();
         assert!(!names_certificate(&signed, &other));
+    }
+
+    /// Detached signatures of OpenSSL, one for each pair of curve and hash
+    /// that the other rules could mix up (SEAL section 12.3).
+    #[test]
+    fn a_pair_that_is_not_listed_is_not_confirmed_and_not_broken() {
+        let file = |name: &str| {
+            let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/pair-");
+            std::fs::read(format!("{folder}{name}")).unwrap()
+        };
+        let content = file("content.txt");
+        let roots = [file("root.der")];
+        let check = |cms: &[u8]| {
+            let signed = Signed::parse(cms).unwrap();
+            signed.check_detached(&content, &roots, 0)
+        };
+        for name in ["p256-sha384.der", "p384-sha256.der"] {
+            assert_eq!(check(&file(name)), Trust::NotConfirmed, "{name}");
+        }
+        let listed = file("p384-sha384.der");
+        assert_eq!(check(&listed), Trust::Confirmed);
+        let signed = Signed::parse(&listed).unwrap();
+        let signer = signed.signer().unwrap();
+        assert_eq!(signer.subject(), "Tegas test, p384 signer");
+        // The signature is the last thing in the file.
+        let mut changed = listed.clone();
+        *changed.last_mut().unwrap() ^= 1;
+        assert_eq!(check(&changed), Trust::Broken);
+    }
+
+    /// Both curves take uncompressed points only.
+    #[test]
+    fn a_compressed_p384_point_is_refused() {
+        let key = |point: &[u8]| {
+            let ec = der::write(der::OID, &[EC]);
+            let curve = der::write(der::OID, &[P384]);
+            let info = der::write(
+                der::SEQUENCE,
+                &[
+                    &der::write(der::SEQUENCE, &[&ec, &curve]),
+                    &der::write(der::BIT_STRING, &[&[0], point]),
+                ],
+            );
+            public_key(der::only(&info, der::SEQUENCE).unwrap())
+        };
+        // The base point of the curve (FIPS 186-4, D.1.2.4).
+        let hex = concat!(
+            "aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a38",
+            "5502f25dbf55296c3a545e3872760ab7",
+            "3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c0",
+            "0a60b1ce1d7e819d7a431d7c90ea0e5f"
+        );
+        let both: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect();
+        assert!(key(&[&[4], &both[..]].concat()).is_some());
+        // The `y` of the base point is odd.
+        assert!(key(&[&[3], &both[..48]].concat()).is_none());
     }
 
     /// A recorded answer of freetsa.org from 2026-12-25, for the SHA-256 of
