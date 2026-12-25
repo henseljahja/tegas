@@ -15,6 +15,24 @@ pub fn theme() -> Theme {
 
 pub const COUNT: usize = cases::SAMPLES.len() * 2 + 4;
 
+/// The file name of an output.
+pub fn name(index: usize) -> String {
+    let n = cases::SAMPLES.len();
+    if index < n {
+        format!("{}.pdf", cases::SAMPLES[index].0)
+    } else if index < 2 * n {
+        format!("{}.html", cases::SAMPLES[index - n].0)
+    } else if index == 2 * n {
+        "signature-page.pdf".into()
+    } else if index == 2 * n + 1 {
+        "maths-constructs.pdf".into()
+    } else if index == 2 * n + 2 {
+        "maths-nested.pdf".into()
+    } else {
+        "maths-too-tall.txt".into()
+    }
+}
+
 /// `None` past the last output. A failure panics, so no output is skipped.
 pub fn output(index: usize) -> Option<Vec<u8>> {
     if index >= COUNT {

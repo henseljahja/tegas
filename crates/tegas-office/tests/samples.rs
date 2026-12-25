@@ -6,6 +6,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use sha2::{Digest, Sha256};
 use tegas_office::*;
 
 fn samples() -> Vec<(String, Vec<u8>)> {
@@ -104,4 +105,39 @@ fn source_is_not_embedded_unless_asked() {
         .any(|k| k.starts_with("customXml")));
     let import = import_docx(&word, &ImportOptions::default()).unwrap();
     assert_eq!(import.source, EmbeddedSource::None);
+}
+
+/// The default style gives the files that were recorded before the other
+/// styles were made.
+#[test]
+fn the_default_style_gives_the_recorded_bytes() {
+    let mut found = String::new();
+    let mut line = |bytes: Vec<u8>, name: String| {
+        let hash: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        found.push_str(&format!("{hash}  {name}\n"));
+    };
+    for (name, source) in samples() {
+        let files = files(&source);
+        let options = ExportOptions {
+            files: &files,
+            tables_only: true,
+            ..ExportOptions::default()
+        };
+        line(
+            export_docx(&source, &options).unwrap(),
+            format!("{name}.docx"),
+        );
+        if let Ok(excel) = export_xlsx(&source, &options) {
+            line(excel, format!("{name}.xlsx"));
+        }
+    }
+    // Only for a change that is meant to alter the default output.
+    if std::env::var_os("TEGAS_BLESS").is_some() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/default-style.sha256");
+        fs::write(path, &found).unwrap();
+    }
+    assert_eq!(found, include_str!("data/default-style.sha256"));
 }
