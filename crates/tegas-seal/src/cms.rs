@@ -90,16 +90,24 @@ fn verify(key: &CertificateKey, scheme: Scheme, message: &[u8], signature: &[u8]
     })
 }
 
+/// The object identifier of an AlgorithmIdentifier, and whether it has no
+/// parameters other than NULL.
+fn any_algorithm<'a>(der: &mut Der<'a>) -> Option<(&'a [u8], bool)> {
+    let mut seq = der.open(der::SEQUENCE)?;
+    let id = seq.oid()?;
+    let mut plain = true;
+    if !seq.is_empty() {
+        let parameters = seq.next()?;
+        plain = parameters.tag == 0x05 && parameters.body.is_empty();
+    }
+    seq.end()?;
+    Some((id, plain))
+}
+
 /// The object identifier of an AlgorithmIdentifier. Parameters other than
 /// NULL are refused.
 fn algorithm<'a>(der: &mut Der<'a>) -> Option<&'a [u8]> {
-    let mut seq = der.open(der::SEQUENCE)?;
-    let id = seq.oid()?;
-    if !seq.is_empty() {
-        seq.take(0x05).filter(|n| n.body.is_empty())?;
-    }
-    seq.end()?;
-    Some(id)
+    any_algorithm(der).filter(|a| a.1).map(|a| a.0)
 }
 
 fn digest_algorithm(der: &mut Der) -> Option<Hash> {
@@ -115,6 +123,8 @@ fn digest_algorithm(der: &mut Der) -> Option<Hash> {
 pub(crate) struct Certificate<'a> {
     whole: &'a [u8],
     signed: &'a [u8],
+    /// Of the signature of the issuer. Empty if it has parameters, as
+    /// RSASSA-PSS has: the certificate is read, but no link rests on it.
     algorithm: &'a [u8],
     signature: &'a [u8],
     serial: &'a [u8],
@@ -138,7 +148,7 @@ impl<'a> Certificate<'a> {
     fn parse(whole: &'a [u8]) -> Option<Certificate<'a>> {
         let mut outer = der::only(whole, der::SEQUENCE)?;
         let signed = outer.take(der::SEQUENCE)?;
-        let algorithm_outside = algorithm(&mut outer)?;
+        let (algorithm_outside, plain) = any_algorithm(&mut outer)?;
         let signature = outer.bits()?;
         outer.end()?;
 
@@ -149,7 +159,7 @@ impl<'a> Certificate<'a> {
         }
         version.end()?;
         let serial = tbs.take(der::INTEGER)?.whole;
-        if algorithm(&mut tbs)? != algorithm_outside {
+        if any_algorithm(&mut tbs)?.0 != algorithm_outside {
             return None;
         }
         let issuer = tbs.take(der::SEQUENCE)?.whole;
@@ -182,7 +192,7 @@ impl<'a> Certificate<'a> {
         Some(Certificate {
             whole,
             signed: signed.whole,
-            algorithm: algorithm_outside,
+            algorithm: if plain { algorithm_outside } else { &[] },
             signature,
             serial,
             issuer,
@@ -491,9 +501,10 @@ impl<'a> Signed<'a> {
                 return true;
             }
             let fits = |c: &&Certificate| c.is_ca(below) && c.issued(current);
-            if let Some(root) = roots.iter().find(fits) {
+            // A root that is not valid then is skipped, as an embedded one is.
+            if roots.iter().any(|r| r.valid_at(time) && fits(&r)) {
                 // The root counts too.
-                return below + 1 < MAX_CHAIN && root.valid_at(time);
+                return below + 1 < MAX_CHAIN;
             }
             let next = self
                 .certificates
@@ -680,6 +691,59 @@ mod tests {
         let mut changed = listed.clone();
         *changed.last_mut().unwrap() ^= 1;
         assert_eq!(check(&changed), Trust::Broken);
+    }
+
+    fn file(name: &str) -> Vec<u8> {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/");
+        std::fs::read(format!("{folder}{name}")).unwrap()
+    }
+
+    /// Certificates that their CA signed with RSASSA-PSS (SEAL section 12.3).
+    #[test]
+    fn a_certificate_signed_with_rsassa_pss_is_read_and_is_no_link() {
+        let (content, root) = (file("pair-content.txt"), file("pss-root.der"));
+        let roots = [root.clone()];
+        // The signature of a root is not checked, so PSS is as good there.
+        assert!(Certificate::is_usable(&root));
+        let cms = file("pss-leaf-signed.der");
+        let signed = Signed::parse(&cms).unwrap();
+        assert_eq!(signed.signer().unwrap().subject(), "Tegas test e-meterai");
+        assert_eq!(
+            signed.check_detached(&content, &roots, 1_800_000_000),
+            Trust::NotConfirmed
+        );
+        assert_eq!(
+            signed.check_detached(b"other", &roots, 1_800_000_000),
+            Trust::Broken
+        );
+        let cms = file("pss-root-leaf-signed.der");
+        let signed = Signed::parse(&cms).unwrap();
+        assert_eq!(
+            signed.check_detached(&content, &roots, 1_800_000_000),
+            Trust::Confirmed
+        );
+        let hash: [u8; 32] = Sha256::digest(b"tegas fixed token").into();
+        let token = file("pss-token.der");
+        assert!(!check_timestamp(&token, &hash, &roots).unwrap().1);
+    }
+
+    /// Two roots with one name and key, the first of them expired.
+    #[test]
+    fn a_root_that_is_not_valid_then_is_skipped() {
+        let content = file("pair-content.txt");
+        let (old, new) = (file("renewed-old-root.der"), file("renewed-new-root.der"));
+        let cms = file("renewed-signed.der");
+        let signed = Signed::parse(&cms).unwrap();
+        for roots in [[old.clone(), new.clone()], [new.clone(), old.clone()]] {
+            assert_eq!(
+                signed.check_detached(&content, &roots, 1_800_000_000),
+                Trust::Confirmed
+            );
+        }
+        assert_eq!(
+            signed.check_detached(&content, &[old], 1_800_000_000),
+            Trust::NotConfirmed
+        );
     }
 
     /// Both curves take uncompressed points only.

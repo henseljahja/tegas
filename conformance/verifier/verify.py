@@ -23,7 +23,7 @@ import zlib
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
@@ -629,10 +629,29 @@ SCHEMES = {"1.2.840.113549.1.1.1": ("rsa", None), "1.2.840.113549.1.1.11": ("rsa
            "1.2.840.10045.4.3.4": ("ec", hashes.SHA512)}
 
 
+def exactly(item, tag, *tags):
+    """The values inside `item`. It has `tag`, and they have these tags and no more."""
+    found = der(item[1])
+    if item[0] != tag or [value[0] for value in found] != list(tags):
+        raise ValueError("form")
+    return found
+
+
+def small(item):
+    """A positive whole number of at most 3 bytes, in DER."""
+    body = item[1]
+    if item[0] != 0x02 or not body or body[0] >= 0x80 or (len(body) > 1 and body[0] == 0 and body[1] < 0x80):
+        raise ValueError("not a number")
+    value = int.from_bytes(body)
+    if value >= 2**24:
+        raise ValueError("too large")
+    return value
+
+
 def algorithm_of(item):
     """The object identifier of an AlgorithmIdentifier. Parameters other than NULL are refused."""
     parts = seq(item)
-    if len(parts) > 2 or any(p[0] != 0x05 or p[1] for p in parts[1:]):
+    if item[0] != 0x30 or len(parts) > 2 or parts[0][0] != 0x06 or any(p[0] != 0x05 or p[1] for p in parts[1:]):
         raise ValueError("parameters")
     return oid(parts[0])
 
@@ -662,26 +681,32 @@ class Signed:
         outer = der(data)
         if len(outer) != 1:
             raise ValueError("bytes behind the value")
-        kind, content = seq(outer[0])[:2]
+        kind, content = exactly(outer[0], 0x30, 0x06, 0xA0)
         if oid(kind) != "1.2.840.113549.1.7.2":
             raise ValueError("not SignedData")
-        fields = seq(seq(content)[0])
-        inner = seq(fields[2])
-        self.content_type = oid(inner[0])
-        self.content = seq(inner[1])[0][1] if len(inner) > 1 else None
+        signed_data = exactly(content, 0xA0, 0x30)[0]
+        fields = der(signed_data[1])
+        tags = [field[0] for field in fields]
+        # Between the content and the signer: certificates, CRLs, both or neither.
+        if not (signed_data[0] == 0x30 and tags[:3] == [0x02, 0x31, 0x30] and tags[-1] == 0x31
+                and len(tags) > 3 and tags[3:-1] in ([], [0xA0], [0xA1], [0xA0, 0xA1])):
+            raise ValueError("form of SignedData")
+        small(fields[0])
+        inner = der(fields[2][1])
+        inside = [value[0] for value in inner] == [0x06, 0xA0]
+        self.content_type = oid(exactly(fields[2], 0x30, 0x06, *([0xA0] if inside else []))[0])
+        self.content = exactly(inner[1], 0xA0, 0x04)[0][1] if inside else None
         self.certificates = []
         for field in fields[3:-1]:
             if field[0] == 0xA0:
                 self.certificates = read_certificates([c[2] for c in der(field[1])])
-        infos = seq(fields[-1])
-        if len(infos) != 1:
-            raise ValueError("not one signer")
-        info = seq(infos[0])
-        if fields[0][0] != 2 or info[0][0] != 2 or int.from_bytes(info[0][1]) != 1:
+        info = exactly(fields[-1], 0x31, 0x30)[0]
+        unsigned = [0xA1] if [value[0] for value in der(info[1])][6:] == [0xA1] else []
+        info = exactly(info, 0x30, 0x02, 0x30, 0x30, 0xA0, 0x30, 0x04, *unsigned)
+        if small(info[0]) != 1:
             raise ValueError("a version is wrong")
-        sid, self.digest = info[1], DIGESTS[algorithm_of(info[2])]()
-        if info[3][0] != 0xA0:
-            raise ValueError("no signed attributes")
+        issuer, serial = exactly(info[1], 0x30, 0x30, 0x02)  # version 1 names the certificate this way
+        self.digest = DIGESTS[algorithm_of(info[2])]()
         self.to_sign = b"\x31" + info[3][2][1:]
         found = [(oid(seq(a)[0]), seq(seq(a)[1])) for a in der(info[3][1])]
         names = [name for name, _ in found]
@@ -689,10 +714,10 @@ class Signed:
         self.attributes = {name: values for name, values in found if names.count(name) == 1 and len(values) == 1}
         self.scheme = SCHEMES.get(algorithm_of(info[4]))
         self.signature = info[5][1]
-        issuer, serial = seq(sid)  # version 1 names the certificate this way
         found = [c for c in self.certificates
                  if c.serial_number == int.from_bytes(serial[1]) and c.issuer.public_bytes() == issuer[2]]
-        self.signer = found[0]
+        # Without it the signature cannot be checked, but it can be read (section 12.3).
+        self.signer = found[0] if found else None
 
     def verify(self, content):
         """The message digest, the content type and the signature."""
@@ -700,13 +725,41 @@ class Signed:
         if not (digest and digest[0][:2] == (0x04, digest_of(self.digest, content))
                 and kind and kind[0][0] == 0x06 and oid(kind[0]) == self.content_type):
             raise InvalidSignature
-        if not self.scheme:
-            raise ValueError("algorithm not listed")
+        if not self.scheme or not self.signer:
+            raise ValueError("algorithm not listed, or no certificate")
         kind, algorithm = self.scheme
         algorithm = algorithm() if algorithm else self.digest
-        if not isinstance(self.signer.public_key(), {"rsa": rsa.RSAPublicKey, "ec": ec.EllipticCurvePublicKey}[kind]):
+        if not isinstance(self.signer.public_key(), KEY_KINDS[kind]):
             raise ValueError("the key does not fit the algorithm")
         check_with(self.signer.public_key(), self.signature, self.to_sign, algorithm)
+
+
+def extensions(cert):
+    """Object identifier: (critical, value). The values are not read here (section 12.3)."""
+    found = {}
+    for field in seq(der(cert.tbs_certificate_bytes)[0]):
+        if field[0] != 0xA3:
+            continue
+        for one in der(exactly(field, 0xA3, 0x30)[0][1]):
+            critical = [value[0] for value in der(one[1])] == [0x06, 0x01, 0x04]
+            parts = exactly(one, 0x30, 0x06, *([0x01] if critical else []), 0x04)
+            name = oid(parts[0])
+            if name in found:
+                raise ValueError("an extension is there twice")
+            found[name] = (critical and parts[1][1] != b"\0", parts[-1][1])
+    return found
+
+
+def read_certificate(data):
+    """Raises if it cannot be read: its X.509 structure only, with any signature algorithm (section 12.3)."""
+    cert = x509.load_der_x509_certificate(data)
+    # These are read only when asked for.
+    _ = cert.subject, cert.issuer, cert.serial_number, extensions(cert)
+    _ = cert.not_valid_before_utc, cert.not_valid_after_utc
+    outside, inside = seq(der(data)[0])[1], seq(der(cert.tbs_certificate_bytes)[0])[2]
+    if cert.version != x509.Version.v3 or oid(seq(outside)[0]) != oid(seq(inside)[0]):
+        raise ValueError("not a version 3 certificate with one algorithm")
+    return cert
 
 
 def read_certificates(items):
@@ -714,17 +767,23 @@ def read_certificates(items):
     out = []
     for item in items:
         try:
-            cert = x509.load_der_x509_certificate(item)
-            # These are read only when asked for.
-            _ = cert.subject, cert.issuer, cert.serial_number, cert.extensions
-            _ = cert.not_valid_before_utc, cert.not_valid_after_utc
-            if cert.version != x509.Version.v3:
-                continue
+            cert = read_certificate(item)
         except Exception:
             continue
         if len(out) < 20:
             out.append(cert)
     return out
+
+
+def read_root(data):
+    """A root that the verifier supplied. One that cannot be used is S6011 (section 9)."""
+    try:
+        cert = read_certificate(data)
+        if usable_key(cert.public_key()) and uncompressed(cert):
+            return cert
+    except Exception as error:
+        raise Fail("S6011", "a root certificate cannot be read") from error
+    raise Fail("S6011", "a root certificate has a key that cannot be used")
 
 
 def usable_key(key):
@@ -746,6 +805,9 @@ def uncompressed(cert):
 CURVES = {"secp256r1": ("sha256",), "secp384r1": ("sha384", "sha512")}
 
 
+KEY_KINDS = {"rsa": rsa.RSAPublicKey, "ec": ec.EllipticCurvePublicKey}
+
+
 def check_with(key, signature, data, algorithm):
     if not usable_key(key):
         raise ValueError("key not listed")
@@ -757,9 +819,36 @@ def check_with(key, signature, data, algorithm):
         raise ValueError("algorithm not listed")
 
 
-# The only ones that may be critical (section 12.3).
-KNOWN_EXTENSIONS = (x509.BasicConstraints, x509.KeyUsage, x509.ExtendedKeyUsage,
-                    x509.CertificatePolicies, x509.SubjectAlternativeName)
+BASIC_CONSTRAINTS, KEY_USAGE, EXTENDED_KEY_USAGE = "2.5.29.19", "2.5.29.15", "2.5.29.37"
+# The only ones that may be critical (section 12.3). The last two are policies and subject alternative name.
+KNOWN_EXTENSIONS = (BASIC_CONSTRAINTS, KEY_USAGE, EXTENDED_KEY_USAGE, "2.5.29.32", "2.5.29.17")
+
+
+def may(found, bit):
+    """Whether the key usage allows a bit of its first byte. Without the extension all is allowed."""
+    if KEY_USAGE not in found:
+        return True
+    try:
+        value = der(found[KEY_USAGE][1], 1)[0]
+        return value[0] == 0x03 and len(value[1]) > 1 and value[1][1] & bit != 0
+    except Exception:  # a value that cannot be read allows nothing
+        return False
+
+
+def path_limit(found):
+    """How many CAs may be below a CA of these extensions. None if it is not a CA."""
+    try:
+        whole = der(found[BASIC_CONSTRAINTS][1])
+        if len(whole) != 1 or whole[0][0] != 0x30:
+            return None
+        parts, ca = der(whole[0][1]), False
+        if parts and parts[0][0] == 0x01:
+            ca, parts = parts[0][1] == b"\xff", parts[1:]
+        if not ca or len(parts) > 1:
+            return None
+        return small(parts[0]) if parts else 2**24
+    except Exception:
+        return None
 
 
 def chains(leaf, others, roots, at):
@@ -769,22 +858,24 @@ def chains(leaf, others, roots, at):
     def valid(cert):
         try:
             return (uncompressed(cert) and cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc
-                    and not any(e.critical and not isinstance(e.value, KNOWN_EXTENSIONS) for e in cert.extensions))
+                    and not any(critical and name not in KNOWN_EXTENSIONS
+                                for name, (critical, _) in extensions(cert).items()))
         except Exception:
             return False
 
     def issued(issuer, cert, below):
         """Whether `issuer` is a CA for `cert`, with `below` CAs between it and the signer."""
         try:
-            found = {type(e.value): e.value for e in issuer.extensions}
-            usage = found.get(x509.KeyUsage)
-            basic = found.get(x509.BasicConstraints)
-            if not (issuer.subject == cert.issuer and basic and basic.ca
-                    and (basic.path_length is None or basic.path_length >= below)
-                    and (usage is None or usage.key_cert_sign) and uncompressed(issuer)):
+            found = extensions(issuer)
+            limit = path_limit(found)
+            if not (issuer.subject == cert.issuer and limit is not None and limit >= below
+                    and may(found, 0x04) and uncompressed(issuer)):
                 return False
-            check_with(issuer.public_key(), cert.signature, cert.tbs_certificate_bytes,
-                       cert.signature_hash_algorithm)
+            # The algorithm that the certificate names, which must fit the key.
+            kind, algorithm = SCHEMES[algorithm_of(seq(der(cert.public_bytes(serialization.Encoding.DER))[0])[1])]
+            if not (algorithm and isinstance(issuer.public_key(), KEY_KINDS[kind])):
+                return False
+            check_with(issuer.public_key(), cert.signature, cert.tbs_certificate_bytes, algorithm())
         except Exception:  # a key or an algorithm that cannot be used issued nothing
             return False
         return True
@@ -796,9 +887,9 @@ def chains(leaf, others, roots, at):
             return False
         if current in roots:
             return True
-        root = next((r for r in roots if issued(r, current, below)), None)
-        if root:
-            return below < 5 and valid(root)
+        # A root that is not valid then is skipped, as an embedded one is.
+        if any(valid(r) and issued(r, current, below) for r in roots):
+            return below < 5
         current = next((c for c in others if c not in used and valid(c) and issued(c, current, below)), None)
         if current is None:
             return False
@@ -835,8 +926,9 @@ def check_timestamp(s, roots):
         signed.verify(signed.content)
         need(uncompressed(signed.signer), "S4008", "key")
         # Without the usage `timeStamping` alone and critical, the time stamp is only not confirmed.
-        usage = [e for e in signed.signer.extensions if isinstance(e.value, x509.ExtendedKeyUsage)]
-        if not (usage and usage[0].critical and [u.dotted_string for u in usage[0].value] == ["1.3.6.1.5.5.7.3.8"]):
+        critical, value = extensions(signed.signer).get(EXTENDED_KEY_USAGE, (False, b""))
+        # One value that holds `timeStamping` and nothing else.
+        if not (critical and value == bytes.fromhex("300a06082b06010505070308")):
             return at, False
         return at, chains(signed.signer, signed.certificates, roots, at)
     except Fail:
@@ -863,13 +955,15 @@ def pdf_signature(match, final, start, roots, now):
     except Exception:
         return out  # cannot be read: "other"
     out["covers-whole-file"] = c + d == len(final)
-    names = [signed.signer.subject.rfc4514_string().lower(), signed.signer.issuer.rfc4514_string().lower()]
+    signer = signed.signer
+    names = [signer.subject.rfc4514_string().lower(), signer.issuer.rfc4514_string().lower()] if signer else []
     every = " ".join(n.rfc4514_string().lower() for c_ in signed.certificates for n in (c_.subject, c_.issuer))
     if any(w in n for w in ("meterai", "peruri") for n in names):
         out["kind"] = "e-meterai"
     elif any(w in every for w in ("psre", "root ca indonesia", "kominfo", "komdigi")):
         out["kind"] = "certified"
-    out["subject"], out["issuer"] = map(subject_text, (signed.signer.subject, signed.signer.issuer))
+    if signer:
+        out["subject"], out["issuer"] = map(subject_text, (signer.subject, signer.issuer))
     try:
         at = now
         try:  # one that is missing or cannot be read gives the present time
@@ -880,8 +974,7 @@ def pdf_signature(match, final, start, roots, now):
         if signed.content_type != "1.2.840.113549.1.7.1" or signed.content is not None:
             raise ValueError("not a detached signature of data")
         signed.verify(final[:b] + final[c:c + d])
-        usage = [e.value for e in signed.signer.extensions if isinstance(e.value, x509.KeyUsage)]
-        trusted = ((not usage or usage[0].digital_signature or usage[0].content_commitment)
+        trusted = (may(extensions(signed.signer), 0x80 | 0x40)
                    and chains(signed.signer, signed.certificates, roots.get(out["kind"], []), at))
         out["state"] = "confirmed" if trusted else "not-confirmed"
     except InvalidSignature:
@@ -1173,13 +1266,7 @@ def main():
         roots = {}
         for kind, paths in (("timestamp", a.root_timestamp), ("e-meterai", a.root_emeterai),
                             ("certified", a.root_certified)):
-            try:
-                roots[kind] = [x509.load_der_x509_certificate(read(path)) for path in paths]
-                for cert in roots[kind]:
-                    need(cert.version == x509.Version.v3 and usable_key(cert.public_key())
-                         and uncompressed(cert), "S6011")
-            except ValueError as error:
-                raise Fail("S6011", "a root certificate cannot be read") from error
+            roots[kind] = [read_root(read(path)) for path in paths]
         def listed(reader, path, code):
             try:
                 return reader(read(path))
