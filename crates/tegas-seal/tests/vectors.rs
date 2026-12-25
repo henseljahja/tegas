@@ -673,6 +673,71 @@ fn content_cases(out: &mut Vec<Case>) {
     c.fields = r#"{"theme":{"id":"office@1.0","state":"unknown"}}"#;
     out.push(c);
 
+    let straventa = String::from_utf8(theme().to_vec()).unwrap();
+    let nested = |levels: usize| {
+        let inner = format!("{}{}", "[".repeat(levels), "]".repeat(levels));
+        format!("\"deep\": {inner}, \"theme-format\": 2")
+    };
+    for (name, about, id, to, exit, codes, state) in [
+        (
+            "theme-format-newer-released",
+            "A released name with a higher theme-format is newer, not a changed copy",
+            "straventa",
+            "\"theme-format\": 2".to_string(),
+            3,
+            ["S3005", "S3007"],
+            "unknown",
+        ),
+        (
+            "theme-format-huge",
+            "A theme-format of any length of digits is a higher one",
+            "office",
+            "\"theme-format\": 99999999999999999999999".to_string(),
+            3,
+            ["S3005", "S3007"],
+            "unknown",
+        ),
+        (
+            "theme-format-64-levels",
+            "A higher theme-format is seen in a file that is nested 64 levels",
+            "office",
+            nested(63),
+            3,
+            ["S3005", "S3007"],
+            "unknown",
+        ),
+        (
+            "theme-format-65-levels",
+            "A file that is nested too deep is not read, so it is wrong",
+            "office",
+            nested(64),
+            1,
+            ["S3004", "S3007"],
+            "wrong",
+        ),
+    ] {
+        let changed = straventa
+            .replace("\"theme-format\": 1", &to)
+            .replace("\"name\": \"straventa\"", &format!("\"name\": \"{id}\""));
+        let id = format!("{id}@1.0");
+        let files = Files::build(
+            &SOURCE.replace("title:", &format!("theme: {id}\ntitle:")),
+            ("site-note@1.0", PROFILE.as_bytes()),
+            (id.as_str(), changed.as_bytes()),
+            &normal,
+        )
+        .signed(&[HANA, BUDI]);
+        let mut c = case(name, about, "12.1", &files, exit, &codes);
+        c.fields = match state {
+            "unknown" if id == "straventa@1.0" => {
+                r#"{"theme":{"id":"straventa@1.0","state":"unknown"}}"#
+            }
+            "unknown" => r#"{"theme":{"id":"office@1.0","state":"unknown"}}"#,
+            _ => r#"{"theme":{"id":"office@1.0","state":"wrong"}}"#,
+        };
+        out.push(c);
+    }
+
     // Engine versions.
     for (name, about, version, exit, code) in [
         (

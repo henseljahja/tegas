@@ -1,0 +1,5 @@
+{
+  "exit-code": 3,
+  "codes": ["S3005", "S3007"],
+  "fields": {"theme":{"id":"straventa@1.0","state":"unknown"}}
+}

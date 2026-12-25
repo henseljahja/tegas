@@ -496,14 +496,18 @@ To check it, run: tegas verify final.pdf report.tegasx
 2. The document, with the rules of its own `format` number, the profile in the file and the names of the attachments. An error is S3001, and so is a warning from T1002 to T1201. There is no code for "the document rules were not checked". A program that cannot check them sets `profile.rules` to `not-checked` and never exits with 0.
 3. The profile and the theme. A program knows the names, versions and hashes of the released ones. They are in [`../profiles/SHA256SUMS`](../profiles/SHA256SUMS) and [`../themes/SHA256SUMS`](../themes/SHA256SUMS), one line for each: the SHA-256 of the file's bytes, two spaces, and `NAME@VERSION.json`.
 
+The first row that fits gives the state.
+
 | Name and version | State |
 |---|---|
+| any name, with a theme whose `theme-format` is higher than the program knows | `unknown`, S3005, exit code 3 |
 | known, and the bytes have the known hash | `released` |
 | known, but another hash | `wrong`, S3002 or S3004 |
 | a released name, with a version higher than all that are known | `unknown`, S3003 or S3005, exit code 3 |
 | a released name, with any other version | `wrong`, S3002 or S3004. It is made up |
 | another name | `custom` |
-| any name, with a `theme-format` higher than the program knows | `unknown`, S3005, exit code 3 |
+
+   A theme file has a higher `theme-format` if all of this is true: it has at most 65536 bytes; it is JSON in UTF-8 without a byte order mark, with no member twice and nested at most 64 levels; its root is an object; and its `theme-format` is written with digits only, of any length, and is not `0` or `1`. So a theme with a released name and `theme-format` 2 is `unknown`, not a changed copy.
 
    A profile that cannot be read is one that breaks a rule of SPEC section 14, such as a member that is missing, wrong or unknown (14.1). It is `wrong` (S3002), unless it is `unknown`. A theme that breaks SPEC section 15 is `wrong`, unless it is `unknown`. For an `unknown` profile the rules are "not checked" if the program cannot read it.
 4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009 and the answer is "not checked", because nothing was compared. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007). A lower version that was released is "not checked", and the program names the release that can check it (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".

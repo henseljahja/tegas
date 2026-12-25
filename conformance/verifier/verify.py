@@ -319,14 +319,37 @@ def front_matter(source):
     return found
 
 
+class Digits(str):
+    """A whole number as it is written, of any length."""
+
+
 def higher_format(data):
-    """A theme with a theme-format above 1 is newer, whatever its name is."""
+    """A theme with a theme-format above 1 is newer, whatever its name is (section 12.1)."""
+    def pairs(items):
+        need(len(dict(items)) == len(items), "S3004", "a member is repeated")
+        return dict(items)
+
+    def constant(text):
+        raise ValueError(text)
+
+    def depth(value, level):
+        if isinstance(value, (dict, list)):
+            need(level <= 64, "S3004", "nested too deep")
+            for item in value.values() if isinstance(value, dict) else value:
+                depth(item, level + 1)
+
+    if len(data) > 65536 or data.startswith(b"\xef\xbb\xbf"):
+        return False
     try:
-        value = parse_json(data, "S3004")
-    except Fail:
+        value = json.loads(data.decode(), object_pairs_hook=pairs, parse_int=Digits,
+                           parse_float=lambda text: None, parse_constant=constant)
+        depth(value, 1)
+        # Half of a surrogate pair is not a character.
+        json.dumps(value, ensure_ascii=False).encode()
+    except (Fail, ValueError, RecursionError):
         return False
     number = value.get("theme-format") if isinstance(value, dict) else None
-    return isinstance(number, int) and not isinstance(number, bool) and number > 1
+    return isinstance(number, Digits) and number.isdigit() and number not in ("0", "1")
 
 
 def released_state(kind, identity, data, released, problems):

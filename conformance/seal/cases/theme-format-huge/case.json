@@ -1,0 +1,14 @@
+{
+  "about": "A theme-format of any length of digits is a higher one",
+  "spec": "12.1",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/theme-format-huge/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "cases/theme-format-huge/engine.pdf", "final": null},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": []},
+  "final": null,
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}
