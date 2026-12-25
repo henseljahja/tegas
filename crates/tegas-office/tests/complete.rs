@@ -189,8 +189,12 @@ fn respelled(word: &str) -> bool {
     RESPELLED.iter().any(|r| r.eq_ignore_ascii_case(word))
 }
 
+/// A check of less than the Markdown one, on files that export wrote. A word
+/// counts if it is anywhere in the draft or the notes. A number counts if its
+/// digits are anywhere in all their digits together, so a lost short number is
+/// hardly ever seen. Currency signs, month names and yes or no are not checked.
 #[test]
-fn nothing_of_a_word_sample_is_lost_in_silence() {
+fn the_words_of_word_samples_are_in_the_draft_or_the_notes() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance/samples");
     let picture = include_bytes!("data/picture.png");
     let mut sources: Vec<Vec<u8>> = fs::read_dir(dir)

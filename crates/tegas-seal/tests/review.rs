@@ -739,3 +739,23 @@ fn a_pdf_that_was_not_compared_is_not_finalized() {
     let error = finalize_plan(&sealed, false, &w.options()).err().unwrap();
     assert_eq!(error.code, Code::S7001);
 }
+
+#[test]
+fn a_pdf_of_another_engine_names_how_to_check_it() {
+    let w = World::new();
+    for (engine, wanted) in [
+        (
+            "0.2.0",
+            "Build Tegas from the git tag engine-0.2.0 to check it",
+        ),
+        ("0.4.0", "Update Tegas to check it"),
+    ] {
+        let mut files = Files::normal(&[BUDI]);
+        let statement = String::from_utf8(files.get("statement.json").clone()).unwrap();
+        *files.get("statement.json") = statement.replace("0.3.0", engine).into_bytes();
+        let report = verify(&files.signed(&[HANA, BUDI]).zip(), &w.options());
+        assert_eq!(codes(&report), [Code::S3007]);
+        let text = report.to_text();
+        assert!(text.contains(wanted), "{wanted}\n{text}");
+    }
+}

@@ -638,11 +638,12 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
     for (what, text) in &read.around {
         draft.drop_note(format!("Text of a {what} was left out: {text}"));
     }
-    for odd in &read.odd {
-        draft.drop_note(format!("Left out: {odd}"));
-    }
+    // First, so that a long list of what was left out does not hide them.
     for check in read.checks {
         draft.drop_note(check);
+    }
+    for odd in &read.odd {
+        draft.drop_note(format!("Left out: {odd}"));
     }
     draft.finish(&title, lang.as_deref(), source)
 }

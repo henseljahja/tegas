@@ -627,6 +627,8 @@ impl Reader<'_> {
                 "smartTag" | "sdt" | "sdtContent" | "customXml" => {
                     self.inline(node, paragraph, base);
                 }
+                // Only reached below content that is not known, such as a shape.
+                "hlinkClick" | "hlinkHover" => self.picture_links(node, None),
                 "pPr" | "rPr" | "sdtPr" | "sdtEndPr" | "smartTagPr" | "customXmlPr" | "fldData"
                 | "bookmarkStart" | "bookmarkEnd" | "proofErr" | "permStart" | "permEnd"
                 | "commentRangeStart" | "commentRangeEnd" => {}
@@ -743,10 +745,10 @@ impl Reader<'_> {
                         .filter_map(|n| attr(n, "string").or_else(|| n.text()))
                         .collect();
                     self.odd(format!("drawing or embedded object: {}", shape.trim()));
-                    let href = part.descendants().filter_map(|n| attr(n, "href"));
-                    for link in base.link.as_deref().into_iter().chain(href) {
+                    if let Some(link) = base.link.as_deref() {
                         self.odd(format!("the link of a picture: {link}"));
                     }
+                    self.skipped_links(part);
                 }
                 "footnoteReference" | "endnoteReference" | "commentReference" => {
                     self.odd("note or comment mark");
@@ -833,8 +835,29 @@ impl Reader<'_> {
         }
     }
 
+    /// The addresses of the text links and VML shapes in a part that is only
+    /// quoted as text, or left out.
+    fn skipped_links(&mut self, node: Node) {
+        for part in node.descendants().filter(Node::is_element) {
+            if part.tag_name().name() == "hyperlink" {
+                let found = attr(part, "id").and_then(|id| self.links.get(id)).cloned();
+                match (found, attr(part, "anchor")) {
+                    (Some(link), _) => self.odd(format!("a link in left out content: {link}")),
+                    (None, Some(anchor)) => {
+                        self.odd(format!("a link in left out content: #{anchor}"));
+                    }
+                    (None, None) => self.odd("a link whose address is missing"),
+                }
+            }
+            if let Some(link) = attr(part, "href") {
+                self.odd(format!("the link of a picture: {link}"));
+            }
+        }
+    }
+
     fn drawing(&mut self, node: Node, paragraph: &mut Paragraph, link: Option<&str>) {
         self.picture_links(node, link);
+        self.skipped_links(node);
         let find = |name: &str| node.descendants().find(|n| n.tag_name().name() == name);
         let alt = find("docPr")
             .and_then(|n| attr(n, "descr"))
@@ -1004,6 +1027,15 @@ impl Reader<'_> {
                         .filter_map(|n| n.text())
                         .collect();
                     self.odd(format!("cell with a table: {text}"));
+                    let inner = cell.descendants().filter(|n| {
+                        n.tag_name().name() == "tbl"
+                            && n.ancestors().skip(1).find(|a| a.tag_name().name() == "tc")
+                                == Some(cell)
+                    });
+                    for table in inner {
+                        self.picture_links(table, None);
+                        self.skipped_links(table);
+                    }
                 }
                 cells.push(out);
             }

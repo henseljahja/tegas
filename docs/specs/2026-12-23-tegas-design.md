@@ -201,7 +201,7 @@ Signers read the PDF, so the PDF is what they agreed to. The source is supportin
 
 - `seal` always makes the PDF itself from the source. It never accepts a PDF from outside.
 - A person with a changed tool could still pair a PDF with a different source. So `verify` makes the PDF again and compares, when it has the same engine version. It reports "matches", "does not match" or "not checked".
-- Every release stays downloadable, and verify names the one that can check an older file. A made-up older version is an error. A version newer than the tool is "not checked", with exit code 3. Profiles and themes newer than the tool are treated the same way.
+- Every earlier engine version keeps a git tag `engine-VERSION`, and verify names the tag to build for an older file. A made-up older version is an error. A version newer than the tool is "not checked", with exit code 3. Profiles and themes newer than the tool are treated the same way.
 - This needs the same input to give the same PDF bytes on Linux, Mac, Windows and in a browser. The phase 0 PDF test must prove that. If it can't, we compare on the command only and the page says "not checked".
 - `sign` and the signing page check the file **before** asking for a login. They refuse if the content changed, the structure is invalid, the PDF does not match, the profile rules fail, or a signature is broken. Signatures still missing are normal and don't block. If the author's login can't be confirmed, the signer sees a clear warning first.
 - `verify` also runs the profile rules again on the source. It uses the rules of the file's own format number, so a stricter check in a later release can't break an old file.

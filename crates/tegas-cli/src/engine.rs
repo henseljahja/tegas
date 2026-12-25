@@ -7,6 +7,8 @@ use tegas_theme::Theme;
 
 /// Every engine version that was released, oldest first. Only add to the end: a
 /// version that is not here counts as made up (S3008), not as older (S3007).
+/// S3007 names the git tag of an older version, so first push the tag
+/// `engine-VERSION` on the last commit that has the version you add to.
 const RELEASED: &[&str] = &["0.1.1", "0.2.0"];
 
 /// The engine version written into sealed files. A test pins the render crate to
