@@ -1,0 +1,27 @@
+---
+format: 1
+profile: payment-receipt@1.0
+title: Kuitansi pembayaran
+lang: id
+number: KW/2026/12/090
+date: 2026-12-18
+received-from: Toko Contoh Sejahtera
+received-by: CV Sampel Niaga
+payment-method: transfer
+total: IDR 25500000
+---
+
+## Pembayaran {#payments}
+
+| Referensi {#reference} | Uraian {#description} | Nilai {money sum #amount} |
+|------------------------|-----------------------|---------------------------|
+| INV/2026/11/031        | Termin kedua          | IDR 18000000              |
+| INV/2026/12/042        | Pembayaran sebagian   | IDR 7500000               |
+| [Jumlah]{total}        |                       | IDR 25500000              |
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email}   | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|------------------------|--------------------------------|
+| Devi Sampel       | CV Sampel Niaga                 | devi@niaga.example     | received-by                    |
+| Tono Contoh       | Toko Contoh Sejahtera           | tono@sejahtera.example | paid-by                        |

@@ -1,0 +1,31 @@
+---
+format: 1
+profile: expense-claim@1.0
+title: Klaim biaya perjalanan dinas
+lang: id
+number: KB/2026/12/017
+date: 2026-12-07
+claimant: Ayu Contoh
+department: Penjualan
+period: 2026-12-01/2026-12-04
+total: IDR 815000
+---
+
+## Pengeluaran {#expenses}
+
+| ID {id #id}     | Tanggal {date #date} | Kategori {enum:category #category} | Uraian {#description}                   | Nilai {money sum #amount} | Bukti {evidence list optional #receipt} |
+|-----------------|----------------------|------------------------------------|-----------------------------------------|---------------------------|-----------------------------------------|
+| E1              | 2026-12-02           | travel                             | Kereta Bandung ke Jakarta, pulang pergi | IDR 420000                | tiket-kereta.pdf                        |
+| E2              | 2026-12-02           | lodging                            | Penginapan satu malam                   | IDR 650000                | nota-hotel.pdf                          |
+| E3              | 2026-12-03           | meals                              | Makan siang tim                         | IDR 185000                | nota-makan.pdf                          |
+| E4              | 2026-12-03           | mileage                            | Motor ke lokasi klien, 24 km            | IDR 60000                 |                                         |
+| E5              | 2026-12-04           | other                              | Pengembalian uang muka                  | IDR -500000               | bukti-uang-muka.pdf                     |
+| [Jumlah]{total} |                      |                                    |                                         | IDR 815000                |                                         |
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Ayu Contoh        | PT Sampel Digital               | ayu@sampel.example   | claimant                       |
+| Hana Sampel       | PT Sampel Digital               | hana@sampel.example  | approver                       |
+| Dodi Contoh       | PT Sampel Digital               | dodi@sampel.example  | finance                        |

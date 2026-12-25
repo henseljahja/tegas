@@ -19,5 +19,21 @@
   {"file": "api-orders-en.tegas", "profile": "api@1.0", "language": "en"},
   {"file": "api-stock-rpc-en.tegas", "profile": "api@1.0", "language": "en"},
   {"file": "config-web-kubernetes-en.tegas", "profile": "config@1.0", "language": "en", "data": "config-web-kubernetes-en.data.json"},
-  {"file": "config-aplikasi-id.tegas", "profile": "config@1.0", "language": "id", "data": "config-aplikasi-id.data.json"}
+  {"file": "config-aplikasi-id.tegas", "profile": "config@1.0", "language": "id", "data": "config-aplikasi-id.data.json"},
+  {"file": "quotation-booking-en.tegas", "profile": "quotation@1.0", "language": "en"},
+  {"file": "quotation-booking-id.tegas", "profile": "quotation@1.0", "language": "id"},
+  {"file": "invoice-network-en.tegas", "profile": "invoice@1.0", "language": "en"},
+  {"file": "invoice-kasir-id.tegas", "profile": "invoice@1.0", "language": "id"},
+  {"file": "purchase-order-laptops-en.tegas", "profile": "purchase-order@1.0", "language": "en"},
+  {"file": "purchase-order-laptops-id.tegas", "profile": "purchase-order@1.0", "language": "id"},
+  {"file": "change-request-booking-en.tegas", "profile": "change-request@1.0", "language": "en"},
+  {"file": "change-request-booking-id.tegas", "profile": "change-request@1.0", "language": "id"},
+  {"file": "statement-of-work-booking-en.tegas", "profile": "statement-of-work@1.0", "language": "en"},
+  {"file": "statement-of-work-booking-id.tegas", "profile": "statement-of-work@1.0", "language": "id"},
+  {"file": "handover-laptops-en.tegas", "profile": "handover@1.0", "language": "en"},
+  {"file": "handover-laptops-id.tegas", "profile": "handover@1.0", "language": "id"},
+  {"file": "payment-receipt-en.tegas", "profile": "payment-receipt@1.0", "language": "en"},
+  {"file": "payment-receipt-id.tegas", "profile": "payment-receipt@1.0", "language": "id"},
+  {"file": "expense-claim-perjalanan-id.tegas", "profile": "expense-claim@1.0", "language": "id", "attachments": ["tiket-kereta.pdf", "nota-hotel.pdf", "nota-makan.pdf", "bukti-uang-muka.pdf"]},
+  {"file": "incident-review-checkout-en.tegas", "profile": "incident-review@1.0", "language": "en"}
 ]

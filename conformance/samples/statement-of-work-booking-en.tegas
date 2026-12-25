@@ -1,0 +1,47 @@
+---
+format: 1
+profile: statement-of-work@1.0
+title: Statement of work: online booking page
+lang: en
+number: SOW-2026-09
+date: 2026-12-09
+client: Example Harbour Hotels
+vendor: Sample Studio Ltd
+project: Online booking page
+start-date: 2027-01-04
+end-date: 2027-03-31
+value: USD 14400
+---
+
+## Scope {#scope}
+
+A booking page for one hotel, in two languages, with card and bank payment.
+
+## Out of scope {#out-of-scope}
+
+- A phone app
+- Changes to the property system
+
+## Deliverables {#deliverables}
+
+| ID {id #id} | Name {#name}   | Due {date #due} | Acceptance {#acceptance}                   |
+|-------------|----------------|-----------------|--------------------------------------------|
+| D1          | Screen designs | 2027-01-22      | The client approves all screens in writing |
+| D2          | Booking page   | 2027-03-05      | A test booking and payment succeed         |
+| D3          | Staff training | 2027-03-19      | Six staff make a booking without help      |
+
+## Payment {#payment}
+
+| Milestone {#milestone} | Deliverable {ref #deliverable} | Due {date optional #due} | Amount {money sum #amount} |
+|------------------------|--------------------------------|--------------------------|----------------------------|
+| Design approved        | D1                             | 2027-01-29               | USD 4300                   |
+| Booking page live      | D2                             | 2027-03-12               | USD 7200                   |
+| Staff trained          | D3                             |                          | USD 2900                   |
+| [Total]{total}         |                                |                          | USD 14400                  |
+
+## Signatures {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| Rina Example      | Example Harbour Hotels            | rina@harbour.example | client-approver               |
+| Hana Sample       | Sample Studio Ltd                 | hana@studio.example  | vendor-approver               |

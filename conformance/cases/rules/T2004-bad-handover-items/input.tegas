@@ -1,0 +1,22 @@
+---
+format: 1
+profile: handover@1.0
+title: Test
+number: BAST-1
+date: 2026-12-25
+place: Jakarta
+from: A
+to: B
+reference: PO-1
+---
+
+## Part {#statement}
+
+Text.
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | handed-over-by                |
+| P1                | O                                 | p1@x.example         | received-by                   |

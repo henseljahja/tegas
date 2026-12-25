@@ -1,0 +1,5 @@
+{
+  "about": "Two order lines have the same id. An id also names a row, so it is taken twice too.",
+  "spec": "14.3",
+  "format": "unchanged"
+}
