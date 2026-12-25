@@ -445,3 +445,40 @@ fn what_is_left_out_is_quoted() {
     );
     said(&draft("5. a\n"), "5 became 1");
 }
+
+#[test]
+fn text_that_only_looks_like_a_definition_gets_no_note() {
+    for text in [
+        "## A\n\nOak[^1].\n\n[^1]: See the report.\n",
+        "## A\n\n[Note]: see the list below\n",
+        "## A\n\n[a]\n\n[a]: https://a.example\n\n[a]: see below\n",
+        "## A\n\n- [Note]: see the list below\n",
+    ] {
+        let import = draft(text);
+        let dropped = import.report.dropped.join("\n");
+        assert!(!dropped.contains("nothing uses"), "{text:?}\n{dropped}");
+    }
+}
+
+#[test]
+fn much_html_does_not_push_a_check_out_of_the_list() {
+    let lines: String = (0..250).map(|i| format!("<td>{i}</td>\n")).collect();
+    let import = draft(&format!("## A\n\n<table>\n{lines}</table>\n\n$-$ each\n"));
+    said(&import, "may be money or a name: $-$");
+    said(&import, "More things were left out than are listed");
+}
+
+#[test]
+fn a_formula_that_ends_in_an_operator_is_checked() {
+    for (text, formula) in [
+        ("## A\n\n$A/${B}\n", "A/"),
+        ("## A\n\n$X/$ month\n", "X/"),
+        ("## A\n\n$A-$ (old)\n", "A-"),
+        ("## A\n\n$A,$ then\n", "A,"),
+    ] {
+        said(
+            &draft(text),
+            &format!("may be money or a name: ${formula}$"),
+        );
+    }
+}

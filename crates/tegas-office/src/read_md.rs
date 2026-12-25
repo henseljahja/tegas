@@ -1,6 +1,7 @@
 //! Reading what a Markdown file (GFM) shows, as the blocks of a draft. Nothing
 //! is run or fetched: HTML, pictures and addresses are only text.
 
+use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -452,11 +453,13 @@ fn two_letters(latex: &str) -> bool {
 
 /// The note for a `$…$` that could be money or a name. It is surely a formula
 /// only in the form $`x`$, with a command, or when it starts with a letter, has
-/// no two letters side by side and no letter right after it.
+/// no two letters side by side, no operator at the end and no letter right after
+/// it.
 fn dollar_check(latex: &str, letter_after: bool) -> Option<String> {
     let github = latex.len() > 1 && latex.starts_with('`') && latex.ends_with('`');
     let words = two_letters(latex);
-    let surely = latex.starts_with(char::is_alphabetic) && !words && !letter_after;
+    let open = latex.ends_with(['/', '-', '+', '=', '*', ',', ':', '<', '>']);
+    let surely = latex.starts_with(char::is_alphabetic) && !words && !open && !letter_after;
     if github || command(latex) || surely {
         None
     } else if words {
@@ -471,22 +474,26 @@ fn dollar_check(latex: &str, letter_after: bool) -> Option<String> {
 }
 
 /// Notes the link definitions that no link uses, which show nothing. `spans`
-/// are those of the parser, `used` those a link took, and `code` is the text
-/// that is not read as Markdown.
+/// are those of the parser, `used` the starts of those a link took, and `shown`
+/// is the text that is code, HTML or part of the draft.
 fn unused_definitions(
     read: &mut Read,
     text: &str,
     mut spans: Vec<Range<usize>>,
-    used: &[Range<usize>],
-    code: &[Range<usize>],
+    used: &HashSet<usize>,
+    mut shown: Vec<Range<usize>>,
 ) {
     let quote = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
     let what = "a link definition that nothing uses";
     spans.sort_by_key(|s| s.start);
-    for span in spans.iter().filter(|s| !used.contains(s)) {
+    for span in spans.iter().filter(|s| !used.contains(&s.start)) {
         read.odd(&format!("{what}: {}", quote(&text[span.clone()])));
     }
     // The parser keeps only the first definition of a label.
+    shown.append(&mut spans);
+    shown.sort_by_key(|s| s.start);
+    // The furthest end of the ranges that start before the end of the line.
+    let (mut next_range, mut reached) = (0, 0);
     let mut start = 0;
     let mut lines = text.split_inclusive('\n').peekable();
     while let Some(line) = lines.next() {
@@ -494,12 +501,11 @@ fn unused_definitions(
         start = at.end;
         let marks = |c: char| c.is_ascii_digit() || " \t>-*+.)".contains(c);
         let line = line.trim_start_matches(marks).trim_end();
-        let meets = |s: &Range<usize>| s.start < at.end && s.end > at.start;
-        if line.starts_with('[')
-            && line.contains("]:")
-            && !spans.iter().any(meets)
-            && !code.iter().any(meets)
-        {
+        while let Some(range) = shown.get(next_range).filter(|r| r.start < at.end) {
+            reached = reached.max(range.end);
+            next_range += 1;
+        }
+        if reached <= at.start && line.starts_with('[') && line.contains("]:") {
             // The address can be on the next line.
             let next = lines.peek().filter(|_| line.ends_with("]:"));
             let next = next.map_or("", |l| l.trim());
@@ -570,17 +576,27 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
         None => text,
     };
     let mut events = Parser::new_ext(text, options).into_offset_iter();
-    let mut code = Vec::new();
+    // Code, HTML and the text that is read. A definition is none of these.
+    let mut shown = Vec::new();
     // Where the last cell of the open table row ends.
     let mut cell_end = 0;
     for (event, at) in events.by_ref() {
+        if matches!(
+            event,
+            Event::Text(_)
+                | Event::Code(_)
+                | Event::InlineMath(_)
+                | Event::DisplayMath(_)
+                | Event::InlineHtml(_)
+                | Event::TaskListMarker(_)
+                | Event::Start(
+                    Tag::CodeBlock(_) | Tag::HtmlBlock | Tag::Link { .. } | Tag::Image { .. }
+                )
+        ) {
+            shown.push(at.clone());
+        }
         match event {
-            Event::Start(tag) => {
-                if matches!(tag, Tag::CodeBlock(_) | Tag::HtmlBlock) {
-                    code.push(at);
-                }
-                read.start(tag)?;
-            }
+            Event::Start(tag) => read.start(tag)?,
             Event::End(tag) => {
                 match tag {
                     TagEnd::TableCell => cell_end = at.end,
@@ -643,12 +659,12 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
     }
     read.flush();
     let definitions = events.reference_definitions();
-    let used: Vec<_> = read
+    let used: HashSet<_> = read
         .labels
         .iter()
-        .filter_map(|label| definitions.get(label).map(|d| d.span.clone()))
+        .filter_map(|label| definitions.get(label).map(|d| d.span.start))
         .collect();
     let spans = definitions.iter().map(|d| d.1.span.clone()).collect();
-    unused_definitions(&mut read, text, spans, &used, &code);
+    unused_definitions(&mut read, text, spans, &used, shown);
     Ok(read.out)
 }

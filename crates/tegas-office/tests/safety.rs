@@ -830,3 +830,42 @@ fn what_else_a_word_picture_or_footer_loses_is_said() {
     let dropped = import.report.dropped.join("\n");
     assert!(dropped.contains("link in a footer: #terms"), "{dropped}");
 }
+
+#[test]
+fn many_link_definitions_are_read_in_linear_time() {
+    // Each is unused, and every second one is used as well.
+    let unused: String = (0..100_000).map(|i| format!("[u{i}]: h\n")).collect();
+    let links: String = (0..100_000).map(|i| format!("[a{i}] ")).collect();
+    let used: String = (0..100_000).map(|i| format!("[a{i}]: h\n")).collect();
+    for text in [unused, format!("{links}\n\n{used}")] {
+        quickly("definitions", || {
+            drop(import_md(text.as_bytes()));
+        });
+    }
+}
+
+#[test]
+fn a_lost_link_in_a_skipped_part_of_a_word_file_is_said() {
+    let link = "<w:hyperlink r:id=\"rIdX\"><w:r><w:t>offer</w:t></w:r></w:hyperlink>";
+    let textbox = format!(
+        "<w:r><w:drawing><w:txbxContent><w:p>{link}</w:p></w:txbxContent></w:drawing></w:r>"
+    );
+    let shape = "<w:r><mc:AlternateContent xmlns:mc=\"urn:mc\"><mc:Choice><w:drawing><wp:anchor xmlns:wp=\"urn:wp\" xmlns:a=\"urn:a\"><wp:docPr id=\"1\" name=\"s\"><a:hlinkClick r:id=\"rIdX\"/></wp:docPr></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>";
+    for added in [textbox.as_str(), shape] {
+        let dropped = linked(added);
+        assert!(
+            dropped.contains("https://client.example/offer"),
+            "{added}\n{dropped}"
+        );
+    }
+    // A table inside a table.
+    let shape = "<w:r><w:pict><v:shape xmlns:v=\"urn:v\" href=\"https://client.example/map\"/></w:pict></w:r>";
+    let inner = format!("<w:tbl><w:tr><w:tc><w:p>{link}{shape}</w:p></w:tc></w:tr></w:tbl>");
+    // The paragraph with `None.` stays first, and a table follows it.
+    let dropped = linked(&format!(
+        "</w:p><w:tbl><w:tr><w:tc>{inner}<w:p/></w:tc></w:tr></w:tbl><w:p>"
+    ));
+    for wanted in ["https://client.example/offer", "https://client.example/map"] {
+        assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
+    }
+}
