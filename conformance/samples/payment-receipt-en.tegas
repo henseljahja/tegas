@@ -8,7 +8,7 @@ date: 2026-12-18
 received-from: Example Harbour Hotels
 received-by: Sample Cabling Works
 payment-method: transfer
-total: USD 2485
+total: USD 2550
 ---
 
 ## Payments {#payments}
@@ -17,8 +17,7 @@ total: USD 2485
 |------------------------|----------------------------|----------------------------|
 | INV-2026-0398          | Second instalment          | USD 1800                   |
 | INV-2026-0441          | Part payment               | USD 750                    |
-| CN-012                 | Returned parts set off     | USD -65                    |
-| [Total]{total}         |                            | USD 2485                   |
+| [Total]{total}         |                            | USD 2550                   |
 
 ## Signatures {#signers}
 

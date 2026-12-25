@@ -4,7 +4,7 @@ These files test any Tegas program, in any language. They need no Tegas code. Th
 
 Every expected result was worked out by hand from the spec. None was written by a Tegas program. Afterwards a small throwaway checker, which is not in this repository, was used to find slips. Each difference was settled by reading the spec. The checker and the cases have the same author, so they can share a wrong reading. If you change a result, work it out by hand too.
 
-The cases for the nine types from `quotation` to `payment-receipt` are different: a script computed their positions from the spec, and a release build of Tegas gave the same lists.
+The cases for the nine types from `quotation` to `payment-receipt` are different: a script computed their positions from the spec, and a release build of Tegas gave the same lists, except for one difference, which was settled from the spec: a repeated line id in a purchase order is also T1701 (SPEC section 9).
 
 Not tested yet: the protocol buffer output was not compiled, and the OpenAPI output was not run through a validator. The YAML and TOML outputs were read back with one Python reader each.
 

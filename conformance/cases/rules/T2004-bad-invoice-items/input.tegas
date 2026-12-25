@@ -1,0 +1,27 @@
+---
+format: 1
+profile: invoice@1.0
+title: Test
+number: N-1
+date: 2026-12-25
+seller: A
+seller-address: Jl A
+seller-country: ID
+buyer: B
+buyer-address: Jl B
+buyer-country: ID
+total: IDR 1665000
+payment-due: 2027-01-24
+payment-method: transfer
+bank-account: BCA 123
+---
+
+## Part {#payment}
+
+Text.
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | issued-by                     |

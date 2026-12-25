@@ -15,23 +15,23 @@ reference: PO/2026/11/007
 payment-due: 2027-01-09
 payment-method: transfer
 bank-account: Bank Contoh, 000-111-222
-total: IDR 10110000
+total: IDR 7892100
 ---
 
 ## Rincian {#items}
 
-| Jenis {enum:line-kind #kind} | ID {id optional #id} | Uraian {text #item}             | Jumlah {count optional #qty} | Harga satuan {money optional #unit-price} | Nilai {money sum #amount} |
-|------------------------------|----------------------|---------------------------------|------------------------------|-------------------------------------------|---------------------------|
-| item                         | L1                   | Kertas struk, satu dus          | 12                           | IDR 180000                                | IDR 2160000               |
-| item                         | L2                   | Pemindai kode batang            | 3                            | IDR 650000                                | IDR 1950000               |
-| item                         | L3                   | Printer struk                   | 3                            | IDR 1200000                               | IDR 3600000               |
-| item                         | L4                   | Laci uang                       | 3                            | IDR 550000                                | IDR 1650000               |
-| [Subtotal]{subtotal}         |                      |                                 |                              |                                           | IDR 9360000               |
-| discount                     |                      | Potongan jumlah besar           |                              |                                           | IDR -2500000              |
-| shipping                     |                      | Ongkos kirim                    |                              |                                           | IDR 900000                |
-| other                        |                      | Kredit barang yang dikembalikan |                              |                                           | IDR -650000               |
-| tax                          |                      | PPN                             |                              |                                           | IDR 3000000               |
-| [Jumlah]{total}              |                      |                                 |                              |                                           | IDR 10110000              |
+| Jenis {enum:line-kind #kind} | ID {id optional #id} | Uraian {text #item}             | Kuantitas {count optional #qty} | Harga satuan {money optional #unit-price} | Nilai {money sum #amount} |
+|------------------------------|----------------------|---------------------------------|---------------------------------|-------------------------------------------|---------------------------|
+| item                         | L1                   | Kertas struk, satu dus          | 12                              | IDR 180000                                | IDR 2160000               |
+| item                         | L2                   | Pemindai kode batang            | 3                               | IDR 650000                                | IDR 1950000               |
+| item                         | L3                   | Printer struk                   | 3                               | IDR 1200000                               | IDR 3600000               |
+| item                         | L4                   | Laci uang                       | 3                               | IDR 550000                                | IDR 1650000               |
+| [Subtotal]{subtotal}         |                      |                                 |                                 |                                           | IDR 9360000               |
+| discount                     |                      | Potongan jumlah besar           |                                 |                                           | IDR -2500000              |
+| shipping                     |                      | Ongkos kirim                    |                                 |                                           | IDR 900000                |
+| other                        |                      | Kredit barang yang dikembalikan |                                 |                                           | IDR -650000               |
+| tax                          |                      | PPN 11%                         |                                 |                                           | IDR 782100                |
+| [Jumlah]{total}              |                      |                                 |                                 |                                           | IDR 7892100               |
 
 ## Pembayaran {#payment}
 

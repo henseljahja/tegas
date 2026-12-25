@@ -26,6 +26,7 @@ Guests could not pay by card for 65 minutes. Bank transfers worked.
 |---------------------------|----------------------------------------------------------|
 | 2026-12-11T18:05:00+07:00 | The certificate expires                                  |
 | 2026-12-11T18:22:00+07:00 | The front desk reports a failed payment                  |
+| 2026-12-11T18:55:00+07:00 | The expired certificate is found to be the cause         |
 | 2026-12-11T19:10:00+07:00 | A new certificate is installed and a test payment passes |
 
 ## Causes {#causes}

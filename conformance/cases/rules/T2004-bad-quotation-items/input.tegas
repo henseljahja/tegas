@@ -1,0 +1,21 @@
+---
+format: 1
+profile: quotation@1.0
+title: Test
+number: Q-1
+date: 2026-12-25
+valid-until: 2027-01-24
+seller: PT Vendor
+buyer: PT Klien
+total: IDR 1665000
+---
+
+## Syarat {#terms}
+
+Pembayaran 30 hari.
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Hana              | PT Vendor                       | hana@vendor.example  | prepared-by                    |

@@ -1,0 +1,17 @@
+---
+format: 1
+profile: expense-claim@1.0
+title: Test
+number: E-1
+date: 2026-12-25
+claimant: X
+period: 2026-12-01/2026-12-31
+total: IDR 150000
+---
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | claimant                      |
+| P1                | O                                 | p1@x.example         | approver                      |

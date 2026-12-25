@@ -15,7 +15,7 @@ reference: PO-2026-207
 payment-due: 2027-01-09
 payment-method: transfer
 bank-account: Example Bank, 000-111-222
-total: USD 3699
+total: USD 3704.91
 ---
 
 ## Items {#items}
@@ -58,8 +58,8 @@ total: USD 3699
 | discount                    |                      | Volume discount                       |                           |                                         | USD -250                   |
 | shipping                    |                      | Delivery of materials                 |                           |                                         | USD 90                     |
 | other                       |                      | Credit for returned parts             |                           |                                         | USD -65                    |
-| tax                         |                      | VAT                                   |                           |                                         | USD 300                    |
-| [Total]{total}              |                      |                                       |                           |                                         | USD 3699                   |
+| tax                         |                      | GST 9%                                |                           |                                         | USD 305.91                 |
+| [Total]{total}              |                      |                                       |                           |                                         | USD 3704.91                |
 
 ## Payment {#payment}
 

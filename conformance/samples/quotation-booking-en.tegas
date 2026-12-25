@@ -11,7 +11,7 @@ seller-address: 4 Sample Lane, Exampleton
 seller-country: SG
 buyer: Example Harbour Hotels
 payment-terms: Half on acceptance, half on delivery
-total: USD 12300
+total: USD 12099
 ---
 
 ## Items {#items}
@@ -24,8 +24,8 @@ total: USD 12300
 | item                        | L4                   | Training session          | 2                         | USD 300                                 | USD 600                    |
 | [Subtotal]{subtotal}        |                      |                           |                           |                                         | USD 11700                  |
 | discount                    |                      | Discount for a new client |                           |                                         | USD -600                   |
-| tax                         |                      | VAT                       |                           |                                         | USD 1200                   |
-| [Total]{total}              |                      |                           |                           |                                         | USD 12300                  |
+| tax                         |                      | GST 9%                    |                           |                                         | USD 999                    |
+| [Total]{total}              |                      |                           |                           |                                         | USD 12099                  |
 
 ## Terms {#terms}
 

@@ -13,11 +13,11 @@ reference: PO/2026/12/015
 
 ## Barang dan pekerjaan {#items}
 
-| ID {id #id} | Barang {#item}  | Dipesan {count #ordered} | Dikirim {count #delivered} | Satuan {#unit} | Kondisi {enum:condition #condition} | Catatan {#note}           |
-|-------------|-----------------|--------------------------|----------------------------|----------------|-------------------------------------|---------------------------|
-| I1          | Laptop 14 inci  | 10                       | 10                         | unit           | good                                |                           |
-| I2          | Monitor 24 inci | 10                       | 10                         | unit           | damaged                             | Satu layar retak          |
-| I3          | Dok laptop      | 10                       | 8                          | unit           | incomplete                          | Dua menyusul minggu depan |
+| ID {id #id} | Barang {#item}  | Dipesan {count #ordered} | Diserahkan {count #delivered} | Satuan {#unit} | Kondisi {enum:condition #condition} | Catatan {#note}           |
+|-------------|-----------------|--------------------------|-------------------------------|----------------|-------------------------------------|---------------------------|
+| I1          | Laptop 14 inci  | 10                       | 10                            | unit           | good                                |                           |
+| I2          | Monitor 24 inci | 10                       | 10                            | unit           | damaged                             | Satu layar retak          |
+| I3          | Dok laptop      | 10                       | 8                             | unit           | incomplete                          | Dua menyusul minggu depan |
 
 ## Pernyataan {#statement}
 
