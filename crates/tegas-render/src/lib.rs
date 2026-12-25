@@ -20,7 +20,6 @@ mod latex_font;
 mod markdown;
 mod mathml;
 mod model;
-mod palette;
 mod pdf;
 
 pub use html::render_html;
@@ -120,16 +119,16 @@ impl std::error::Error for RenderError {}
 /// Raise this with every change that can give other PDF bytes for the same
 /// input: the template, the code that feeds it, value display, the fonts or the
 /// engine. The test `golden_pdf_layout` fails until it is raised.
-const LAYOUT: u32 = 4;
+const LAYOUT: u32 = 5;
 
 /// Names what made a PDF. Another value may give other bytes for the same
 /// input. It holds the layout number and a hash of the template and the fonts.
 pub fn engine_version() -> String {
     let mut hash = Sha256::new();
     hash.update(pdf::TEMPLATE);
-    for file in tegas_theme::FONTS.iter().flat_map(|family| family.files) {
-        hash.update(file.bytes);
-    }
+    // The list of hashes, so that a build without some of the fonts names the
+    // same engine.
+    hash.update(tegas_theme::FONT_SUMS);
     hash.update(pdf::SYMBOLS);
     for file in tegas_theme::MATHS.files {
         hash.update(file.bytes);

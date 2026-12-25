@@ -9,7 +9,7 @@ use tegas_core::json::{self, Json};
 use tegas_core::value::{self, TypeName};
 
 use crate::display::Locale;
-use crate::fonts::font_family;
+use crate::fonts::{font_family, FONTS};
 
 /// The largest theme file that is read.
 pub const MAX_THEME_BYTES: usize = 65536;
@@ -96,6 +96,8 @@ pub struct Sizes {
     pub title: Length,
     /// For heading levels 2 to 6.
     pub headings: [Length; 5],
+    /// The page foot.
+    pub footer: Length,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -106,6 +108,78 @@ pub struct Colors {
     pub fill: Color,
     pub accent: Color,
     pub background: Color,
+}
+
+/// A closed list of names for one layout choice. The first is the default.
+macro_rules! choice {
+    ($(#[$doc:meta])* $name:ident { $($variant:ident = $word:literal),+ }) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        pub enum $name {
+            #[default]
+            $($variant),+
+        }
+
+        impl $name {
+            /// Every value, the default first.
+            pub const ALL: &'static [$name] = &[$($name::$variant),+];
+
+            /// The word a theme file uses.
+            pub fn name(self) -> &'static str {
+                match self {
+                    $($name::$variant => $word),+
+                }
+            }
+        }
+    };
+}
+
+choice!(
+    /// The form of the title block.
+    Title { Plain = "plain", Band = "band", Centered = "centered", Side = "side", Cover = "cover" }
+);
+choice!(
+    /// The form of the front matter facts.
+    Facts { List = "list", Form = "form", Columns = "columns" }
+);
+choice!(
+    /// The form of level 2 headings.
+    Headings {
+        Plain = "plain",
+        Ruled = "ruled",
+        Marker = "marker",
+        Band = "band",
+        Centered = "centered",
+        Hanging = "hanging"
+    }
+);
+choice!(
+    /// The lines and fills of tables.
+    Tables { Rows = "rows", Grid = "grid", Open = "open", Stripes = "stripes" }
+);
+choice!(
+    /// Page furniture on every page.
+    Edge { None = "none", Top = "top", Side = "side", Frame = "frame" }
+);
+choice!(
+    /// The form of the page foot.
+    Footer { Split = "split", Ruled = "ruled", Centered = "centered" }
+);
+choice!(
+    /// What a table that is too wide does first.
+    Wide { Shrink = "shrink", Turn = "turn" }
+);
+
+/// Where things stand, and which lines and colours are behind them (SPEC 15).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Layout {
+    pub title: Title,
+    pub facts: Facts,
+    pub headings: Headings,
+    pub tables: Tables,
+    pub edge: Edge,
+    pub footer: Footer,
+    pub wide: Wide,
 }
 
 /// A theme that passed every rule.
@@ -119,6 +193,9 @@ pub struct Theme {
     /// The name of a built-in family, for [`crate::font_family`].
     pub text_font: String,
     pub code_font: String,
+    /// The font of the title and the headings.
+    pub heading_font: String,
+    pub layout: Layout,
     pub sizes: Sizes,
     pub line_height: Decimal,
     pub colors: Colors,
@@ -282,6 +359,75 @@ fn colors(json: &Json) -> Result<Colors> {
         }
     }
     Ok(out)
+}
+
+fn layout(json: Option<&Json>) -> Result<Layout> {
+    let mut out = Layout::default();
+    let Some(json) = json else {
+        return Ok(out);
+    };
+    let names = [
+        "title", "facts", "headings", "tables", "edge", "footer", "wide",
+    ];
+    object(json, "layout", &[], &names)?;
+    macro_rules! read {
+        ($member:ident, $type:ident) => {
+            if let Some(found) = json.get(stringify!($member)) {
+                let at = concat!("layout.", stringify!($member));
+                let word = string(found, at)?;
+                let Some(value) = $type::ALL.iter().find(|v| v.name() == word) else {
+                    let all: Vec<_> = $type::ALL.iter().map(|v| v.name()).collect();
+                    return wrong(at, &format!("Use one of {}", all.join(", ")));
+                };
+                out.$member = *value;
+            }
+        };
+    }
+    read!(title, Title);
+    read!(facts, Facts);
+    read!(headings, Headings);
+    read!(tables, Tables);
+    read!(edge, Edge);
+    read!(footer, Footer);
+    read!(wide, Wide);
+    Ok(out)
+}
+
+/// Page furniture lies in the margins, so it needs room there.
+fn room_for(edge: Edge, margin: &Margin) -> Result<()> {
+    let Margin {
+        top,
+        right,
+        bottom,
+        left,
+    } = margin;
+    let least: &[(&str, &Length, &str)] = match edge {
+        Edge::None => &[],
+        Edge::Top => &[("top", top, "12")],
+        Edge::Side => &[("left", left, "15")],
+        Edge::Frame => &[
+            ("top", top, "14"),
+            ("right", right, "14"),
+            ("bottom", bottom, "20"),
+            ("left", left, "14"),
+        ],
+    };
+    for (name, found, mm) in least {
+        let needed = Length {
+            number: whole(mm),
+            unit: Unit::Mm,
+        };
+        if found.scaled() < needed.scaled() {
+            return wrong(
+                &format!("page.margin.{name}"),
+                &format!(
+                    "The page edge `{}` needs a margin of at least {mm} mm",
+                    edge.name()
+                ),
+            );
+        }
+    }
+    Ok(())
 }
 
 /// The symbols a theme may give a currency, besides its code.
@@ -537,6 +683,19 @@ fn released_hash(file: &str) -> Option<&'static str> {
     })
 }
 
+/// True if the file says a `theme-format` that is higher than this program
+/// reads. Such a theme is not wrong, it is newer (SEAL 12.1).
+pub fn newer_format(bytes: &[u8]) -> bool {
+    let json = std::str::from_utf8(bytes)
+        .ok()
+        .filter(|_| bytes.len() <= MAX_THEME_BYTES)
+        .and_then(|source| json::parse(source, 64).ok());
+    matches!(
+        json.as_ref().and_then(|j| j.get("theme-format")),
+        Some(Json::Number(n)) if n.bytes().all(|b| b.is_ascii_digit()) && n != "0" && n != "1"
+    )
+}
+
 impl Theme {
     /// Reads the bytes of the theme `name@version`.
     pub fn parse(id: &str, bytes: &[u8]) -> Result<Theme> {
@@ -591,7 +750,7 @@ impl Theme {
                 "locales",
                 "default-locale",
             ],
-            &[],
+            &["layout"],
         )?;
         if !matches!(member(json, "theme-format")?, Json::Number(n) if n == "1") {
             return wrong("theme-format", "This program reads theme format 1 only");
@@ -630,17 +789,21 @@ impl Theme {
         )?;
 
         let fonts = member(json, "fonts")?;
-        object(fonts, "fonts", &["text", "code"], &[])?;
+        object(fonts, "fonts", &["text", "code"], &["headings"])?;
         let font = |name: &str| {
             let found = text(fonts, name)?;
             match font_family(found) {
                 Some(family) => Ok(family.name.to_string()),
-                None => wrong(
-                    &format!("fonts.{name}"),
-                    &format!(
-                        "The font `{found}` is not built in. Use Host Grotesk or JetBrains Mono"
-                    ),
-                ),
+                None => {
+                    let all: Vec<_> = FONTS.iter().map(|f| f.name).collect();
+                    wrong(
+                        &format!("fonts.{name}"),
+                        &format!(
+                            "The font `{found}` is not built in. Use one of {}",
+                            all.join(", ")
+                        ),
+                    )
+                }
             }
         };
 
@@ -649,7 +812,7 @@ impl Theme {
             sizes,
             "sizes",
             &["text", "code", "table", "title", "headings"],
-            &[],
+            &["footer"],
         )?;
         let one = |name: &str| size(member(sizes, name)?, &format!("sizes.{name}"));
         let headings = match member(sizes, "headings")? {
@@ -690,25 +853,44 @@ impl Theme {
             return wrong("default-locale", "Name one of the locales of this theme");
         }
 
+        let margin = Margin {
+            top: margin(sides, "top")?,
+            right: margin(sides, "right")?,
+            bottom: margin(sides, "bottom")?,
+            left: margin(sides, "left")?,
+        };
+        let layout = layout(json.get("layout"))?;
+        room_for(layout.edge, &margin)?;
+        let text_font = font("text")?;
+        let heading_font = match fonts.get("headings") {
+            Some(_) => font("headings")?,
+            None => text_font.clone(),
+        };
+        let footer = match sizes.get("footer") {
+            Some(found) => size(found, "sizes.footer")?,
+            None => Length {
+                number: whole("8"),
+                unit: Unit::Pt,
+            },
+        };
+
         Ok(Theme {
             name: name.to_string(),
             version: version.to_string(),
             title: title.to_string(),
             page_size,
-            margin: Margin {
-                top: margin(sides, "top")?,
-                right: margin(sides, "right")?,
-                bottom: margin(sides, "bottom")?,
-                left: margin(sides, "left")?,
-            },
-            text_font: font("text")?,
+            margin,
+            text_font,
             code_font: font("code")?,
+            heading_font,
+            layout,
             sizes: Sizes {
                 text: one("text")?,
                 code: one("code")?,
                 table: one("table")?,
                 title: one("title")?,
                 headings,
+                footer,
             },
             line_height,
             colors: colors(member(json, "colors")?)?,
@@ -716,6 +898,24 @@ impl Theme {
             default_locale: default_locale.to_string(),
             released: false,
         })
+    }
+
+    /// The layout for a document with this title and these labels and values
+    /// of its front matter. A form that may not run over a page is not used for
+    /// a long title or much front matter.
+    pub fn layout_for(&self, title: &str, facts: &[(String, String)]) -> Layout {
+        let mut layout = self.layout;
+        let much: usize = facts
+            .iter()
+            .map(|(label, value)| label.chars().count() + value.chars().count())
+            .sum();
+        if title.chars().count() > 120 || much > 600 {
+            layout.title = Title::Plain;
+            layout.facts = Facts::List;
+        } else if facts.is_empty() && layout.title == Title::Side {
+            layout.title = Title::Plain;
+        }
+        layout
     }
 
     /// The tag of the locale used for a document without a `lang`.

@@ -1,0 +1,37 @@
+{
+  "theme-format": 1,
+  "name": "formal",
+  "version": "1.0",
+  "title": "Formal letter and contract",
+  "page": { "size": "A4", "margin": { "top": "20 mm", "right": "20 mm", "bottom": "25 mm", "left": "30 mm" } },
+  "fonts": { "text": "STIX Two Text", "code": "JetBrains Mono" },
+  "sizes": { "text": "12 pt", "code": "10 pt", "table": "11 pt", "title": "20 pt", "headings": ["14 pt", "12.5 pt", "12 pt", "12 pt", "12 pt"] },
+  "line-height": "1.5",
+  "colors": { "text": "#111111", "muted": "#4a4a4a", "line": "#8c8c8c", "fill": "#f2f2f2", "accent": "#111111", "background": "#ffffff" },
+  "layout": { "title": "centered", "headings": "centered", "tables": "grid", "footer": "centered" },
+  "locales": {
+    "id": {
+      "group": ".",
+      "decimal": ",",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      "bool": { "true": "Ya", "false": "Tidak" }
+    },
+    "en": {
+      "group": ",",
+      "decimal": ".",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "bool": { "true": "Yes", "false": "No" }
+    }
+  },
+  "default-locale": "id"
+}

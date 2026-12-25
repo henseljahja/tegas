@@ -6,6 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+# The bytes of the fonts that only the newer styles use. Without this their
+# names are known and no file is built in.
+more-fonts = []
+
 [dependencies]
 sha2.workspace = true
 tegas-core = { path = "../tegas-core" }

@@ -1,0 +1,37 @@
+{
+  "theme-format": 1,
+  "name": "large-print",
+  "version": "1.0",
+  "title": "Large print",
+  "page": { "size": "A4", "margin": { "top": "20 mm", "right": "20 mm", "bottom": "24 mm", "left": "20 mm" } },
+  "fonts": { "text": "Atkinson Hyperlegible Next", "code": "JetBrains Mono" },
+  "sizes": { "text": "18 pt", "code": "16 pt", "table": "16 pt", "title": "30 pt", "headings": ["24 pt", "21 pt", "19 pt", "18 pt", "18 pt"], "footer": "14 pt" },
+  "line-height": "1.5",
+  "colors": { "text": "#000000", "muted": "#333333", "line": "#555555", "fill": "#f0f0f0", "accent": "#00308f", "background": "#ffffff" },
+  "layout": { "tables": "grid", "wide": "turn" },
+  "locales": {
+    "id": {
+      "group": ".",
+      "decimal": ",",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      "bool": { "true": "Ya", "false": "Tidak" }
+    },
+    "en": {
+      "group": ",",
+      "decimal": ".",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "bool": { "true": "Yes", "false": "No" }
+    }
+  },
+  "default-locale": "id"
+}

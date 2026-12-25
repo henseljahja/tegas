@@ -1,0 +1,37 @@
+{
+  "theme-format": 1,
+  "name": "form",
+  "version": "1.0",
+  "title": "Record form",
+  "page": { "size": "A4", "margin": { "top": "18 mm", "right": "18 mm", "bottom": "22 mm", "left": "18 mm" } },
+  "fonts": { "text": "Host Grotesk", "code": "JetBrains Mono" },
+  "sizes": { "text": "10 pt", "code": "9 pt", "table": "9 pt", "title": "18 pt", "headings": ["11.5 pt", "11 pt", "10.5 pt", "10 pt", "10 pt"] },
+  "line-height": "1.4",
+  "colors": { "text": "#15202b", "muted": "#465461", "line": "#8796a5", "fill": "#e8edf2", "accent": "#1d3557", "background": "#ffffff" },
+  "layout": { "facts": "form", "headings": "band", "tables": "grid", "footer": "ruled" },
+  "locales": {
+    "id": {
+      "group": ".",
+      "decimal": ",",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      "bool": { "true": "Ya", "false": "Tidak" }
+    },
+    "en": {
+      "group": ",",
+      "decimal": ".",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "bool": { "true": "Yes", "false": "No" }
+    }
+  },
+  "default-locale": "id"
+}

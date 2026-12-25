@@ -8,7 +8,7 @@ license.workspace = true
 
 [dependencies]
 tegas-core.workspace = true
-tegas-theme = { path = "../tegas-theme" }
+tegas-theme = { path = "../tegas-theme", features = ["more-fonts"] }
 tegas-render = { path = "../tegas-render" }
 tegas-data = { path = "../tegas-data" }
 tegas-office = { path = "../tegas-office" }

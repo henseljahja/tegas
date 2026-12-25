@@ -1,0 +1,37 @@
+{
+  "theme-format": 1,
+  "name": "guide",
+  "version": "1.0",
+  "title": "Friendly guide",
+  "page": { "size": "A4", "margin": { "top": "24 mm", "right": "24 mm", "bottom": "24 mm", "left": "24 mm" } },
+  "fonts": { "text": "Atkinson Hyperlegible Next", "code": "JetBrains Mono" },
+  "sizes": { "text": "11.5 pt", "code": "10 pt", "table": "10.5 pt", "title": "26 pt", "headings": ["17 pt", "14 pt", "12 pt", "11.5 pt", "11.5 pt"] },
+  "line-height": "1.5",
+  "colors": { "text": "#17282b", "muted": "#4b6064", "line": "#bcd5d8", "fill": "#e6f3f4", "accent": "#00616b", "background": "#ffffff" },
+  "layout": { "headings": "marker", "tables": "stripes", "edge": "top" },
+  "locales": {
+    "id": {
+      "group": ".",
+      "decimal": ",",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      "bool": { "true": "Ya", "false": "Tidak" }
+    },
+    "en": {
+      "group": ",",
+      "decimal": ".",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "bool": { "true": "Yes", "false": "No" }
+    }
+  },
+  "default-locale": "id"
+}

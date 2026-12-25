@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 use tegas_core::ast::RowKind;
 use tegas_core::math;
 use tegas_core::Report;
-use tegas_theme::{PageSize, Theme, FONTS, MATHS};
+use tegas_theme::{font_family, Facts, Layout, PageSize, Palette, Theme, Title, FONTS, MATHS};
 use typst::diag::{FileError, FileResult, SourceDiagnostic};
 use typst::foundations::{Array, Bytes, Datetime, Dict, Duration, Smart, Str, Value};
 use typst::layout::{Frame, FrameItem, Point};
@@ -20,7 +20,6 @@ use typst_layout::PagedDocument;
 use typst_pdf::{PdfOptions, PdfStandard, PdfStandards, Timestamp};
 
 use crate::model::{self, Block, Node};
-use crate::palette::Palette;
 use crate::{Attachments, RenderError, SignaturePage, Stamp};
 
 pub(crate) const TEMPLATE: &str = include_str!("template.typ");
@@ -487,6 +486,42 @@ fn blocks(source: &[Block], attachments: &Attachments, depth: i64) -> Result<Val
     Ok(list(out))
 }
 
+/// The name the engine gives a theme font. It is not always the family name:
+/// Typst takes a word such as `Narrow` for the width and cuts it off.
+fn engine_font(name: &str) -> Result<String, RenderError> {
+    font_family(name)
+        .and_then(|family| family.files.first())
+        .and_then(|file| Font::iter(Bytes::new(file.bytes)).next())
+        .map(|font| font.info().family.clone())
+        .ok_or_else(|| {
+            RenderError::Engine(format!("this program was built without the font {name}"))
+        })
+}
+
+/// What the template needs to know about the fonts and the layout.
+fn style(theme: &Theme, layout: Layout) -> Result<[(&'static str, Value); 4], RenderError> {
+    // Its digits differ in width unless a table asks for one width.
+    let tabular = theme.text_font == "Atkinson Hyperlegible Next";
+    let lay = dict([
+        ("title", text(layout.title.name())),
+        ("facts", text(layout.facts.name())),
+        ("headings", text(layout.headings.name())),
+        ("tables", text(layout.tables.name())),
+        ("edge", text(layout.edge.name())),
+        ("footer", text(layout.footer.name())),
+        ("wide", text(layout.wide.name())),
+    ]);
+    Ok([
+        ("font", text(engine_font(&theme.text_font)?)),
+        ("mono", text(engine_font(&theme.code_font)?)),
+        ("display", text(engine_font(&theme.heading_font)?)),
+        (
+            "lay",
+            dict([("choices", lay), ("tabular", Value::Bool(tabular))]),
+        ),
+    ])
+}
+
 /// The settings that come from the theme. Only checked lengths and colours are
 /// written as code here; nothing from a document.
 fn preamble(theme: &Theme) -> String {
@@ -506,7 +541,7 @@ fn preamble(theme: &Theme) -> String {
     format!(
         "#let th = (paper: \"{paper}\", margin: (top: {}, right: {}, bottom: {}, left: {}), \
          size: {}, code: {}, table: {}, title: {}, headings: ({}, {}, {}, {}, {}), \
-         leading: ({} - 1) * 1em, text: {}, muted: {}, accent: {}, line: {}, fill: {}, \
+         leading: ({} - 1) * 1em, footer: {}, text: {}, muted: {}, accent: {}, line: {}, fill: {}, \
          background: {})\n",
         m.top,
         m.right,
@@ -522,6 +557,7 @@ fn preamble(theme: &Theme) -> String {
         s.headings[3],
         s.headings[4],
         theme.line_height,
+        s.footer,
         color(&colors.text),
         color(&colors.muted),
         color(&colors.accent),
@@ -554,8 +590,12 @@ fn messages(errors: &[SourceDiagnostic]) -> String {
 /// Typst may also take from it a character that the other fonts lack, so a
 /// formula can change how such a character of ordinary text looks.
 fn world(theme: &Theme, data: Value, maths: bool) -> Memory {
+    // Only the fonts of the theme, so that no other family takes over a
+    // character that they lack.
+    let used = [&theme.text_font, &theme.code_font, &theme.heading_font];
     let fonts: Vec<Font> = FONTS
         .iter()
+        .filter(|family| used.iter().any(|name| *name == family.name))
         .chain(maths.then_some(&MATHS))
         .flat_map(|family| family.files)
         .map(|file| file.bytes)
@@ -681,6 +721,10 @@ fn document_data(
     }
     let (lang, region) = language(Some(&model.lang));
     let [title, shown, short] = titles(&model.title);
+    let layout = theme.layout_for(&model.title, &model.meta);
+    // Narrow cells need more places where a long word may break.
+    let narrow = layout.facts != Facts::List || layout.title == Title::Side;
+    let [font, mono, display, lay] = style(theme, layout)?;
     let data = dict([
         ("kind", text("document")),
         title,
@@ -688,16 +732,20 @@ fn document_data(
         short,
         ("lang", text(lang)),
         ("region", region),
-        ("font", text(theme.text_font.clone())),
-        ("mono", text(theme.code_font.clone())),
+        font,
+        mono,
+        display,
+        lay,
         (
             "meta",
-            list(
-                model
-                    .meta
-                    .iter()
-                    .map(|(k, v)| list([text(k.clone()), text(breakable(v, 40))])),
-            ),
+            list(model.meta.iter().map(|(k, v)| {
+                let (label, most) = if narrow {
+                    (breakable(k, 12), 12)
+                } else {
+                    (k.clone(), 40)
+                };
+                list([text(label), text(breakable(v, most))])
+            })),
         ),
         ("blocks", blocks(&model.blocks, attachments, 0)?),
     ]);
@@ -749,6 +797,8 @@ pub fn append_signature_page(
     let (lang, region) = language(Some(page.lang.as_deref().unwrap_or(theme.default_locale())));
     let strings = |all: &[String]| list(all.iter().map(|s| text(breakable(s, 40))));
     let [title, shown, short] = titles(&page.title);
+    // The signature page has no layout choices.
+    let [font, mono, display, lay] = style(theme, Layout::default())?;
     let data = dict([
         ("kind", text("signature")),
         title,
@@ -756,8 +806,10 @@ pub fn append_signature_page(
         short,
         ("lang", text(lang)),
         ("region", region),
-        ("font", text(theme.text_font.clone())),
-        ("mono", text(theme.code_font.clone())),
+        font,
+        mono,
+        display,
+        lay,
         ("intro", strings(&page.intro)),
         (
             "head",

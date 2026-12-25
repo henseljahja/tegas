@@ -4,11 +4,12 @@ use std::fmt::Write;
 
 use tegas_core::ast::RowKind;
 use tegas_core::Report;
-use tegas_theme::{font_family, PageSize, Theme, MATHS};
+use tegas_theme::{
+    font_family, Edge, Facts, Headings, Layout, PageSize, Palette, Tables, Theme, Title, MATHS,
+};
 
 use crate::mathml;
 use crate::model::{self, Block, Node};
-use crate::palette::Palette;
 use crate::{Attachments, RenderError};
 
 pub(crate) fn escape(text: &str, out: &mut String) {
@@ -178,11 +179,13 @@ fn blocks(
     Ok(())
 }
 
-fn style(theme: &Theme, maths: bool, out: &mut String) {
+fn style(theme: &Theme, layout: Layout, maths: bool, out: &mut String) {
     let c = Palette::of(theme);
-    let used = [&theme.text_font, &theme.code_font]
-        .into_iter()
-        .filter_map(|name| font_family(name));
+    let mut names = vec![&theme.text_font, &theme.code_font];
+    if !names.contains(&&theme.heading_font) {
+        names.push(&theme.heading_font);
+    }
+    let used = names.into_iter().filter_map(|name| font_family(name));
     // The maths font is large, so only a document with a formula carries it.
     for family in used.chain(maths.then_some(&MATHS)) {
         // The licence goes with the fonts.
@@ -266,6 +269,57 @@ a.out::after{{content:\" (\" attr(href) \")\";overflow-wrap:anywhere}}
         table = s.table,
         math_style = if maths { MATH_STYLE } else { "" },
     );
+    layout_style(theme, layout, &c, out);
+}
+
+/// The rules for the heading font and the layout choices, after the others.
+/// Nothing for the default ones.
+fn layout_style(theme: &Theme, layout: Layout, c: &Palette, out: &mut String) {
+    let (accent, bg, fill, line, text) = (&c.accent, &c.background, &c.fill, &c.line, &c.text);
+    if theme.heading_font != theme.text_font {
+        let _ = writeln!(
+            out,
+            "h1,h2,h3,h4,h5,h6{{font-family:\"{}\",sans-serif}}",
+            theme.heading_font
+        );
+    }
+    // Its digits differ in width unless a table asks for one width.
+    if theme.text_font == "Atkinson Hyperlegible Next" {
+        out.push_str(".num{font-variant-numeric:tabular-nums}\n");
+    }
+    *out += &match layout.title {
+        Title::Plain => String::new(),
+        Title::Band => format!("h1{{background:{accent};color:{bg};margin:-2rem -1.25rem 1rem;padding:2rem 1.25rem 1.25rem}}\n@media print{{h1{{margin:0 0 1rem}}}}\n"),
+        Title::Centered => format!("h1{{text-align:center;border-bottom:4px double {accent};padding-bottom:.5em}}\ndl{{border-bottom:0}}\n"),
+        Title::Side => format!("@media (min-width:44rem){{header:has(dl){{display:grid;grid-template-columns:1fr 34%;gap:2rem;align-items:start}}}}\nheader dl{{display:block;border-bottom:0;border-left:3px solid {accent};padding:0 0 0 1rem}}\nheader dd{{margin-bottom:.6em}}\n"),
+        Title::Cover => format!("h1{{background:{accent};color:{bg};margin:-2rem -1.25rem 1.5rem;padding:9rem 1.25rem 1.5rem}}\ndl{{border-bottom:0}}\n@media print{{header{{break-after:page}}h1{{margin:0 0 1.5rem;padding-top:40vh}}}}\n"),
+    };
+    *out += &match layout.facts {
+        Facts::List => String::new(),
+        Facts::Form => format!("dl{{grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:0;border:1px solid {line};border-bottom:0;padding:0}}\ndt,dd{{border-bottom:1px solid {line};padding:.4em .6em;overflow-wrap:anywhere}}\ndt{{background:{fill};border-right:1px solid {line}}}\n"),
+        Facts::Columns => "dl{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.9em 1.2em;border-bottom:0}\ndl div{min-width:0}dt{overflow-wrap:anywhere}dd{font-weight:700}\n".to_string(),
+    };
+    *out += &match layout.headings {
+        Headings::Plain => String::new(),
+        Headings::Ruled => format!("h2{{border-top:2px solid {accent};padding-top:.4em}}\n"),
+        Headings::Marker => format!("h2{{border-left:5px solid {accent};padding-left:.6em}}\n"),
+        Headings::Band => format!("h2{{background:{accent};color:{bg};padding:.3em .5em}}\nh2 a{{color:inherit}}\n"),
+        Headings::Centered => "h2,h3{text-align:center}\n".to_string(),
+        Headings::Hanging => format!("h2{{color:{accent}}}\n@media (min-width:44rem),print{{main>p,main>ul,main>ol,main>h3,main>h4,main>h5,main>h6{{margin-left:20%}}}}\n"),
+    };
+    *out += &match layout.tables {
+        Tables::Rows => String::new(),
+        Tables::Grid => format!("th,td{{border:1px solid {line}}}\npre{{border:1px solid {line};border-radius:0}}\n"),
+        Tables::Open => format!("table{{border-top:2px solid {text};border-bottom:2px solid {text}}}\nth{{background:none;border-bottom:1px solid {text}}}td{{border-bottom:0}}tr.total td{{background:none}}\npre{{border:1px solid {line};border-radius:0}}\n"),
+        // A total row has no fill, so that it never looks like a common row.
+        Tables::Stripes => format!("th{{background:{accent};color:{bg}}}td{{border-bottom:0}}\ntbody tr:nth-child(even) td{{background:{fill}}}\ntbody tr.total td{{background:none}}\n"),
+    };
+    *out += &match layout.edge {
+        Edge::None => String::new(),
+        Edge::Top => format!("body{{border-top:8px solid {accent}}}\n"),
+        Edge::Side => format!("body{{border-left:10px solid {accent}}}\n"),
+        Edge::Frame => format!("main{{border:1px solid {accent};margin:1rem auto}}\n"),
+    };
 }
 
 /// Only in a document with a formula.
@@ -293,18 +347,35 @@ pub fn render_html(
         escaped(&model.lang),
         escaped(&model.title)
     );
-    style(theme, model.maths, &mut out);
+    let layout = theme.layout_for(&model.title, &model.meta);
+    // A side column and a cover hold the title and the facts together.
+    let header = matches!(layout.title, Title::Side | Title::Cover);
+    style(theme, layout, model.maths, &mut out);
     let _ = write!(
         out,
-        "</style>\n</head>\n<body>\n<main>\n<h1>{}</h1>\n",
+        "</style>\n</head>\n<body>\n<main>\n{}<h1>{}</h1>\n",
+        if header { "<header>\n" } else { "" },
         escaped(&model.title)
     );
     if !model.meta.is_empty() {
         out.push_str("<dl>\n");
+        // In columns each label stays with its value.
+        let (open, close) = match layout.facts {
+            Facts::Columns => ("<div>", "</div>"),
+            _ => ("", ""),
+        };
         for (key, value) in &model.meta {
-            let _ = writeln!(out, "<dt>{}</dt><dd>{}</dd>", escaped(key), escaped(value));
+            let _ = writeln!(
+                out,
+                "{open}<dt>{}</dt><dd>{}</dd>{close}",
+                escaped(key),
+                escaped(value)
+            );
         }
         out.push_str("</dl>\n");
+    }
+    if header {
+        out.push_str("</header>\n");
     }
     blocks(&model.blocks, attachments, false, &mut out)?;
     out.push_str("</main>\n</body>\n</html>\n");

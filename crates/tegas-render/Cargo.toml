@@ -23,3 +23,7 @@ lopdf = { version = "=0.48.0", default-features = false, features = ["wasm_js"] 
 [[example]]
 name = "wasm_bytes"
 crate-type = ["cdylib"]
+
+[dev-dependencies]
+# The tests make every style.
+tegas-theme = { path = "../tegas-theme", features = ["more-fonts"] }

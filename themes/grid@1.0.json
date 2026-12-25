@@ -1,0 +1,37 @@
+{
+  "theme-format": 1,
+  "name": "grid",
+  "version": "1.0",
+  "title": "Asymmetric grid",
+  "page": { "size": "A4", "margin": { "top": "22 mm", "right": "18 mm", "bottom": "24 mm", "left": "18 mm" } },
+  "fonts": { "text": "Host Grotesk", "code": "JetBrains Mono" },
+  "sizes": { "text": "10 pt", "code": "9 pt", "table": "9 pt", "title": "30 pt", "headings": ["16 pt", "12 pt", "10.5 pt", "10 pt", "10 pt"] },
+  "line-height": "1.45",
+  "colors": { "text": "#111111", "muted": "#5a5a5a", "line": "#d0d0d0", "fill": "#f4f4f4", "accent": "#c1121f", "background": "#ffffff" },
+  "layout": { "title": "side", "headings": "hanging", "tables": "rows", "edge": "top" },
+  "locales": {
+    "id": {
+      "group": ".",
+      "decimal": ",",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+      "bool": { "true": "Ya", "false": "Tidak" }
+    },
+    "en": {
+      "group": ",",
+      "decimal": ".",
+      "money": "{symbol} {amount}",
+      "negative": "-{money}",
+      "money-decimals": "when-needed",
+      "symbols": { "IDR": "Rp" },
+      "date": "{d} {month} {yyyy}",
+      "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      "bool": { "true": "Yes", "false": "No" }
+    }
+  },
+  "default-locale": "id"
+}

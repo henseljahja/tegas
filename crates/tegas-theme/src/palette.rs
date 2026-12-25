@@ -1,9 +1,10 @@
 //! The colours used for output. A theme guarantees that text can be seen; WCAG
 //! AA asks for more, so a colour that falls short is replaced by black or white.
 
-use tegas_theme::Theme;
+use crate::Theme;
 
-pub(crate) struct Palette {
+/// The colours of a theme as they are printed, each as `#rrggbb`.
+pub struct Palette {
     pub text: String,
     pub muted: String,
     pub accent: String,
@@ -26,7 +27,7 @@ fn luminance(color: &str) -> f64 {
     0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0)
 }
 
-pub(crate) fn contrast(a: &str, b: &str) -> f64 {
+fn contrast(a: &str, b: &str) -> f64 {
     let (a, b) = (luminance(a), luminance(b));
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }

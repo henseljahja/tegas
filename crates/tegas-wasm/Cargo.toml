@@ -11,7 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # The PDF engine. The pages load the build with it only when it is needed.
-engine = []
+engine = ["tegas-theme/more-fonts"]
 
 [dependencies]
 tegas-core = { path = "../tegas-core" }

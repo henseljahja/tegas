@@ -35,7 +35,10 @@ fn the_default_style_gives_the_recorded_bytes() {
     }
     // Only for a change that is meant to alter the default output.
     if std::env::var_os("TEGAS_BLESS").is_some() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/default-style.sha256");
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/golden/default-style.sha256"
+        );
         std::fs::write(path, &found).unwrap();
     }
     let recorded = include_str!("golden/default-style.sha256");

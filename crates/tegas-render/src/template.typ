@@ -7,6 +7,19 @@
 #let mark = "\u{fdd0}"
 #show mark: box()
 
+// The layout choices in force: those of the theme, or the plain ones for the
+// signature page and for a title or front matter that is too long.
+#let lay = d.lay.choices
+
+// Page furniture. It is behind the text, in the margins, and is an artifact.
+#let edge = if lay.edge == "top" {
+  place(top, rect(width: 100%, height: 5mm, fill: th.accent))
+} else if lay.edge == "side" {
+  place(left, rect(width: 7mm, height: 100%, fill: th.accent))
+} else if lay.edge == "frame" {
+  place(top + left, dx: 8mm, dy: 8mm, rect(width: 100% - 16mm, height: 100% - 16mm, stroke: 0.75pt + th.accent))
+}
+
 #set document(title: d.title)
 #set text(
   font: (d.font, d.mono),
@@ -25,10 +38,14 @@
   paper: th.paper,
   margin: th.margin,
   fill: th.background,
+  background: edge,
   footer: context {
-    set text(size: 8pt, fill: th.muted)
+    set text(size: th.footer, fill: th.muted)
+    if lay.footer == "ruled" { line(length: 100%, stroke: 0.75pt + th.accent); v(-0.6em) }
     grid(
-      columns: (1fr, auto),
+      columns: if lay.footer == "centered" { (1fr,) } else { (1fr, auto) },
+      align: if lay.footer == "centered" { center } else { auto },
+      row-gutter: 0.3em,
       column-gutter: 1em,
       // One line. A long title is cut here; page 1 shows all of it.
       layout(room => {
@@ -65,6 +82,35 @@
 #show heading.where(level: 5): set text(size: th.headings.at(4), fill: th.muted)
 #show title: set text(size: th.title, weight: "bold")
 #show title: set par(leading: 0.3em)
+#show title: set text(font: (d.display, d.mono))
+#show heading: set text(font: (d.display, d.mono))
+// Only rules on the block of a heading, so that its tags stay as they are.
+#show: body => {
+  if lay.headings == "ruled" {
+    show heading.where(level: 1): set block(width: 100%, above: 1.6em, inset: (top: 0.45em), stroke: (top: 1.5pt + th.accent))
+    body
+  } else if lay.headings == "marker" {
+    show heading.where(level: 1): set block(inset: (left: 0.6em, y: 0.1em), stroke: (left: 4pt + th.accent))
+    body
+  } else if lay.headings == "band" {
+    show heading.where(level: 1): set block(width: 100%, fill: th.accent, inset: (x: 0.5em, y: 0.35em))
+    show heading.where(level: 1): set text(fill: th.background)
+    show heading.where(level: 1): it => { show link: set text(fill: th.background); it }
+    body
+  } else if lay.headings == "centered" {
+    show heading.where(level: 1): set align(center)
+    show heading.where(level: 2): set align(center)
+    body
+  } else if lay.headings == "hanging" {
+    // Lower headings move in with the text. The block keeps them with it.
+    show heading.where(level: 1): set text(fill: th.accent)
+    show heading.where(level: 2): set block(width: 100%, inset: (left: 20%))
+    show heading.where(level: 3): set block(width: 100%, inset: (left: 20%))
+    show heading.where(level: 4): set block(width: 100%, inset: (left: 20%))
+    show heading.where(level: 5): set block(width: 100%, inset: (left: 20%))
+    body
+  } else { body }
+}
 #set list(indent: 0.2em, body-indent: 0.7em)
 #set enum(indent: 0.2em, body-indent: 0.7em)
 
@@ -139,7 +185,10 @@
   if not block { shown = box(shown) }
   if n.depth == none { shown } else {
     context {
-      let room = page.width - th.margin.left - th.margin.right - (n.depth * 2.5em).to-absolute()
+      let room = page.width - th.margin.left - th.margin.right
+      // A formula on its own line at the top level keeps the full width.
+      if lay.headings == "hanging" and not (block and n.depth == 0) { room *= 0.8 }
+      room -= (n.depth * 2.5em).to-absolute()
       let whole = if block { math.display(body) } else { body }
       if measure(math.equation(block: false, whole)).width > room { panic("tegas-wide-formula") }
       shown
@@ -168,6 +217,33 @@
   ..rows.map(((k, v)) => (text(fill: th.muted, k), v)).flatten(),
 )
 
+// A bordered form: each fact is a row with its label on the fill colour.
+#let boxed(rows) = grid(
+  columns: (30%, 1fr),
+  inset: (x: 6pt, y: 5pt),
+  stroke: 0.5pt + th.line,
+  fill: (x, y) => if x == 0 { th.fill },
+  ..rows.map(((k, v)) => (text(fill: th.muted, k), v)).flatten(),
+)
+
+// Label above value, in two or three columns, read row by row.
+#let columned(rows) = layout(room => grid(
+  columns: (1fr,) * if room.width / th.table >= 45 { 3 } else { 2 },
+  column-gutter: 1.2em,
+  row-gutter: 0.9em,
+  ..rows.map(((k, v)) => { text(fill: th.muted, k); linebreak(); strong(v) }),
+))
+
+#let stacked(rows) = grid(
+  row-gutter: 0.8em,
+  ..rows.map(((k, v)) => { text(fill: th.muted, k); linebreak(); v }),
+)
+
+#let facts(rows) = if rows.len() > 0 {
+  set text(size: th.table)
+  if lay.facts == "form" { boxed(rows) } else if lay.facts == "columns" { columned(rows) } else { pairs(rows) }
+}
+
 // The pieces of a cell that no line can break.
 #let units(n) = {
   let split(t) = t.split(regex("[ \n\u{fdd0}]"))
@@ -185,6 +261,7 @@
 #let in-table(size, body) = {
   set text(size: size)
   set par(leading: 0.35em)
+  set text(number-width: "tabular") if d.lay.tabular
   show raw: set text(size: size)
   body
 }
@@ -192,7 +269,8 @@
 // Columns get at least the width of their longest piece. A table that is too
 // wide gets smaller text, never below 6 pt, then a landscape page. If it still
 // does not fit, there is no PDF.
-#let data-table(n) = context {
+// `lead` holds the headings that must stay with a table that gets its own page.
+#let data-table(n, lead: none) = context {
   let base = th.table
   let width(body) = measure(in-table(base, body)).width
   let cells = n.rows.map(row => row.cells.map(cell => {
@@ -211,6 +289,12 @@
 
   let sides = th.margin.left + th.margin.right
   let tries = ()
+  if lay.wide == "turn" {
+    let across = calc.max(page.width, page.height) - sides
+    tries.push((flipped: false, room: page.width - sides, size: base, inset: 5pt))
+    tries.push((flipped: true, room: across, size: base, inset: 5pt))
+    if base > 12pt { tries.push((flipped: true, room: across, size: 12pt, inset: 4pt)) }
+  }
   for flipped in (false, true) {
     let room = if flipped { calc.max(page.width, page.height) - sides } else { page.width - sides }
     for (size, inset) in ((base, 5pt), (calc.min(base, 7.5pt), 3pt), (6pt, 2.5pt)) {
@@ -245,9 +329,28 @@
     columns: widths,
     inset: (x: choice.inset, y: 4.5pt),
     align: (x, y) => top + if n.right.at(x) { right } else { left },
-    stroke: (x, y) => (bottom: 0.5pt + th.line),
-    fill: (x, y) => if y == 0 or n.rows.at(y - 1).total { th.fill },
-    table.header(repeat: true, ..n.head.map(h => strong(h.name))),
+    stroke: (x, y) => {
+      if lay.tables == "open" {
+        (
+          top: if y == 0 { 1pt + th.text },
+          bottom: if y == 0 { 0.5pt + th.text } else if y == n.rows.len() { 1pt + th.text },
+        )
+      } else if lay.tables == "grid" { 0.5pt + th.line }
+      else if lay.tables == "stripes" { none }
+      else { (bottom: 0.5pt + th.line) }
+    },
+    fill: (x, y) => {
+      if lay.tables == "open" { none }
+      else if lay.tables == "stripes" {
+        // A total row has no fill, so that it never looks like a common row.
+        if y == 0 { th.accent } else if calc.even(y) and not n.rows.at(y - 1).total { th.fill }
+      }
+      else if y == 0 or n.rows.at(y - 1).total { th.fill }
+    },
+    table.header(repeat: true, ..n.head.map(h => {
+      // Text on the accent colour is in the background colour.
+      if lay.tables == "stripes" { text(fill: th.background, strong(h.name)) } else { strong(h.name) }
+    })),
     ..n.rows.enumerate().map(((r, row)) => cells.at(r).map(body => {
       if row.total {
         table.cell(breakable: not whole.at(r), stroke: (top: 1pt + th.accent, bottom: 1pt + th.accent), body)
@@ -256,7 +359,7 @@
       }
     })).flatten(),
   ))
-  if choice.flipped { page(flipped: true, result) } else { result }
+  if choice.flipped { page(flipped: true, { lead; result }) } else { lead; result }
 }
 
 #let picture(n) = {
@@ -285,7 +388,8 @@
       width: 100%,
       fill: th.fill,
       inset: 8pt,
-      radius: 3pt,
+      radius: if lay.tables in ("open", "grid") { 0pt } else { 3pt },
+      stroke: if lay.tables in ("open", "grid") { 0.5pt + th.line },
       raw(n.t, block: true, lang: if n.lang == "" { none } else { n.lang }),
     )
   }
@@ -294,15 +398,90 @@
   else if n.k == "table" { data-table(n) }
 }
 
-#title(d.shown)
-#if d.kind == "document" {
-  if d.meta.len() > 0 {
-    set text(size: th.table)
-    pairs(d.meta)
+#let sides = th.margin.left + th.margin.right
+
+// Colour to the edges of the page, behind a title that can still break.
+#let flood = (left: th.margin.left, right: th.margin.right, top: th.margin.top, bottom: 14pt)
+
+// A title in the background colour, on a block of the accent colour.
+#let on-accent(body) = {
+  show title: set text(fill: th.background)
+  show title: set block(below: 0pt)
+  body
+}
+
+#let opening() = {
+  if lay.title == "band" {
+    block(width: 100%, fill: th.accent, outset: flood, below: 3.6em, on-accent(title(d.shown)))
+    facts(d.meta)
+    v(0.6em)
+  } else if lay.title == "centered" {
+    { show title: set align(center); title(d.shown) }
+    block(width: 100%, height: 3.2pt, stroke: (top: 2pt + th.accent, bottom: 0.6pt + th.accent))
+    facts(d.meta)
+    v(0.6em)
+  } else if lay.title == "side" {
+    grid(
+      columns: (1fr, 34%),
+      column-gutter: 8mm,
+      title(d.shown),
+      grid.cell(stroke: (left: 2pt + th.accent), inset: (left: 5mm, y: 1mm), {
+        set text(size: th.table)
+        stacked(d.meta)
+      }),
+    )
+    v(1.6em)
+  } else if lay.title == "cover" {
+    context {
+      let tall = measure(block(width: page.width - sides, title(d.shown))).height
+      let low = page.height * 0.45
+      block(
+        width: 100%,
+        height: if tall < low { low } else { auto },
+        fill: th.accent,
+        outset: flood,
+        below: 4.4em,
+        on-accent(if tall < low { align(bottom, title(d.shown)) } else { title(d.shown) }),
+      )
+    }
+    facts(d.meta)
+    pagebreak(weak: true)
+  } else {
+    title(d.shown)
+    facts(d.meta)
+    // A form of facts is already a box; another line under it says nothing.
+    if lay.facts != "form" { line(length: 100%, stroke: 1pt + th.accent) } else { v(0.4em) }
   }
-  line(length: 100%, stroke: 1pt + th.accent)
-  d.blocks.map(render).join()
+}
+
+// Paragraphs and lists move in, so that the main headings stand out to the left.
+#let placed(n) = {
+  if lay.headings == "hanging" and n.k in ("par", "list") {
+    let gap = th.leading + 0.6em
+    block(width: 100%, inset: (left: 20%), above: gap, below: gap, render(n))
+  } else { render(n) }
+}
+
+// A wide table may get a page of its own. The headings right before it go with
+// it.
+#let flow(blocks) = {
+  let headings = ()
+  for n in blocks {
+    if n.k == "heading" { headings.push(n) }
+    else {
+      let lead = headings.map(placed).join()
+      headings = ()
+      if n.k == "table" { data-table(n, lead: lead) } else { lead; placed(n) }
+    }
+  }
+  headings.map(placed).join()
+}
+
+#if d.kind == "document" {
+  opening()
+  if lay.wide == "turn" { flow(d.blocks) } else { d.blocks.map(placed).join() }
 } else {
+  title(d.shown)
   d.intro.map(t => par(t)).join()
   if d.head.len() > 0 { data-table(d) }
   if d.facts.len() > 0 {
