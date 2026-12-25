@@ -76,7 +76,28 @@ fn field(text: &str, out: &mut String) {
 
 pub fn table(report: &Report, request: &Request) -> Result<String, ExportError> {
     let table = find(report, request.sections)?;
-    let allowed = request.allows(Loss::FormulaCells);
+    write(table, request.allows(Loss::FormulaCells))
+}
+
+/// The table at this place of the document, counted from 0, as CSV. It is for a
+/// caller that lists the tables; `allow` names accepted losses.
+pub fn table_at(report: &Report, index: usize, allow: &[Loss]) -> Result<String, ExportError> {
+    let table = report
+        .document
+        .iter()
+        .flat_map(|d| &d.blocks)
+        .filter_map(|b| match &b.kind {
+            BlockKind::Table(table) => Some(table),
+            _ => None,
+        })
+        .nth(index);
+    match table {
+        Some(table) => write(table, allow.contains(&Loss::FormulaCells)),
+        None => stop("That block is not there."),
+    }
+}
+
+fn write(table: &Table, allowed: bool) -> Result<String, ExportError> {
     let check = |text: &str, column: &str, line: usize| {
         if !allowed && text.starts_with(TRIGGERS) {
             return stop_unless(

@@ -280,9 +280,13 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
         const source = new TextEncoder().encode(area.value);
         if (block.value === "document:") {
           const made = new tegas.Preview();
-          for (const [name, bytes] of state.files) made.attach(name, bytes.slice());
-          const bytes = made.document(source, format.value);
-          made.free();
+          let bytes: Uint8Array;
+          try {
+            for (const [name, file] of state.files) made.attach(name, file.slice());
+            bytes = made.document(source, format.value);
+          } finally {
+            made.free();
+          }
           // LaTeX with pictures is a zip.
           const zip = format.value === "latex" && bytes[0] === 0x50 && bytes[1] === 0x4b;
           save(`${state.name.replace(/\.tegas$/i, "")}.${zip ? "zip" : extensions[format.value]}`, bytes);

@@ -27,6 +27,7 @@ mod write;
 use std::fmt;
 
 pub use check::check_file;
+pub use csv::table_at as csv_table;
 pub use import::{import, Guess, Imported};
 pub use read::{FileError, Format};
 

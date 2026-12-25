@@ -128,36 +128,6 @@ fn cell_rows(table: &Table) -> (Vec<String>, Vec<Vec<String>>) {
     (head, rows)
 }
 
-/// A spreadsheet must not read a text as a formula.
-fn csv_field(text: &str) -> String {
-    let mut chars = text.chars();
-    let formula = match chars.next() {
-        Some('=' | '+' | '@' | '\t' | '\r') => true,
-        Some('-') => !chars.next().is_some_and(|c| c.is_ascii_digit()),
-        _ => false,
-    };
-    let text = if formula {
-        format!("'{text}")
-    } else {
-        text.to_string()
-    };
-    if text.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", text.replace('"', "\"\""))
-    } else {
-        text
-    }
-}
-
-fn csv(head: &[String], rows: &[Vec<String>]) -> String {
-    std::iter::once(head)
-        .chain(rows.iter().map(Vec::as_slice))
-        .map(|row| {
-            let fields: Vec<String> = row.iter().map(|f| csv_field(f)).collect();
-            fields.join(",") + "\r\n"
-        })
-        .collect()
-}
-
 /// Every value stays text, as written. An empty cell is `null`.
 fn value(text: &str) -> Json {
     if text.is_empty() {
@@ -219,10 +189,15 @@ pub fn export(
             return tegas_office::export_xlsx_table(source, &Default::default(), n)
                 .map_err(|e| e.message);
         }
+        // The same writer and rule as `tegas export csv`.
+        if format == "csv" {
+            return tegas_data::csv_table(&report, n, allow)
+                .map(String::into_bytes)
+                .map_err(|e| e.to_string());
+        }
         let all = tables(&report);
         let (head, rows) = cell_rows(all.get(n).ok_or_else(gone)?.2);
         return match format {
-            "csv" => Ok(csv(&head, &rows)),
             "json" => Ok(json_rows(&head, &rows)),
             "yaml" => Ok(yaml_rows(&head, &rows)),
             _ => Err("A table cannot be written in that format.".into()),
@@ -289,10 +264,22 @@ mod tests {
 
     #[test]
     fn a_table_keeps_exact_text_without_totals_or_formulas() {
-        assert_eq!(
-            run(TABLE_DOC, "table:0", "csv").unwrap(),
-            "item,amount\r\n'=1+1,IDR 5\r\n"
+        // As `tegas export csv`: no value is changed, so this one stops.
+        let error = run(TABLE_DOC, "table:0", "csv").unwrap_err();
+        assert!(
+            error.contains("may run this text as a formula")
+                && error.contains("allow `formula-cells`"),
+            "{error}"
         );
+        let report = tegas_core::check(TABLE_DOC.as_bytes(), &Default::default());
+        let csv = export(
+            TABLE_DOC.as_bytes(),
+            report,
+            "table:0",
+            "csv",
+            &[Loss::FormulaCells],
+        );
+        assert_eq!(csv.unwrap(), b"item,amount\r\n=1+1,IDR 5\r\n");
         assert_eq!(
             run(TABLE_DOC, "table:0", "yaml").unwrap(),
             "- \"item\": \"=1+1\"\n  \"amount\": \"IDR 5\"\n"

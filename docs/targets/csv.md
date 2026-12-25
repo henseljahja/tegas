@@ -8,4 +8,4 @@ A text that starts with `=`, `+`, `-`, `@` and a few like them may run as a form
 
 A spreadsheet may still guess a type when it opens a CSV file, and change how a value looks. Use `xlsx` for a spreadsheet, and CSV for programs.
 
-The editor on the web writes the tables of its export list in its own way: it puts `'` before a text that may be a formula.
+The editor on the web writes its tables with the same writer and the same rule. When a text may be a formula, it says so and lets you export anyway.
