@@ -22,7 +22,7 @@ mod mathml;
 mod model;
 mod pdf;
 
-pub use html::render_html;
+pub use html::{fonts_left_out, render_html};
 pub use latex::{render_latex, Latex};
 pub use markdown::render_markdown;
 pub use pdf::{append_signature_page, render_pdf, MAX_PDF_STREAM};

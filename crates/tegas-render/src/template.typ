@@ -217,6 +217,13 @@
   ..rows.map(((k, v)) => (text(fill: th.muted, k), v)).flatten(),
 )
 
+#let sides = th.margin.left + th.margin.right
+
+// The width of the widest piece that no line can break, in a list of words.
+#let widest(words, style) = calc.max(0pt, ..words.map(t => {
+  t.split(regex("[ \n\u{fdd0}]")).map(w => measure(style(w)).width)
+}).flatten())
+
 // A bordered form: each fact is a row with its label on the fill colour.
 #let boxed(rows) = grid(
   columns: (30%, 1fr),
@@ -227,21 +234,41 @@
 )
 
 // Label above value, in two or three columns, read row by row.
-#let columned(rows) = layout(room => grid(
-  columns: (1fr,) * if room.width / th.table >= 45 { 3 } else { 2 },
+#let columned(rows, count) = grid(
+  columns: (1fr,) * count,
   column-gutter: 1.2em,
   row-gutter: 0.9em,
   ..rows.map(((k, v)) => { text(fill: th.muted, k); linebreak(); strong(v) }),
-))
+)
 
 #let stacked(rows) = grid(
   row-gutter: 0.8em,
   ..rows.map(((k, v)) => { text(fill: th.muted, k); linebreak(); v }),
 )
 
+// A form with columns is used only where every word fits its column. Else the
+// facts are a list, or label above value over the whole width: no word is
+// printed over another.
 #let facts(rows) = if rows.len() > 0 {
   set text(size: th.table)
-  if lay.facts == "form" { boxed(rows) } else if lay.facts == "columns" { columned(rows) } else { pairs(rows) }
+  context {
+    let room = page.width - sides
+    let plain(w) = text(size: th.table, w)
+    let labels = rows.map(((k, v)) => k)
+    let values = rows.map(((k, v)) => v)
+    let (label, value) = (widest(labels, plain), widest(values, plain))
+    let count = if room / th.table >= 45 { 3 } else { 2 }
+    let column = (room - (count - 1) * 1.2 * th.table) / count
+    if lay.facts == "form" and label <= 0.3 * room - 12pt and value <= 0.7 * room - 12pt {
+      boxed(rows)
+    } else if lay.facts == "columns" and label <= column and widest(values, w => strong(plain(w))) <= column {
+      columned(rows, count)
+    } else if label + value + 1.2 * th.table <= room {
+      pairs(rows)
+    } else {
+      stacked(rows)
+    }
+  }
 }
 
 // The pieces of a cell that no line can break.
@@ -287,7 +314,6 @@
     }
   }
 
-  let sides = th.margin.left + th.margin.right
   let tries = ()
   if lay.wide == "turn" {
     let across = calc.max(page.width, page.height) - sides
@@ -359,6 +385,11 @@
       }
     })).flatten(),
   ))
+  // A short table stays on one page in the newer styles, so that its head and a
+  // single row are not left at the foot of a page.
+  if lay != (title: "plain", facts: "list", headings: "plain", tables: "rows", edge: "none", footer: "split", wide: "shrink") and n.rows.len() <= 12 and whole.all(x => x) and measure(block(width: widths.sum(), result)).height < tallest {
+    result = block(breakable: false, result)
+  }
   if choice.flipped { page(flipped: true, { lead; result }) } else { lead; result }
 }
 
@@ -398,8 +429,6 @@
   else if n.k == "table" { data-table(n) }
 }
 
-#let sides = th.margin.left + th.margin.right
-
 // Colour to the edges of the page, behind a title that can still break.
 #let flood = (left: th.margin.left, right: th.margin.right, top: th.margin.top, bottom: 14pt)
 
@@ -408,6 +437,33 @@
   show title: set text(fill: th.background)
   show title: set block(below: 0pt)
   body
+}
+
+#let plain-opening() = {
+  title(d.shown)
+  facts(d.meta)
+  // A form of facts is already a box; another line under it says nothing.
+  if lay.facts != "form" { line(length: 100%, stroke: 1pt + th.accent) } else { v(0.4em) }
+}
+
+// The title at the left and the facts beside it, if every word fits its column.
+#let side-opening() = context {
+  let room = page.width - sides
+  let aside = 0.34 * room
+  let head(w) = text(font: (d.display, d.mono), size: th.title, weight: "bold", w)
+  let fits = widest((d.shown,), head) <= room - 8mm - aside and widest(d.meta.flatten(), w => text(size: th.table, w)) <= aside - 5mm
+  if fits {
+    grid(
+      columns: (1fr, 34%),
+      column-gutter: 8mm,
+      title(d.shown),
+      grid.cell(stroke: (left: 2pt + th.accent), inset: (left: 5mm, y: 1mm), {
+        set text(size: th.table)
+        stacked(d.meta)
+      }),
+    )
+    v(1.6em)
+  } else { plain-opening() }
 }
 
 #let opening() = {
@@ -421,16 +477,7 @@
     facts(d.meta)
     v(0.6em)
   } else if lay.title == "side" {
-    grid(
-      columns: (1fr, 34%),
-      column-gutter: 8mm,
-      title(d.shown),
-      grid.cell(stroke: (left: 2pt + th.accent), inset: (left: 5mm, y: 1mm), {
-        set text(size: th.table)
-        stacked(d.meta)
-      }),
-    )
-    v(1.6em)
+    side-opening()
   } else if lay.title == "cover" {
     context {
       let tall = measure(block(width: page.width - sides, title(d.shown))).height
@@ -446,40 +493,51 @@
     }
     facts(d.meta)
     pagebreak(weak: true)
-  } else {
-    title(d.shown)
-    facts(d.meta)
-    // A form of facts is already a box; another line under it says nothing.
-    if lay.facts != "form" { line(length: 100%, stroke: 1pt + th.accent) } else { v(0.4em) }
-  }
+  } else { plain-opening() }
 }
 
 // Paragraphs and lists move in, so that the main headings stand out to the left.
-#let placed(n) = {
+// A lower heading that leads straight into a table, code or a picture stands at
+// the left with it.
+#let placed(n, left: false) = {
   if lay.headings == "hanging" and n.k in ("par", "list") {
     let gap = th.leading + 0.6em
     block(width: 100%, inset: (left: 20%), above: gap, below: gap, render(n))
+  } else if left {
+    show heading: set block(inset: 0pt)
+    render(n)
   } else { render(n) }
+}
+
+// True for each heading that stands at the left.
+#let lefts(blocks) = {
+  let out = ()
+  let wide = false
+  for n in blocks.rev() {
+    if n.k != "heading" { wide = n.k in ("table", "code", "image", "block") }
+    out.push(wide and n.k == "heading" and lay.headings == "hanging")
+  }
+  out.rev()
 }
 
 // A wide table may get a page of its own. The headings right before it go with
 // it.
 #let flow(blocks) = {
   let headings = ()
-  for n in blocks {
-    if n.k == "heading" { headings.push(n) }
+  for (n, left) in blocks.zip(lefts(blocks)) {
+    if n.k == "heading" { headings.push(placed(n, left: left)) }
     else {
-      let lead = headings.map(placed).join()
+      let lead = headings.join()
       headings = ()
       if n.k == "table" { data-table(n, lead: lead) } else { lead; placed(n) }
     }
   }
-  headings.map(placed).join()
+  headings.join()
 }
 
 #if d.kind == "document" {
   opening()
-  if lay.wide == "turn" { flow(d.blocks) } else { d.blocks.map(placed).join() }
+  if lay.wide == "turn" { flow(d.blocks) } else { d.blocks.zip(lefts(d.blocks)).map(((n, left)) => placed(n, left: left)).join() }
 } else {
   title(d.shown)
   d.intro.map(t => par(t)).join()

@@ -456,3 +456,147 @@ fn a_signature_page_ignores_the_layout() {
     };
     assert_eq!(add(&styled), add(&plain));
 }
+
+/// A released theme under another name, with other sizes of the title and the
+/// facts.
+fn large(bytes: &[u8], id: &str, title: u32, table: u32) -> Theme {
+    let text = std::str::from_utf8(bytes).unwrap();
+    let (name, _) = id.split_once('@').unwrap();
+    let text = text.replace(&format!("\"name\": \"{name}\""), "\"name\": \"own\"");
+    let start = text.find("\"sizes\"").unwrap();
+    let end = start + text[start..].find('}').unwrap() + 1;
+    let sizes = format!(
+        r#""sizes": {{"text": "10 pt", "code": "9 pt", "table": "{table} pt", "title": "{title} pt", "headings": ["14 pt", "12 pt", "11 pt", "10 pt", "10 pt"]}}"#
+    );
+    let text = format!("{}{sizes}{}", &text[..start], &text[end..]);
+    Theme::parse("own@1.0", text.as_bytes()).unwrap()
+}
+
+/// False if the document is refused as too large for its pages.
+fn fits(theme: &Theme, (name, report, files): &Source) -> bool {
+    match render_pdf(report, theme, files, &cases::stamp()) {
+        Ok(_) => true,
+        Err(RenderError::DoesNotFit(_)) => false,
+        Err(other) => panic!("{name}: {other}"),
+    }
+}
+
+/// An accepted theme with large sizes may not print one word over another: the
+/// facts take a simpler form, or there is no PDF.
+#[test]
+fn large_sizes_never_print_text_over_text() {
+    let front = |title: &str| format!("title: {title}\nnote: Procurement\n");
+    let words = |name: &str, title: &str| {
+        let profile = r#"{"profile-format": 1, "rule-set": 1, "name": "facts", "version": "1.0",
+            "title": "Facts", "untagged-total": "error",
+            "fields": {"note": "text", "department": "text"}, "rules": []}"#;
+        let text = format!(
+            "---\nformat: 1\nprofile: facts@1.0\n{}department: Procurement and Logistics\n---\n\nText.\n",
+            front(title)
+        );
+        let report = tegas_core::check(
+            text.as_bytes(),
+            &tegas_core::Options {
+                profiles: &|_| Some(profile.as_bytes().to_vec()),
+                ..Default::default()
+            },
+        );
+        assert!(!report.has_errors(), "{name}: {:?}", report.diagnostics);
+        (name.to_string(), report, Attachments::new())
+    };
+    let long = words("long words", "Procurement Procurement");
+    let wide = words("wide capitals", "MWMWMWMWMWMWMWMW");
+    std::thread::scope(|scope| {
+        for (id, bytes) in BUILTIN_THEMES {
+            let (long, wide) = (&long, &wide);
+            scope.spawn(move || {
+                for (title, table) in [(72, 72), (72, 40), (72, 30), (40, 20), (30, 9)] {
+                    let theme = large(bytes, id, title, table);
+                    for source in [long, wide] {
+                        let name = format!("{} at {title} and {table} pt", source.0);
+                        if fits(&theme, source) {
+                            assert_readable(id, &name, &pages(&theme, source));
+                        }
+                    }
+                }
+                // These sizes leave room for the words in a simpler form.
+                assert!(fits(&large(bytes, id, 40, 30), long), "{id}");
+                // A released style with a title of very wide capitals. At 36 pt and
+                // above it may be wider than the page, which is no PDF.
+                let released = Theme::parse(id, bytes).unwrap();
+                if fits(&released, wide) {
+                    assert_readable(id, "released", &pages(&released, wide));
+                } else {
+                    assert_ne!(*id, "grid@1.0");
+                }
+            });
+        }
+    });
+}
+
+/// In the newer styles the head and the rows of a short table are on one page,
+/// wherever it falls.
+#[test]
+fn a_short_table_is_not_cut_in_the_newer_styles() {
+    each_style(|id, theme| {
+        if theme.layout == Layout::default() {
+            return;
+        }
+        let mut moved = false;
+        for filler in 8..48 {
+            let text = "Filler.\n\n".repeat(filler);
+            let source = read(
+                "short table",
+                &blank(
+                    "title: A\n",
+                    &format!(
+                        "{text}## Rows\n\n| Headword |\n|---|\n| first |\n| second |\n| third |\n"
+                    ),
+                ),
+                &[],
+            );
+            let pages = pages(theme, &source);
+            let page = |word: &str| {
+                pages
+                    .iter()
+                    .position(|p| p.runs.iter().any(|r| r.item.text == word))
+                    .unwrap_or_else(|| panic!("{id}: {word}"))
+            };
+            for word in ["Rows", "first", "second", "third"] {
+                assert_eq!(page(word), page("Headword"), "{id}: {filler} {word}");
+            }
+            moved |= page("Headword") > 0;
+        }
+        assert!(moved, "{id}: the table never reached the foot");
+    });
+}
+
+/// With hanging headings, a lower heading that leads straight into a table or
+/// code starts where that starts.
+#[test]
+fn a_hanging_heading_before_a_table_stands_at_its_left_edge() {
+    let source = read(
+        "hanging",
+        &blank(
+            "title: A\n",
+            "## Part\n\n### Proseword\n\nText.\n\n### Tableword\n\n| Cellword |\n|---|\n| x |\n\n### Codeword\n\n```\nlineword\n```\n",
+        ),
+        &[],
+    );
+    let grid = Theme::parse("grid@1.0", tegas_theme::builtin_theme("grid@1.0").unwrap()).unwrap();
+    let pages = pages(&grid, &source);
+    let left = |word: &str| {
+        pages
+            .iter()
+            .flat_map(|p| &p.runs)
+            .find(|r| r.item.text.contains(word))
+            .unwrap()
+            .x
+    };
+    let edge = left("Part");
+    assert!(left("Proseword") > edge + 50.0);
+    for word in ["Tableword", "Codeword"] {
+        assert!((left(word) - edge).abs() < 1.0, "{word}");
+    }
+    assert!((left("Cellword") - edge).abs() < 10.0);
+}

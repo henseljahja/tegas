@@ -272,6 +272,21 @@ a.out::after{{content:\" (\" attr(href) \")\";overflow-wrap:anywhere}}
     layout_style(theme, layout, &c, out);
 }
 
+/// The families of a theme that this build has no files for. Its HTML names them
+/// and does not carry them, so the program that shows it has to load them, or say
+/// that it uses another font (SPEC 15).
+pub fn fonts_left_out(theme: &Theme) -> Vec<&str> {
+    let names = [&theme.text_font, &theme.code_font, &theme.heading_font];
+    let mut out: Vec<&str> = Vec::new();
+    for name in names {
+        let empty = font_family(name).is_none_or(|family| family.files.is_empty());
+        if empty && !out.contains(&name.as_str()) {
+            out.push(name);
+        }
+    }
+    out
+}
+
 /// The rules for the heading font and the layout choices, after the others.
 /// Nothing for the default ones.
 fn layout_style(theme: &Theme, layout: Layout, c: &Palette, out: &mut String) {
@@ -305,7 +320,7 @@ fn layout_style(theme: &Theme, layout: Layout, c: &Palette, out: &mut String) {
         Headings::Marker => format!("h2{{border-left:5px solid {accent};padding-left:.6em}}\n"),
         Headings::Band => format!("h2{{background:{accent};color:{bg};padding:.3em .5em}}\nh2 a{{color:inherit}}\n"),
         Headings::Centered => "h2,h3{text-align:center}\n".to_string(),
-        Headings::Hanging => format!("h2{{color:{accent}}}\n@media (min-width:44rem),print{{main>p,main>ul,main>ol,main>h3,main>h4,main>h5,main>h6{{margin-left:20%}}}}\n"),
+        Headings::Hanging => format!("h2{{color:{accent}}}\n@media (min-width:44rem),print{{main>p,main>ul,main>ol,main>h3,main>h4,main>h5,main>h6{{margin-left:20%}}main>:is(h3,h4,h5,h6):has(+.wide,+pre,+figure){{margin-left:0}}}}\n"),
     };
     *out += &match layout.tables {
         Tables::Rows => String::new(),
@@ -318,7 +333,7 @@ fn layout_style(theme: &Theme, layout: Layout, c: &Palette, out: &mut String) {
         Edge::None => String::new(),
         Edge::Top => format!("body{{border-top:8px solid {accent}}}\n"),
         Edge::Side => format!("body{{border-left:10px solid {accent}}}\n"),
-        Edge::Frame => format!("main{{border:1px solid {accent};margin:1rem auto}}\n"),
+        Edge::Frame => format!("main{{border:1px solid {accent};margin:1rem auto}}\n@media print{{main{{padding:.6em .8em}}}}\n"),
     };
 }
 
