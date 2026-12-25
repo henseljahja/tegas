@@ -111,3 +111,58 @@ proptest! {
         let _ = import_md(&bytes);
     }
 }
+
+#[test]
+fn rules_in_the_body_are_not_metadata() {
+    let text = "Intro.\n\n---\nThe price is USD 5.\n\n## Terms\n\nPay.\n\n---\n";
+    let import = draft(text);
+    for wanted in ["Intro.", "USD 5", "## Terms", "Pay."] {
+        assert!(import.tegas.contains(wanted), "{wanted}\n{}", import.tegas);
+    }
+    let dropped = import.report.dropped.join("\n");
+    assert!(!dropped.contains("metadata"), "{dropped}");
+}
+
+#[test]
+fn an_inline_tag_does_not_join_values() {
+    let import = draft(
+        "## A\n\n| N | P |\n|---|---|\n| 10<br>20 | 10<sup>6</sup> |\n\nfirst<br/>second, 1<!-- n -->2.\n",
+    );
+    assert!(import.tegas.contains("10 20"), "{}", import.tegas);
+    assert!(!import.tegas.contains("1020"), "{}", import.tegas);
+    assert!(!import.tegas.contains("106"), "{}", import.tegas);
+    assert!(import.tegas.contains("first second"), "{}", import.tegas);
+    assert!(import.tegas.contains("10\\<sup>6"), "{}", import.tegas);
+    assert!(import.tegas.contains(", 12."), "{}", import.tegas);
+}
+
+#[test]
+fn a_lost_link_of_a_picture_is_said() {
+    let import = draft("## A\n\n[![view](a.png)](https://x.example/page)\n");
+    let dropped = import.report.dropped.join("\n");
+    assert!(dropped.contains("https://x.example/page"), "{dropped}");
+}
+
+#[test]
+fn a_formula_with_a_backtick_stays_text() {
+    let import = draft("## A\n\nSee $\\text{`x'}$ here.\n");
+    assert!(import.tegas.contains("here."), "{}", import.tegas);
+    assert!(!import.tegas.contains("{math}"), "{}", import.tegas);
+}
+
+#[test]
+fn a_numbered_list_starts_again_at_one() {
+    for text in [
+        "## A\n\n1. one\n\n   ```\n   x\n   ```\n\n2. two\n",
+        "## A\n\n5. one\n6. two\n",
+    ] {
+        let import = draft(text);
+        assert!(
+            !import.tegas.contains("2. two") || text.starts_with("## A\n\n5"),
+            "{}",
+            import.tegas
+        );
+        let dropped = import.report.dropped.join("\n");
+        assert!(dropped.contains("numbered list"), "{dropped}");
+    }
+}

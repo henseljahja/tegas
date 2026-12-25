@@ -1546,6 +1546,8 @@ The **size** of a pattern is the sum of the sizes of its atoms, plus one for eac
 
 The **pattern work** of one value is the size of the pattern times one more than the number of characters of the value. It is added up once for each different pair of pattern and value, first for the defaults in document order, then for the data in the order of section 12.4. At the value that takes the sum over the limit, a program reports T1903 and checks no pattern on a new pair from there on. Such a value is never reported as outside its limits because of the pattern.
 
+In a formula, a command and the braces of its argument are two nested levels, so `\frac` nests 16 deep and `\begin{matrix}` 32. A formula within these limits can still be too big for a page: binomials 16 deep are taller than any, and the PDF export then stops.
+
 A list nested too deep breaks its block like a T13xx error. A program must accept everything within these limits and must never crash on anything outside them.
 
 **PDF export.** A PDF takes much more memory than a check, so it has lower limits. A program stops with an error, and makes no PDF, when:

@@ -486,3 +486,44 @@ fn a_pdf_with_a_huge_packed_stream_is_refused() {
     assert!(base.len() < 4 * 1024 * 1024);
     assert!(append_signature_page(&base, &cases::signature_page(), &theme, &stamp).is_err());
 }
+
+#[test]
+fn every_nesting_at_the_limit_becomes_a_pdf() {
+    let files = Attachments::new();
+    let report = cases::report(&cases::nested_document(), &files);
+    let pdf = render_pdf(&report, &theme(), &files, &cases::stamp()).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    let report = cases::report(&cases::tall_document(), &files);
+    let error = render_pdf(&report, &theme(), &files, &cases::stamp()).unwrap_err();
+    assert!(matches!(error, RenderError::DoesNotFit(_)), "{error}");
+}
+
+#[test]
+fn a_script_on_a_relation_stays_at_its_corner() {
+    let files = Attachments::new();
+    let text = "---\nformat: 1\nprofile: blank@1.0\ntitle: A\n---\n\n[`a =^{QQQ} b`]{math:block}\n";
+    let report = cases::report(text, &files);
+    let pdf = render_pdf(&report, &theme(), &files, &cases::stamp()).unwrap();
+    let mut child = Command::new("pdftotext")
+        .args(["-bbox", "-", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("pdftotext is needed for this test");
+    child.stdin.take().unwrap().write_all(&pdf).unwrap();
+    let out = String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap();
+    // The left and right edge of the first word that holds `sign`.
+    let edges = |sign: char| {
+        let line = out
+            .lines()
+            .find(|l| l.contains("<word") && l.split('>').nth(1).is_some_and(|w| w.contains(sign)))
+            .unwrap_or_else(|| panic!("no `{sign}` in {out}"));
+        let get = |name: &str| -> f64 {
+            let at = line.find(name).unwrap() + name.len() + 2;
+            line[at..].split('"').next().unwrap().parse().unwrap()
+        };
+        (get("xMin"), get("xMax"))
+    };
+    let script = ['Q', '𝑄'].into_iter().find(|&q| out.contains(q)).unwrap();
+    assert!(edges(script).0 >= edges('=').1 - 0.5, "{out}");
+}

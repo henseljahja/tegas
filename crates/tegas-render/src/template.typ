@@ -73,51 +73,62 @@
 #let align-point = $&$.body
 #let join(all) = all.join(default: [])
 #let sign(c) = [#symbol(c)]
-#let maths(n) = {
-  if type(n) == str { if n.clusters().len() == 1 { sign(n) } else { [#n] } }
-  else if type(n) == array { join(n.map(maths)) }
-  else if n.k == "frac" { math.frac(maths(n.a), maths(n.b)) }
-  else if n.k == "binom" { math.binom(maths(n.a), maths(n.b)) }
-  else if n.k == "root" { math.root(if n.i != none { maths(n.i) }, maths(n.x)) }
-  else if n.k == "attach" {
-    let top = if n.t != none { maths(n.t) }
-    if n.p > 0 { top = math.primes(n.p) + top }
-    math.attach(maths(n.x), t: top, b: if n.b != none { maths(n.b) })
+#let maths(nodes) = {
+  // Each part names the parts that it holds, which are built before it. A
+  // string alone is a sign or a number.
+  let done = ()
+  for n in nodes {
+    done.push(
+      if type(n) == str { if n.clusters().len() == 1 { sign(n) } else { [#n] } }
+      else if type(n) == array { join(n.map(i => done.at(i))) }
+      else if n.k == "frac" { math.frac(done.at(n.a), done.at(n.b)) }
+      else if n.k == "binom" { math.binom(done.at(n.a), done.at(n.b)) }
+      else if n.k == "root" { math.root(if n.i != none { done.at(n.i) }, done.at(n.x)) }
+      else if n.k == "attach" {
+        let top = if n.t != none { done.at(n.t) }
+        if n.p > 0 { top = math.primes(n.p) + top }
+        // Only a large operator takes limits; other scripts stay at its corner.
+        let base = done.at(n.x)
+        if not n.l { base = math.scripts(base) }
+        math.attach(base, t: top, b: if n.b != none { done.at(n.b) })
+      }
+      else if n.k == "op" { math.op(n.t, limits: n.limits) }
+      else if n.k == "fence" {
+        // A side without a delimiter is an empty space, so that the first or
+        // last sign inside is not stretched in its place.
+        let side(c) = if c == none { h(0pt) } else { sign(c) }
+        math.lr(join((side(n.o), done.at(n.x), side(n.c))))
+      }
+      else if n.k == "style" {
+        let body = join(n.x.map(sign))
+        if n.s == "bb" { math.bb(body) }
+        else if n.s == "cal" { math.cal(body) }
+        else if n.s == "bf" { math.bold(math.upright(body)) }
+        else { math.upright(body) }
+      }
+      else if n.k == "text" { math.upright(text(font: (d.font, d.mono), n.t)) }
+      else if n.k == "accent" { math.accent(done.at(n.x), symbol(n.a)) }
+      else if n.k == "over" { math.overline(done.at(n.x)) }
+      else if n.k == "under" { math.underline(done.at(n.x)) }
+      else if n.k == "space" { h(n.w * 1em) }
+      else if n.n == "cases" {
+        math.cases(..n.rows.map(cells => cells.map(i => done.at(i)).join(h(1em) + align-point)))
+      }
+      else if n.n == "aligned" {
+        // The cells are aligned to the right and to the left in turn.
+        join(n.rows.map(cells => join(cells.enumerate().map(((i, place)) => {
+          if i > 0 { align-point }
+          if i > 0 and calc.even(i) { h(1em) }
+          done.at(place)
+        }))).intersperse(linebreak()))
+      }
+      else {
+        let delim = (matrix: none, pmatrix: "(", bmatrix: "[", Bmatrix: "{", vmatrix: "|", Vmatrix: "‖")
+        math.mat(delim: delim.at(n.n), ..n.rows.map(cells => cells.map(i => done.at(i))))
+      }
+    )
   }
-  else if n.k == "op" { math.op(n.t, limits: n.limits) }
-  else if n.k == "fence" {
-    // A side without a delimiter is an empty space, so that the first or last
-    // sign inside is not stretched in its place.
-    let side(c) = if c == none { h(0pt) } else { sign(c) }
-    math.lr(join((side(n.o), maths(n.x), side(n.c))))
-  }
-  else if n.k == "style" {
-    let body = join(n.x.map(sign))
-    if n.s == "bb" { math.bb(body) }
-    else if n.s == "cal" { math.cal(body) }
-    else if n.s == "bf" { math.bold(math.upright(body)) }
-    else { math.upright(body) }
-  }
-  else if n.k == "text" { math.upright(text(font: (d.font, d.mono), n.t)) }
-  else if n.k == "accent" { math.accent(maths(n.x), symbol(n.a)) }
-  else if n.k == "over" { math.overline(maths(n.x)) }
-  else if n.k == "under" { math.underline(maths(n.x)) }
-  else if n.k == "space" { h(n.w * 1em) }
-  else if n.n == "cases" {
-    math.cases(..n.rows.map(row => row.map(maths).join(h(1em) + align-point)))
-  }
-  else if n.n == "aligned" {
-    // The cells are aligned to the right and to the left in turn.
-    join(n.rows.map(row => join(row.enumerate().map(((i, cell)) => {
-      if i > 0 { align-point }
-      if i > 0 and calc.even(i) { h(1em) }
-      maths(cell)
-    }))).intersperse(linebreak()))
-  }
-  else {
-    let delim = (matrix: none, pmatrix: "(", bmatrix: "[", Bmatrix: "{", vmatrix: "|", Vmatrix: "‖")
-    math.mat(delim: delim.at(n.n), ..n.rows.map(row => row.map(maths)))
-  }
+  done.last()
 }
 
 // A formula is never cut: one that is wider than its page stops the export.

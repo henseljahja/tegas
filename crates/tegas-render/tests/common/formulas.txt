@@ -1,0 +1,15 @@
+E = mc^2 - 3.5*x/2
+\alpha \varepsilon \Gamma \infty \partial \to \le \Vert \{ \} \% \# \_ \& \$ a|b
+\frac{a+1}{2} + \sqrt{x} + \sqrt[3]{8} + \binom{n}{k}
+\sum_{i=1}^{n} i^2 \prod_k \int_0^1 x\,dx \oint_C \bigcup_i \bigcap^n
+\lim_{n \to \infty} a_n \max_x f \sin x \operatorname{rank} A
+f'(x) + y''^2_0 + {}^{14}C + x_{i_j}
+\left( \frac{a}{b} \right] \left\{ x \right. \left. x \right| \left\langle y \right\rangle \left\Vert z \right\Vert
+\mathbb{R2} \mathcal{AB} \mathbf{v1} \mathrm{d} \mathrm{AB} \text{if café 100\%} x
+\hat{x} \bar{y} \vec{v} \tilde{n} \dot{q} \ddot{q} \overline{AB} \underline{x+y}
+a \, b \; c \quad d \qquad e
+\begin{matrix} a & b \\ c & d \end{matrix} \begin{pmatrix} 1 \end{pmatrix} \begin{bmatrix} & 1 \end{bmatrix}
+\begin{Bmatrix} 1 \end{Bmatrix} \begin{vmatrix} 1 \end{vmatrix} \begin{Vmatrix} 1 \end{Vmatrix}
+|x| = \begin{cases} x & x \ge 0 \\ -x & \text{otherwise} \end{cases}
+\begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}
+f \mid_{x=0} + a \to^{n} b =^{d} c \in_R S \sim^2_k T

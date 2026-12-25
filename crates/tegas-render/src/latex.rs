@@ -9,6 +9,7 @@ use tegas_core::math::{self, Accent, Node as Math, Space, Style};
 use tegas_core::Report;
 use tegas_theme::Theme;
 
+use crate::latex_font::{ADVANCE, SAFE};
 use crate::model::{self, Block, Formula, Head, Line, Node};
 use crate::{Attachments, RenderError};
 
@@ -24,7 +25,6 @@ const PREAMBLE: &str = r"% Made by Tegas. A PDF compiled from this file is not t
 \documentclass{article}
 \usepackage{fontspec}
 \usepackage{amsmath}
-\usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{longtable}
@@ -34,11 +34,22 @@ const PREAMBLE: &str = r"% Made by Tegas. A PDF compiled from this file is not t
 \setlength{\parskip}{0.5em}
 \newcounter{tegas1}\newcounter{tegas2}\newcounter{tegas3}
 \newcounter{tegas4}\newcounter{tegas5}\newcounter{tegas6}
-\begin{document}
 ";
 
-/// The most columns that share the width of the page. More keep their own width.
-const MAX_SHARED: usize = 12;
+/// For a document with formulas. The default maths fonts have no digits and no
+/// small letters for `\mathbb` and `\mathcal`, and print other signs there.
+const MATHS: &str = r"\usepackage{unicode-math}
+\setmathfont{STIXTwoMath-Regular.otf}
+";
+
+/// The width of the text, in points, of the `article` class at 10 pt.
+const TEXT_WIDTH: f64 = 345.0;
+
+/// Whether the text font shows the character. Line feeds are of the writer.
+fn safe(c: char) -> bool {
+    let n = u32::from(c);
+    n == 0x0A || (0x20..0x7F).contains(&n) || SAFE.iter().any(|r| (r.0..=r.1).contains(&n))
+}
 
 /// Text as LaTeX shows it, in any place that holds text.
 fn escape(text: &str, out: &mut String) {
@@ -63,6 +74,11 @@ fn escape(text: &str, out: &mut String) {
             '"' => out.push_str(r"\textquotedbl{}"),
             '<' => out.push_str(r"\textless{}"),
             '>' => out.push_str(r"\textgreater{}"),
+            // A place where a long word of a narrow column may break.
+            '\u{200b}' => out.push_str(r"\allowbreak{}"),
+            // Kinds of space that the font has no sign for.
+            '\u{a0}' => out.push('~'),
+            '\u{2009}' | '\u{202f}' => out.push_str(r"\,"),
             // A kern keeps two of these from becoming one sign.
             '-' | ',' if chars.peek() == Some(&c) => {
                 out.push(c);
@@ -286,32 +302,251 @@ fn display(formula: &Formula, out: &mut String) {
     out.push_str("\n\\]\n");
 }
 
-fn table(columns: &[Head], rows: &[Line], out: &mut String) {
-    let n = columns.len();
-    let shared = n <= MAX_SHARED;
-    out.push_str(r"\begin{longtable}{");
-    for column in columns {
-        if shared {
-            let _ = write!(out, r"p{{\dimexpr\linewidth/{n}-2\tabcolsep\relax}}");
-        } else {
-            out.push(if column.right { 'r' } else { 'l' });
+/// How wide a character can be in a table, in points at 10 pt. The bold font is
+/// the widest, and no other character is wider than 12 pt.
+fn advance(c: char, mono: bool) -> f64 {
+    let ascii = u32::from(c)
+        .checked_sub(32)
+        .and_then(|i| usize::try_from(i).ok());
+    match ascii.and_then(|i| ADVANCE.get(i)) {
+        _ if mono => 5.25,
+        Some(&w) => f64::from(w) / 100.0,
+        None => 12.0,
+    }
+}
+
+/// The widest pieces of a cell: of any word, and of a value or a formula that
+/// must stay whole.
+#[derive(Default)]
+struct Pieces {
+    piece: f64,
+    word: f64,
+    whole: f64,
+}
+
+impl Pieces {
+    fn add(&mut self, width: f64, whole: bool) {
+        self.piece += width;
+        self.word = self.word.max(self.piece);
+        if whole {
+            self.whole = self.whole.max(self.piece);
         }
+    }
+
+    fn text(&mut self, text: &str, mono: bool, kept: bool) {
+        for c in text.chars() {
+            if c == ' ' && !kept {
+                self.piece = 0.0;
+            } else {
+                self.add(advance(c, mono), kept);
+            }
+        }
+    }
+
+    fn nodes(&mut self, nodes: &[Node], mono: bool, kept: bool) {
+        for node in nodes {
+            match node {
+                Node::Text(t) => self.text(t, mono, kept),
+                Node::Code(t) => self.text(t, true, kept),
+                Node::Mono(c) => self.nodes(c, true, kept),
+                Node::Keep(c) => self.nodes(c, mono, true),
+                Node::Emph(c) | Node::Strong(c) | Node::Url(_, c) | Node::Jump(_, c) => {
+                    self.nodes(c, mono, kept);
+                }
+                Node::Anchor(_) => {}
+                Node::Math(formula) => self.add(maths_width(&formula.tree), true),
+            }
+        }
+    }
+}
+
+/// The text with a place to break after each character of every word that is
+/// wider than `most` points.
+fn breakable(text: &str, mono: bool, most: f64) -> String {
+    let words: Vec<String> = text
+        .split(' ')
+        .map(|word| {
+            if word.chars().map(|c| advance(c, mono)).sum::<f64>() <= most {
+                return word.to_string();
+            }
+            let letters: Vec<String> = word.chars().map(String::from).collect();
+            letters.join("\u{200b}")
+        })
+        .collect();
+    words.join(" ")
+}
+
+/// The nodes of a cell of a narrow column. Values that stay whole are not touched.
+fn narrowed(nodes: &[Node], mono: bool, most: f64) -> Vec<Node> {
+    let inside = |c: &[Node], mono: bool| narrowed(c, mono, most);
+    nodes
+        .iter()
+        .map(|node| match node {
+            Node::Text(t) => Node::Text(breakable(t, mono, most)),
+            Node::Code(t) => Node::Code(breakable(t, true, most)),
+            Node::Mono(c) => Node::Mono(inside(c, true)),
+            Node::Emph(c) => Node::Emph(inside(c, mono)),
+            Node::Strong(c) => Node::Strong(inside(c, mono)),
+            Node::Url(url, c) => Node::Url(url.clone(), inside(c, mono)),
+            Node::Jump(n, c) => Node::Jump(*n, inside(c, mono)),
+            other => other.clone(),
+        })
+        .collect()
+}
+
+/// No less than the width of a formula on one line, in points at 10 pt.
+fn maths_width(nodes: &[Math]) -> f64 {
+    nodes.iter().map(maths_node_width).sum()
+}
+
+fn maths_node_width(node: &Math) -> f64 {
+    let letters = |text: &str| 12.0 * text.chars().count() as f64;
+    match node {
+        Math::Symbol(c) if c.is_alphanumeric() => 11.0,
+        // With the space around a relation.
+        Math::Symbol(_) => 17.0,
+        Math::Number(digits) => 6.0 * digits.len() as f64,
+        Math::Group(inner) => maths_width(inner),
+        Math::Frac(a, b) | Math::Binom(a, b) => maths_width(a).max(maths_width(b)) + 16.0,
+        Math::Root { index, body } => {
+            12.0 + index.as_deref().map_or(0.0, maths_width) + maths_width(body)
+        }
+        Math::Attach {
+            base,
+            sub,
+            sup,
+            primes,
+        } => {
+            let script = |s: &Option<Vec<Math>>| s.as_deref().map_or(0.0, maths_width);
+            maths_node_width(base) + script(sub).max(script(sup) + 4.0 * f64::from(*primes)) + 1.0
+        }
+        Math::Operator { name, .. } => letters(name),
+        Math::Fence { body, .. } => maths_width(body) + 20.0,
+        Math::Style(_, text) => letters(text),
+        Math::Text(words) => letters(words),
+        Math::Accent(_, body) => maths_width(body).max(8.0),
+        Math::Space(space) => 10.0 * f64::from(space.mu()) / 18.0,
+        Math::Env(_, rows) => {
+            let columns = rows.first().map_or(0, Vec::len);
+            (0..columns)
+                .map(|i| {
+                    let cells = rows.iter().filter_map(|row| row.get(i));
+                    cells.map(|c| maths_width(c)).fold(0.0, f64::max) + 12.0
+                })
+                .sum::<f64>()
+                + 20.0
+        }
+    }
+}
+
+/// The sizes that a table is tried in: the command, how wide its text is beside
+/// the text of 10 pt, and the space at each side of a column. The factors are
+/// more than 9/10, 8/10 and 7/10, as the small fonts are wider for their size.
+const SIZES: [(&str, f64, f64); 4] = [
+    ("", 1.0, 6.0),
+    (r"\small", 0.93, 4.0),
+    (r"\footnotesize", 0.86, 3.0),
+    (r"\scriptsize", 0.78, 2.0),
+];
+
+/// A column takes at least this much of a long word, in points at 10 pt.
+const LEAST: f64 = 24.0;
+
+struct Layout {
+    size: &'static str,
+    separation: f64,
+    widths: Vec<f64>,
+    /// For a column that is narrower than its longest word, the widest word
+    /// that stays unbroken, in points at 10 pt.
+    narrow: Vec<Option<f64>>,
+}
+
+/// Columns that no value runs out of. They are equal when that fits. Otherwise
+/// each has room for its longest word, and long words break when even that is
+/// too much. A value that must stay whole is never broken: the text gets
+/// smaller, and at last the export stops.
+fn layout(columns: &[Head], rows: &[Line]) -> Result<Layout, RenderError> {
+    // For each column: what it needs without breaking, and at the least.
+    let need: Vec<(f64, f64)> = columns
+        .iter()
+        .enumerate()
+        .map(|(i, column)| {
+            let mut head = Pieces::default();
+            head.text(&column.name, false, false);
+            let (mut word, mut whole) = (head.word, 0.0f64);
+            for cell in rows.iter().filter_map(|row| row.cells.get(i)) {
+                let mut pieces = Pieces::default();
+                pieces.nodes(cell, false, false);
+                word = word.max(pieces.word);
+                whole = whole.max(pieces.whole);
+            }
+            (word, whole.max(word.min(LEAST)))
+        })
+        .collect();
+    let n = columns.len() as f64;
+    for (size, factor, separation) in SIZES {
+        let room = TEXT_WIDTH - 2.0 * separation * n;
+        let words: f64 = need.iter().map(|w| w.0 * factor).sum();
+        let least: f64 = need.iter().map(|w| w.1 * factor).sum();
+        if least > room {
+            continue;
+        }
+        let widths: Vec<f64> = if need.iter().all(|w| w.0 * factor <= room / n) {
+            vec![room / n; columns.len()]
+        } else if words <= room {
+            need.iter()
+                .map(|w| w.0 * factor + (room - words) / n)
+                .collect()
+        } else {
+            let share = (room - least) / (words - least);
+            need.iter()
+                .map(|w| (w.1 + (w.0 - w.1) * share) * factor)
+                .collect()
+        };
+        let narrow = need
+            .iter()
+            .zip(&widths)
+            .map(|(w, &width)| (width + 0.01 < w.0 * factor).then_some(width / factor))
+            .collect();
+        return Ok(Layout {
+            size,
+            separation,
+            widths,
+            narrow,
+        });
+    }
+    let names: Vec<&str> = columns.iter().map(|c| c.name.as_str()).take(12).collect();
+    Err(RenderError::Latex(format!(
+        "The table with the columns {} is too wide for a LaTeX page. Split it into smaller tables, or export a PDF",
+        names.join(", ")
+    )))
+}
+
+fn table(columns: &[Head], rows: &[Line], out: &mut String) -> Result<(), RenderError> {
+    let layout = layout(columns, rows)?;
+    let _ = write!(
+        out,
+        "\\begingroup{}\\setlength{{\\tabcolsep}}{{{}pt}}\n\\begin{{longtable}}{{",
+        layout.size, layout.separation
+    );
+    for width in &layout.widths {
+        // Rounded down, so that the row is never wider than the text.
+        let _ = write!(out, "p{{{:.2}pt}}", (width * 100.0).floor() / 100.0);
     }
     out.push_str("}\n\\toprule\n");
     let cell = |column: &Head, body: &str, out: &mut String| {
-        if shared {
-            let side = if column.right { "left" } else { "right" };
-            let _ = write!(out, r"{{\ragged{side} {body}\par}}");
-        } else {
-            out.push_str(body);
-        }
+        let side = if column.right { "left" } else { "right" };
+        let _ = write!(out, r"{{\ragged{side} {body}\par}}");
     };
     for (i, column) in columns.iter().enumerate() {
         if i > 0 {
             out.push_str(" & ");
         }
         let mut name = String::from(r"\textbf{");
-        escape(&column.name, &mut name);
+        match layout.narrow[i] {
+            Some(most) => escape(&breakable(&column.name, false, most), &mut name),
+            None => escape(&column.name, &mut name),
+        }
         name.push('}');
         cell(column, &name, out);
     }
@@ -325,7 +560,10 @@ fn table(columns: &[Head], rows: &[Line], out: &mut String) {
                 out.push_str(" & ");
             }
             let mut text = String::new();
-            inline(body, &mut text);
+            match layout.narrow.get(i).copied().flatten() {
+                Some(most) => inline(&narrowed(body, false, most), &mut text),
+                None => inline(body, &mut text),
+            }
             if row.kind != RowKind::Data {
                 text = format!(r"\textbf{{{text}}}");
             }
@@ -333,7 +571,8 @@ fn table(columns: &[Head], rows: &[Line], out: &mut String) {
         }
         out.push_str(" \\\\\n");
     }
-    out.push_str("\\bottomrule\n\\end{longtable}\n\n");
+    out.push_str("\\bottomrule\n\\end{longtable}\n\\endgroup\n\n");
+    Ok(())
 }
 
 fn blocks(
@@ -440,7 +679,7 @@ fn blocks(
                     out.files.push((name, bytes.to_vec()));
                 }
             }
-            Block::Table { columns, rows } => table(columns, rows, &mut out.tex),
+            Block::Table { columns, rows } => table(columns, rows, &mut out.tex)?,
         }
     }
     Ok(())
@@ -454,8 +693,9 @@ pub fn render_latex(
     attachments: &Attachments,
 ) -> Result<Latex, RenderError> {
     let model = model::build(report, theme)?;
+    let maths = if model.maths { MATHS } else { "" };
     let mut out = Latex {
-        tex: PREAMBLE.to_string(),
+        tex: format!("{PREAMBLE}{maths}\\begin{{document}}\n"),
         files: Vec::new(),
     };
     out.tex.push_str("{\\LARGE\\bfseries ");
@@ -471,6 +711,13 @@ pub fn render_latex(
     out.tex.push('\n');
     blocks(&model.blocks, attachments, 0, &mut out)?;
     out.tex.push_str("\\end{document}\n");
+    // A character that the font lacks would vanish from the compiled PDF.
+    if let Some(c) = out.tex.chars().find(|&c| !safe(c)) {
+        return Err(RenderError::Latex(format!(
+            "The LaTeX export cannot show `{c}` (U+{:04X}): its font does not have it. Change the text, or export a PDF",
+            u32::from(c)
+        )));
+    }
     Ok(out)
 }
 

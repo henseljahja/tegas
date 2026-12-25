@@ -1,0 +1,44 @@
+---
+format: 1
+profile: record@1.0
+title: Pages to look at
+date: 2026-12-24
+owner: Team
+status: accepted
+---
+
+## Context
+
+Digits and small letters of the styled alphabets:
+
+[`\mathbb{1} \mathbb{2} \mathbb{0123456789} \mathbb{abcxyzABR}`]{math:block}
+
+[`\mathcal{a} \mathcal{b} \mathcal{abcxyz} \mathcal{ABL}`]{math:block}
+
+Six columns of money:
+
+| Jan {money} | Feb {money} | Mar {money} | Apr {money} | May {money} | Jun {money} |
+|---|---|---|---|---|---|
+| IDR 5000 | IDR 5000 | IDR 5000 | IDR 5000 | IDR 5000 | IDR 5000 |
+| IDR 5000 | IDR 5000 | IDR 5000 | IDR 5000 | IDR 5000 | IDR 5000 |
+
+Values that stay whole beside long words:
+
+| Code {text} | Representative {text} | Address {text} | Price {money} | Paid {money} |
+|---|---|---|---|---|
+| XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX | Perpustakaankeliling Nusantara | https://client.example/a/very/long/path/without/any/space | IDR 150000000 | IDR 150000000 |
+
+Many columns:
+
+| C0 {count} | C1 {count} | C2 {count} | C3 {count} | C4 {count} | C5 {count} | C6 {count} | C7 {count} | C8 {count} | C9 {count} | C10 {count} | C11 {count} | C12 {count} | C13 {count} |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 |
+| 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 |
+
+## Decision
+
+None.
+
+## Consequences
+
+None.

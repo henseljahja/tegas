@@ -99,33 +99,81 @@ pub const SAMPLES: &[(&str, &str, &[&str])] = &[
     sample!("incident-review-checkout-en", []),
 ];
 
-/// Every construct of the maths subset. It is not a sample: it only has to give
-/// the same bytes everywhere.
+/// Every construct of the subset, one on each line. The Word tests read the
+/// same file.
 #[allow(dead_code)]
-const FORMULAS: &[&str] = &[
-    r"E = mc^2 - 3.5*x/2",
-    r"\alpha \varepsilon \Gamma \infty \partial \to \le \Vert \{ \} \% \# \_ \& \$ a|b",
-    r"\frac{a+1}{2} + \sqrt{x} + \sqrt[3]{8} + \binom{n}{k}",
-    r"\sum_{i=1}^{n} i^2 \prod_k \int_0^1 x\,dx \oint_C \bigcup_i \bigcap^n",
-    r"\lim_{n \to \infty} a_n \max_x f \sin x \operatorname{rank} A",
-    r"f'(x) + y''^2_0 + {}^{14}C + x_{i_j}",
-    r"\left( \frac{a}{b} \right] \left\{ x \right. \left. x \right| \left\langle y \right\rangle \left\Vert z \right\Vert",
-    r"\mathbb{R2} \mathcal{AB} \mathbf{v1} \mathrm{d} \mathrm{AB} \text{if café 100\%} x",
-    r"\hat{x} \bar{y} \vec{v} \tilde{n} \dot{q} \ddot{q} \overline{AB} \underline{x+y}",
-    r"a \, b \; c \quad d \qquad e",
-    r"\begin{matrix} a & b \\ c & d \end{matrix} \begin{pmatrix} 1 \end{pmatrix} \begin{bmatrix} & 1 \end{bmatrix}",
-    r"\begin{Bmatrix} 1 \end{Bmatrix} \begin{vmatrix} 1 \end{vmatrix} \begin{Vmatrix} 1 \end{Vmatrix}",
-    r"|x| = \begin{cases} x & x \ge 0 \\ -x & \text{otherwise} \end{cases}",
-    r"\begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}",
-];
+const FORMULAS: &str = include_str!("formulas.txt");
 
 #[allow(dead_code)]
 pub fn maths_document() -> String {
     let formulas: String = FORMULAS
-        .iter()
+        .lines()
         .map(|f| format!("[`{f}`]{{math:block}}\n\n"))
         .collect();
     format!("---\nformat: 1\nprofile: blank@1.0\ntitle: Maths\n---\n\n{formulas}")
+}
+
+/// `open` and `close` as many times around `x` as the parser accepts. A command
+/// and its braces are two levels.
+fn at_limit(open: &str, close: &str) -> String {
+    (1..=tegas_core::math::MAX_DEPTH)
+        .map(|n| format!("{}x{}", open.repeat(n), close.repeat(n)))
+        .take_while(|f| tegas_core::math::parse(f, true).is_ok())
+        .last()
+        .unwrap()
+}
+
+fn blank(body: &str) -> String {
+    format!("---\nformat: 1\nprofile: blank@1.0\ntitle: Nested\n---\n\n{body}")
+}
+
+/// Binomials at the limit are taller than any page, as each pair of brackets is
+/// taller than what it holds.
+#[allow(dead_code)]
+pub fn tall_document() -> String {
+    let binomials = at_limit(r"\binom{n}{", "}");
+    blank(&format!("[`{binomials}`]{{math:block}}\n"))
+}
+
+/// Each nesting construct at the deepest level that the subset allows, alone,
+/// and one also in the deepest list. Binomials are in `tall_document`.
+#[allow(dead_code)]
+pub fn nested_document() -> String {
+    let mut formulas: Vec<String> = [
+        ("{", "}"),
+        (r"\frac{1}{", "}"),
+        (r"\sqrt{", "}"),
+        (r"\sqrt[", "]{2}"),
+        (r"\hat{", "}"),
+        (r"\overline{", "}"),
+        (r"\underline{", "}"),
+        ("x^{", "}"),
+        ("x_{", "}"),
+        (r"\left( ", r" \right)"),
+    ]
+    .iter()
+    .map(|(open, close)| at_limit(open, close))
+    .collect();
+    for env in [
+        "matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", "Vmatrix", "cases",
+    ] {
+        formulas.push(at_limit(
+            &format!(r"\begin{{{env}}}"),
+            &format!(r"\end{{{env}}}"),
+        ));
+    }
+    let inner = at_limit(r"\begin{matrix}", r"\end{matrix}");
+    let deepest = inner.replacen(r"\begin{matrix}", r"\begin{aligned}", 1);
+    let at = deepest.rfind(r"\end{matrix}").unwrap();
+    formulas.push(format!(r"{}\end{{aligned}}", &deepest[..at]));
+    let mut body: String = formulas
+        .iter()
+        .map(|f| format!("[`{f}`]{{math:block}}\n\n"))
+        .collect();
+    body.push_str(&format!(
+        "- a\n  - b\n    - c\n      - d\n        - e\n          - [`{inner}`]{{math:block}}\n"
+    ));
+    blank(&body)
 }
 
 fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {

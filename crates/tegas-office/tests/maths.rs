@@ -2,23 +2,9 @@
 
 use tegas_office::*;
 
-/// Every construct of the subset, as import writes it or close to it.
-const FORMULAS: &[&str] = &[
-    r"E = mc^2 - 3.5*x/2",
-    r"\alpha \varepsilon \Gamma \infty \partial \to \le \Vert \{ \} \% \# \_ \& \$ a|b",
-    r"\frac{a+1}{2} + \sqrt{x} + \sqrt[3]{8} + \binom{n}{k}",
-    r"\sum_{i=1}^{n} i^2 \prod_k \int_0^1 x\,dx \oint_C \bigcup_i \bigcap^n",
-    r"\lim_{n \to \infty} a_n \max_x f \sin x \operatorname{rank} A",
-    r"f'(x) + y''^2_0 + {}^{14}C + x_{i_j}",
-    r"\left( \frac{a}{b} \right] \left\{ x \right. \left. x \right| \left\langle y \right\rangle \left\Vert z \right\Vert",
-    r"\mathbb{R2} \mathcal{AB} \mathbf{v1} \mathrm{d} \mathrm{AB} \text{if café 100\%} x",
-    r"\hat{x} \bar{y} \vec{v} \tilde{n} \dot{q} \ddot{q} \overline{AB} \underline{x+y}",
-    r"a \, b \; c \quad d \qquad e",
-    r"\begin{matrix} a & b \\ c & d \end{matrix} \begin{pmatrix} 1 \end{pmatrix} \begin{bmatrix} & 1 \end{bmatrix}",
-    r"\begin{Bmatrix} 1 \end{Bmatrix} \begin{vmatrix} 1 \end{vmatrix} \begin{Vmatrix} 1 \end{Vmatrix}",
-    r"|x| = \begin{cases} x & x \ge 0 \\ -x & \text{otherwise} \end{cases}",
-    r"\begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}",
-];
+/// Every construct of the subset, as import writes it or close to it. The PDF
+/// tests read the same file.
+const FORMULAS: &str = include_str!("../../tegas-render/tests/common/formulas.txt");
 
 fn document(body: &str) -> Vec<u8> {
     let text = format!("---\nformat: 1\nprofile: record@1.0\ntitle: Maths\ndate: 2026-12-24\nowner: Team\nstatus: accepted\n---\n\n## Context\n\n{body}\n\n## Decision\n\nNone.\n\n## Consequences\n\nNone.\n");
@@ -46,7 +32,7 @@ fn with_main(file: &[u8], text: String) -> Import {
 
 #[test]
 fn every_construct_goes_to_word_and_back() {
-    for formula in FORMULAS {
+    for formula in FORMULAS.lines() {
         let source = document(&format!("[`{formula}`]{{math:block}}"));
         let word = export_docx(&source, &embedded()).unwrap();
         assert!(main_part(&word).contains("<m:oMathPara><m:oMath>"));
@@ -172,4 +158,159 @@ fn a_cell_without_a_left_side_gets_an_unseen_one() {
     let word = export_docx(&source, &ExportOptions::default()).unwrap();
     // Both cells with `=`, and the empty one.
     assert_eq!(main_part(&word).matches('\u{200b}').count(), 3);
+}
+
+/// The import of a Word file whose one formula is `maths`, with `from` also
+/// replaced in another part.
+fn read_maths(maths: &str, part: &str, from: &str, to: &str) -> Import {
+    let word = export_docx(&document("[`x`]{math:block}"), &ExportOptions::default()).unwrap();
+    let mut parts: Vec<(String, Vec<u8>)> = zip::open(&word).unwrap().parts.into_iter().collect();
+    for (name, bytes) in &mut parts {
+        let mut text = String::from_utf8_lossy(bytes).into_owned();
+        if name == "word/document.xml" {
+            let start = text.find("<m:oMath>").unwrap() + "<m:oMath>".len();
+            let end = text.find("</m:oMath>").unwrap();
+            text.replace_range(start..end, maths);
+        } else if name != part {
+            continue;
+        }
+        if name == part {
+            assert!(text.contains(from), "{from}");
+            text = text.replacen(from, to, 1);
+        }
+        *bytes = text.into_bytes();
+    }
+    import_docx(&zip::write(&parts).unwrap(), &ImportOptions::default()).unwrap()
+}
+
+fn read(maths: &str) -> Import {
+    read_maths(maths, "", "", "")
+}
+
+fn r(text: &str) -> String {
+    format!("<m:r><m:t xml:space=\"preserve\">{text}</m:t></m:r>")
+}
+
+fn has(import: &Import, formula: &str) {
+    let wanted = format!("[`{formula}`]{{math:block}}");
+    assert!(
+        import.tegas.contains(&wanted),
+        "{wanted}\n{}\n{:?}",
+        import.tegas,
+        import.report.dropped
+    );
+}
+
+#[test]
+fn an_alignment_mark_inside_a_run_is_not_a_sign() {
+    let import = read(&format!("<m:eqArr><m:e>{}</m:e></m:eqArr>", r("a&amp;=b")));
+    has(&import, r"\begin{aligned}a&=b\end{aligned}");
+}
+
+#[test]
+fn a_space_between_digits_is_kept() {
+    has(&read(&r("2 3")), r"2\,3");
+    has(&read(&format!("{}{}", r("2 "), r("3"))), r"2\,3");
+    has(&read(&r("a + 3")), "a+3");
+}
+
+#[test]
+fn a_limit_is_read_only_where_the_subset_has_one() {
+    for (tag, base) in [("limLow", "x"), ("limUpp", "x"), ("limLow", "AB")] {
+        let import = read(&format!(
+            "<m:{tag}><m:e>{}</m:e><m:lim>{}</m:lim></m:{tag}>",
+            r(base),
+            r("n")
+        ));
+        assert!(!import.tegas.contains("{math:block}"), "{}", import.tegas);
+        let dropped = import.report.dropped.join("\n");
+        assert!(dropped.contains("limit"), "{dropped}");
+    }
+    let sum = format!(
+        "<m:limUpp><m:e><m:limLow><m:e>{}</m:e><m:lim>{}</m:lim></m:limLow></m:e><m:lim>{}</m:lim></m:limUpp>",
+        r("∑"),
+        r("i"),
+        r("n")
+    );
+    has(&read(&sum), r"\sum _{i}^{n}");
+}
+
+#[test]
+fn a_bracket_in_the_index_of_a_root_stays_inside() {
+    let root = format!(
+        "<m:rad><m:deg>{}</m:deg><m:e>{}</m:e></m:rad>",
+        r("[2]"),
+        r("x")
+    );
+    has(&read(&root), r"\sqrt[{[2]}]{x}");
+}
+
+#[test]
+fn a_matrix_is_aligned_only_when_its_columns_alternate() {
+    let matrix = |sides: &[&str]| {
+        let columns: String = sides
+            .iter()
+            .map(|s| {
+                format!(
+                    "<m:mc><m:mcPr><m:count m:val=\"1\"/><m:mcJc m:val=\"{s}\"/></m:mcPr></m:mc>"
+                )
+            })
+            .collect();
+        let cells: String = sides
+            .iter()
+            .map(|_| format!("<m:e>{}</m:e>", r("a")))
+            .collect();
+        format!("<m:m><m:mPr><m:mcs>{columns}</m:mcs></m:mPr><m:mr>{cells}</m:mr></m:m>")
+    };
+    has(
+        &read(&matrix(&["right", "right"])),
+        r"\begin{matrix}a&a\end{matrix}",
+    );
+    has(
+        &read(&matrix(&["right", "left"])),
+        r"\begin{aligned}a&a\end{aligned}",
+    );
+}
+
+#[test]
+fn a_struck_or_style_hidden_formula_is_not_the_same() {
+    let source = document("[`a+b`]{math:block}");
+    let word = export_docx(&source, &embedded()).unwrap();
+    let text = main_part(&word);
+    let from = "<m:t xml:space=\"preserve\">a<";
+    assert!(text.contains(from));
+    let marked = |look: &str| text.replacen(from, &format!("<w:rPr>{look}</w:rPr>{from}"), 1);
+    let struck = with_main(&word, marked("<w:strike/>"));
+    assert!(
+        !matches!(struck.source, EmbeddedSource::Match { .. }),
+        "{:?}",
+        struck.source
+    );
+    let dropped = struck.report.dropped.join("\n");
+    assert!(dropped.contains("Struck-out text"), "{dropped}");
+
+    // A character style that hides.
+    let mut parts: Vec<(String, Vec<u8>)> = zip::open(&word).unwrap().parts.into_iter().collect();
+    for (name, bytes) in &mut parts {
+        let mut part = String::from_utf8_lossy(bytes).into_owned();
+        match name.as_str() {
+            "word/document.xml" => part = marked("<w:rStyle w:val=\"Gone\"/>"),
+            "word/styles.xml" => {
+                part = part.replace(
+                    "</w:styles>",
+                    "<w:style w:type=\"character\" w:styleId=\"Gone\"><w:name w:val=\"Gone\"/><w:rPr><w:vanish/></w:rPr></w:style></w:styles>",
+                )
+            }
+            _ => continue,
+        }
+        *bytes = part.into_bytes();
+    }
+    let hidden = import_docx(&zip::write(&parts).unwrap(), &ImportOptions::default()).unwrap();
+    assert!(
+        !matches!(hidden.source, EmbeddedSource::Match { .. }),
+        "{:?}",
+        hidden.source
+    );
+    let dropped = hidden.report.dropped.join("\n");
+    assert!(dropped.contains("Hidden text"), "{dropped}");
 }

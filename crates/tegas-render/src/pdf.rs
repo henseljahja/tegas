@@ -118,37 +118,76 @@ fn chars(word: &str) -> Value {
     list(word.chars().map(text))
 }
 
-/// A formula as values. The template builds it with the maths functions.
+/// A formula as a flat list: each part comes after its own parts and names them
+/// by their places. The template builds it in one loop, as a function that
+/// called itself for each level would meet Typst's limit of 80 calls.
 fn formula(nodes: &[math::Node]) -> Value {
-    list(nodes.iter().map(symbol_or_part))
+    let mut all = Vec::new();
+    row(nodes, &mut all);
+    list(all)
 }
 
-fn symbol_or_part(node: &math::Node) -> Value {
+fn put(value: Value, all: &mut Vec<Value>) -> Value {
+    all.push(value);
+    Value::Int(i64::try_from(all.len() - 1).unwrap_or(i64::MAX))
+}
+
+/// Puts the nodes of a row into the list, and gives the place of the row.
+fn row(nodes: &[math::Node], all: &mut Vec<Value>) -> Value {
+    match nodes {
+        [one] => part(one, all),
+        _ => {
+            let places: Vec<Value> = nodes.iter().map(|n| part(n, all)).collect();
+            put(list(places), all)
+        }
+    }
+}
+
+fn part(node: &math::Node, all: &mut Vec<Value>) -> Value {
     use math::{Accent, Node, Style};
-    let some = |part: &Option<Vec<Node>>| part.as_deref().map_or(Value::None, formula);
-    match node {
+    let some = |part: &Option<Vec<Node>>, all: &mut Vec<Value>| {
+        part.as_deref().map_or(Value::None, |nodes| row(nodes, all))
+    };
+    let value = match node {
         Node::Symbol(c) => text(*c),
         Node::Number(digits) => text(digits.clone()),
-        Node::Group(inner) => formula(inner),
-        Node::Frac(a, b) => dict([("k", text("frac")), ("a", formula(a)), ("b", formula(b))]),
-        Node::Binom(a, b) => dict([("k", text("binom")), ("a", formula(a)), ("b", formula(b))]),
-        Node::Root { index, body } => dict([
-            ("k", text("root")),
-            ("i", some(index)),
-            ("x", formula(body)),
-        ]),
+        Node::Group(inner) => return row(inner, all),
+        Node::Frac(a, b) | Node::Binom(a, b) => {
+            let kind = if matches!(node, Node::Frac(..)) {
+                "frac"
+            } else {
+                "binom"
+            };
+            let (a, b) = (row(a, all), row(b, all));
+            dict([("k", text(kind)), ("a", a), ("b", b)])
+        }
+        Node::Root { index, body } => {
+            let (index, body) = (some(index, all), row(body, all));
+            dict([("k", text("root")), ("i", index), ("x", body)])
+        }
         Node::Attach {
             base,
             sub,
             sup,
             primes,
-        } => dict([
-            ("k", text("attach")),
-            ("x", symbol_or_part(base)),
-            ("t", some(sup)),
-            ("b", some(sub)),
-            ("p", Value::Int(i64::from(*primes))),
-        ]),
+        } => {
+            // Typst sets the scripts of a relation sign under and over it.
+            let limits = match &**base {
+                Node::Symbol(c) => math::takes_limits(*c),
+                Node::Operator { limits, .. } => *limits,
+                _ => false,
+            };
+            let base = part(base, all);
+            let (top, bottom) = (some(sup, all), some(sub, all));
+            dict([
+                ("k", text("attach")),
+                ("x", base),
+                ("l", Value::Bool(limits)),
+                ("t", top),
+                ("b", bottom),
+                ("p", Value::Int(i64::from(*primes))),
+            ])
+        }
         Node::Operator { name, limits } => dict([
             ("k", text("op")),
             ("t", text(name.clone())),
@@ -156,11 +195,12 @@ fn symbol_or_part(node: &math::Node) -> Value {
         ]),
         Node::Fence { open, close, body } => {
             let side = |c: &Option<char>| c.map_or(Value::None, text);
+            let body = row(body, all);
             dict([
                 ("k", text("fence")),
                 ("o", side(open)),
                 ("c", side(close)),
-                ("x", formula(body)),
+                ("x", body),
             ])
         }
         Node::Style(style, word) => {
@@ -174,38 +214,33 @@ fn symbol_or_part(node: &math::Node) -> Value {
         }
         Node::Text(words) => dict([("k", text("text")), ("t", text(words.clone()))]),
         Node::Accent(accent, body) => {
-            let mark = match accent {
-                Accent::Hat => '\u{302}',
-                Accent::Bar => '\u{304}',
-                Accent::Vector => '\u{20d7}',
-                Accent::Tilde => '\u{303}',
-                Accent::Dot => '\u{307}',
-                Accent::Ddot => '\u{308}',
-                Accent::Overline => return dict([("k", text("over")), ("x", formula(body))]),
-                Accent::Underline => return dict([("k", text("under")), ("x", formula(body))]),
-            };
-            dict([
-                ("k", text("accent")),
-                ("a", text(mark)),
-                ("x", formula(body)),
-            ])
+            let body = row(body, all);
+            match accent.mark() {
+                Some(mark) => dict([("k", text("accent")), ("a", text(mark)), ("x", body)]),
+                None if *accent == Accent::Overline => dict([("k", text("over")), ("x", body)]),
+                None => dict([("k", text("under")), ("x", body)]),
+            }
         }
         Node::Space(space) => dict([
             ("k", text("space")),
             ("w", Value::Float(f64::from(space.mu()) / 18.0)),
         ]),
-        Node::Env(env, rows) => dict([
-            ("k", text("env")),
-            ("n", text(env.name())),
-            (
-                "rows",
-                list(
-                    rows.iter()
-                        .map(|row| list(row.iter().map(|cell| formula(cell)))),
-                ),
-            ),
-        ]),
-    }
+        Node::Env(env, rows) => {
+            let rows: Vec<Value> = rows
+                .iter()
+                .map(|cells| {
+                    let places: Vec<Value> = cells.iter().map(|c| row(c, all)).collect();
+                    list(places)
+                })
+                .collect();
+            dict([
+                ("k", text("env")),
+                ("n", text(env.name())),
+                ("rows", list(rows)),
+            ])
+        }
+    };
+    put(value, all)
 }
 
 /// `depth` is how deep in lists the text stands, for a formula that must fit
@@ -515,8 +550,9 @@ fn messages(errors: &[SourceDiagnostic]) -> String {
         .map_or_else(|| "unknown error".into(), |e| e.message.to_string())
 }
 
-/// The maths font is there only for a document with `maths`, so that it cannot
-/// stand in for a missing character anywhere else.
+/// The maths font is there only for a document with `maths`. In such a document
+/// Typst may also take from it a character that the other fonts lack, so a
+/// formula can change how such a character of ordinary text looks.
 fn world(theme: &Theme, data: Value, maths: bool) -> Memory {
     let fonts: Vec<Font> = FONTS
         .iter()

@@ -151,11 +151,18 @@ fn write_beside(
     }
     let output = output.ok_or("the document has pictures. Name the output with -o FILE")?;
     let folder = folder(output, None);
-    for (name, _) in files {
-        state::may_write(&folder.join(name), force)?;
-    }
+    // A picture that is there with the same bytes is left as it is.
+    let mut new = Vec::new();
     for (name, bytes) in files {
-        state::write(&folder.join(name), bytes, force)?;
+        let path = folder.join(name);
+        if context::read_limited(&path, bytes.len()).is_ok_and(|there| there == *bytes) {
+            continue;
+        }
+        state::may_write(&path, force)?;
+        new.push((path, bytes));
+    }
+    for (path, bytes) in new {
+        state::write(&path, bytes, force)?;
     }
     Ok(())
 }

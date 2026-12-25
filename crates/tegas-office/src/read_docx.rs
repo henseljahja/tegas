@@ -634,16 +634,31 @@ impl Reader<'_> {
                 .take(100)
                 .collect()
         };
-        // The look of the runs inside can hide a part of it.
-        let hidden = node
-            .descendants()
-            .filter(|n| n.tag_name().name() == "rPr" && n.tag_name().namespace() != Some(omml::NS))
-            .any(|p| text_props(Some(p), &self.colours).over(self.inner).unseen());
+        // The look of the runs inside can hide or strike a part of it.
+        let (mut hidden, mut struck) = (false, false);
+        let word_look =
+            |n: &Node| n.tag_name().name() == "rPr" && n.tag_name().namespace() != Some(omml::NS);
+        for part in node.descendants().filter(Node::is_element) {
+            let maths_run =
+                part.tag_name().name() == "r" && !part.children().any(|c| word_look(&c));
+            let properties = if word_look(&part) {
+                Some(part)
+            } else if maths_run {
+                // The style of the paragraph still applies.
+                None
+            } else {
+                continue;
+            };
+            let (shown, _) = self.look(properties);
+            hidden |= shown.unseen();
+            struck |= shown.struck();
+        }
         match omml::read(node, block) {
             Ok(latex) => paragraph.push(Run {
                 text: latex,
                 math: Some(block),
                 hidden,
+                struck,
                 link: base.link.clone(),
                 ..Run::default()
             }),
@@ -651,14 +666,13 @@ impl Reader<'_> {
         }
     }
 
-    fn run(&mut self, node: Node, paragraph: &mut Paragraph, base: &Run) {
-        let properties = child(node, "rPr");
+    /// How a run with these properties is seen, with its character style, and
+    /// whether that style marks code.
+    fn look(&mut self, properties: Option<Node>) -> (Props, bool) {
         let style = self
             .styles
             .get(value(properties, "rStyle"), self.styles.character);
-        let font = properties
-            .and_then(|p| child(p, "rFonts"))
-            .and_then(|f| attr(f, "ascii"));
+        let code = style.code;
         let shown = text_props(properties, &self.colours)
             .over(style.props)
             .over(self.inner);
@@ -667,11 +681,20 @@ impl Reader<'_> {
         {
             self.odd("text effect that can change its colour");
         }
+        (shown, code)
+    }
+
+    fn run(&mut self, node: Node, paragraph: &mut Paragraph, base: &Run) {
+        let properties = child(node, "rPr");
+        let font = properties
+            .and_then(|p| child(p, "rFonts"))
+            .and_then(|f| attr(f, "ascii"));
+        let (shown, code) = self.look(properties);
         let look = Run {
             text: String::new(),
             bold: base.bold || on(properties, "b").unwrap_or(false),
             italic: base.italic || on(properties, "i").unwrap_or(false),
-            code: base.code || style.code || font.is_some_and(monospace),
+            code: base.code || code || font.is_some_and(monospace),
             struck: shown.struck(),
             hidden: shown.unseen(),
             link: base.link.clone(),

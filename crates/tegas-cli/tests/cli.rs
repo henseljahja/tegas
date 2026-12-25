@@ -199,3 +199,31 @@ fn baseline_may_name_files_that_are_gone() {
         out(&o)
     );
 }
+
+#[test]
+fn a_second_latex_export_keeps_the_same_picture() {
+    let dir = folder("latex-twice");
+    let png = include_bytes!("../../tegas-render/tests/latex/pic.png");
+    std::fs::write(dir.join("pic.png"), png).unwrap();
+    let text = GOOD.replace("Why.", "![A view](pic.png)");
+    std::fs::write(dir.join("a.tegas"), text).unwrap();
+    for name in ["one.tex", "two.tex"] {
+        let made = tegas(&["export", "latex", "a.tegas", "-o", name], &dir);
+        assert_eq!(status(&made), 0, "{}", out(&made));
+    }
+    // Another picture under the name is still not replaced.
+    let copy = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("image-")
+        })
+        .unwrap();
+    std::fs::write(&copy, b"other").unwrap();
+    let made = tegas(&["export", "latex", "a.tegas", "-o", "three.tex"], &dir);
+    assert_ne!(status(&made), 0);
+    assert_eq!(std::fs::read(&copy).unwrap(), b"other");
+}

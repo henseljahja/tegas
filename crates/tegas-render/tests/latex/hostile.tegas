@@ -13,6 +13,8 @@ status: accepted
 
 *\\end\{x\} $* and **\}\{ %** and `\input{x} $ % # } {` and `a_b` if quoted.
 
+Read this\![x](https://a.example/x) and [y](https://a.example/?a&amp;b).
+
 [\} \\input\{y\} \#%](https://a.example/a_b%20c?d=1&e=#f~^$) and [x](https://a.example/%7B$$).
 
 ![\] \\input\{z\} %](pic.png)

@@ -172,6 +172,17 @@ impl Draft {
         out.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
+    /// The description of a picture, which may not be empty.
+    fn description(&mut self, alt: &str) -> String {
+        let alt = clean(alt).trim().to_string();
+        if alt.is_empty() {
+            self.drop_note("A picture has no description. Write one");
+            "Picture".to_string()
+        } else {
+            alt
+        }
+    }
+
     fn block(&mut self, text: &str) {
         if !text.is_empty() {
             self.body.push_str(text);
@@ -369,6 +380,16 @@ fn plain(runs: &[Run]) -> String {
         .collect()
 }
 
+/// A fence that no line of the text closes.
+fn fence(text: &str) -> String {
+    let longest = text
+        .lines()
+        .map(|l| l.trim_start().bytes().take_while(|&b| b == b'`').count())
+        .max()
+        .unwrap_or(0);
+    "`".repeat((longest + 1).max(3))
+}
+
 pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
     let mut draft = Draft::default();
     let lang = read.lang;
@@ -377,17 +398,15 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
     // Open list markers: their width, for the indentation of what follows.
     let mut list: Vec<usize> = Vec::new();
     let mut in_list = false;
+    // The last number at each level of the list that is open.
+    let mut numbers: Vec<u32> = Vec::new();
     let flush = |draft: &mut Draft, code: &mut Vec<String>| {
         if code.is_empty() {
             return;
         }
-        let longest = code
-            .iter()
-            .map(|l| l.trim_start().bytes().take_while(|&b| b == b'`').count())
-            .max()
-            .unwrap_or(0);
-        let fence = "`".repeat((longest + 1).max(3));
-        draft.block(&format!("{fence}\n{}\n{fence}", code.join("\n")));
+        let text = code.join("\n");
+        let fence = fence(&text);
+        draft.block(&format!("{fence}\n{text}\n{fence}"));
         code.clear();
     };
     for block in read.blocks {
@@ -401,24 +420,13 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                     .chars()
                     .filter(|&c| c == '\t' || c == '\n' || !value::is_forbidden(c))
                     .collect();
-                let longest = text
-                    .lines()
-                    .map(|l| l.trim_start().bytes().take_while(|&b| b == b'`').count())
-                    .max()
-                    .unwrap_or(0);
-                let fence = "`".repeat((longest + 1).max(3));
+                let fence = fence(&text);
                 let end = if text.is_empty() { "" } else { "\n" };
                 draft.block(&format!("{fence}{language}\n{text}{end}{fence}"));
             }
             Block::Picture { alt, path } => {
                 in_list = false;
-                let alt = clean(&alt).trim().to_string();
-                let alt = if alt.is_empty() {
-                    draft.drop_note("A picture has no description. Write one");
-                    "Picture".to_string()
-                } else {
-                    alt
-                };
+                let alt = draft.description(&alt);
                 draft.drop_note(format!("A picture is not copied. Attach its file: {path}"));
                 draft.block(&format!("![{}]({path})", escape(&alt)));
             }
@@ -454,11 +462,26 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 }
                 if !in_list {
                     list.clear();
+                    numbers.clear();
                 }
                 let level = level.min(list.len()).min(5);
                 list.truncate(level);
                 let indent: usize = list.iter().sum();
-                let marker = number.map_or("- ".to_string(), |n| format!("{n}. "));
+                numbers.resize(level + 1, 0);
+                let marker = match number {
+                    // A numbered list starts at 1 and counts up (T1305).
+                    Some(wanted) => {
+                        numbers[level] = numbers[level].saturating_add(1);
+                        if numbers[level] != wanted {
+                            draft.drop_note("A numbered list was numbered again from 1");
+                        }
+                        format!("{}. ", numbers[level])
+                    }
+                    None => {
+                        numbers[level] = 0;
+                        "- ".to_string()
+                    }
+                };
                 list.push(marker.len());
                 in_list = true;
                 draft.block(&format!(
@@ -485,13 +508,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             } => {
                 in_list = false;
                 let path = format!("image-{}.{kind}", draft.files.len() + 1);
-                let alt = clean(&alt).trim().to_string();
-                let alt = if alt.is_empty() {
-                    draft.drop_note("A picture has no description. Write one");
-                    "Picture".to_string()
-                } else {
-                    alt
-                };
+                let alt = draft.description(&alt);
                 draft.block(&format!("![{}]({path})", escape(&alt)));
                 draft.files.push((path, bytes));
             }

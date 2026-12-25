@@ -71,6 +71,21 @@ pub enum Accent {
     Underline,
 }
 
+impl Accent {
+    /// The combining mark of the accent. A line over or under is not one.
+    pub fn mark(self) -> Option<char> {
+        match self {
+            Accent::Hat => Some('\u{302}'),
+            Accent::Bar => Some('\u{304}'),
+            Accent::Vector => Some('\u{20d7}'),
+            Accent::Tilde => Some('\u{303}'),
+            Accent::Dot => Some('\u{307}'),
+            Accent::Ddot => Some('\u{308}'),
+            Accent::Overline | Accent::Underline => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Space {
     Thin,

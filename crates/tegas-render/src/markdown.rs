@@ -13,7 +13,7 @@ use crate::RenderError;
 fn escape(text: &str, out: &mut String) {
     for c in text.chars() {
         match c {
-            '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '&' | '~' | '|' | '$' | '#' => {
+            '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '&' | '~' | '|' | '$' | '#' | '!' => {
                 out.push('\\');
                 out.push(c);
             }
@@ -41,9 +41,13 @@ fn backticks(text: &str) -> usize {
     text.split(|c| c != '`').map(str::len).max().unwrap_or(0)
 }
 
-fn address(url: &str, out: &mut String) {
+/// An address in a link. Markdown reads `&amp;` and its kind there. The name of
+/// a `file` is also percent decoded, but a URL already is encoded.
+fn address(url: &str, file: bool, out: &mut String) {
     for c in url.chars() {
         match c {
+            '&' => out.push_str("&amp;"),
+            '%' if file => out.push_str("%25"),
             ' ' | '(' | ')' | '<' | '>' | '\\' | '|' | '"' => {
                 let _ = write!(out, "%{:02X}", u32::from(c));
             }
@@ -80,7 +84,7 @@ fn inline(nodes: &[Node], cell: bool, out: &mut String) {
                 out.push('[');
                 inline(c, cell, out);
                 out.push_str("](");
-                address(url, out);
+                address(url, false, out);
                 out.push(')');
             }
             Node::Anchor(_) => {}
@@ -190,7 +194,7 @@ fn block(block: &Block) -> String {
             out.push_str("![");
             escape(alt, &mut out);
             out.push_str("](");
-            address(path, &mut out);
+            address(path, true, &mut out);
             out.push(')');
         }
         Block::Table { columns, rows } => table(columns, rows, &mut out),

@@ -122,7 +122,34 @@ impl Read {
             .and_then(|l| l.strip_suffix('`'))
             .unwrap_or(latex);
         let latex = latex.split(['\n', '\r']).collect::<Vec<_>>().join(" ");
-        self.run(latex.trim(), false, Some(block));
+        let latex = latex.trim();
+        // A backtick would close the code span that holds a formula.
+        if latex.contains('`') {
+            self.odd("a formula with a backtick is kept as text");
+            let mark = if block { "$$" } else { "$" };
+            self.run(&format!("{mark}{latex}{mark}"), false, None);
+            return;
+        }
+        self.run(latex, false, Some(block));
+    }
+
+    /// A tag inside a line. The text on both sides must not become one word.
+    fn inline_html(&mut self, tag: &str) {
+        if tag.starts_with("<!--") {
+            self.odd("HTML");
+            return;
+        }
+        let name: String = tag
+            .trim_start_matches(['<', '/'])
+            .chars()
+            .take_while(char::is_ascii_alphanumeric)
+            .collect();
+        if name.eq_ignore_ascii_case("br") {
+            self.run(" ", false, None);
+        } else {
+            self.odd("an HTML tag inside a line is kept as text");
+            self.run(tag, false, None);
+        }
     }
 
     /// Ends the runs that are open as a paragraph, heading or nothing.
@@ -243,11 +270,6 @@ impl Read {
                 self.flush();
                 self.odd("HTML");
             }
-            Tag::MetadataBlock(_) => {
-                self.flush();
-                self.odd("the metadata at the top");
-                self.code = Some(("metadata".into(), String::new()));
-            }
             // Not turned on.
             _ => {}
         }
@@ -275,6 +297,9 @@ impl Read {
                         .is_some();
                 let beside_text = self.runs.iter().any(|r| !r.text.trim().is_empty());
                 if usable && !beside_text && self.alone.is_none() {
+                    if let Some(link) = self.link.clone() {
+                        self.odd(&format!("the link of a picture: {link}"));
+                    }
                     self.alone = Some((path, alt));
                 } else {
                     self.odd(&format!("a picture: {dest}"));
@@ -301,7 +326,6 @@ impl Read {
                     self.code_block(language, text);
                 }
             }
-            TagEnd::MetadataBlock(_) => self.code = None,
             TagEnd::TableCell => {
                 if let Some((path, alt)) = self.alone.take() {
                     self.odd(&format!("a picture in a table: {path}"));
@@ -328,6 +352,24 @@ impl Read {
     }
 }
 
+/// The text after the metadata at the very top, if it has some. The parser
+/// would also take two rules in the body for metadata, and drop what is between.
+fn after_metadata(text: &str) -> Option<&str> {
+    let mut lines = text.split_inclusive('\n');
+    let first = lines.next()?;
+    if first.trim_end() != "---" || lines.clone().next()?.trim().is_empty() {
+        return None;
+    }
+    let mut length = first.len();
+    for line in lines {
+        length += line.len();
+        if matches!(line.trim_end(), "---" | "...") {
+            return Some(&text[length..]);
+        }
+    }
+    None
+}
+
 pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
     if bytes.len() > tegas_core::MAX_BYTES {
         return Err(OfficeError::new("The file is too large"));
@@ -338,9 +380,15 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
-        | Options::ENABLE_MATH
-        | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
+        | Options::ENABLE_MATH;
     let mut read = Read::default();
+    let text = match after_metadata(text) {
+        Some(body) => {
+            read.odd("the metadata at the top");
+            body
+        }
+        None => text,
+    };
     for event in Parser::new_ext(text, options) {
         match event {
             Event::Start(tag) => read.start(tag)?,
@@ -353,7 +401,8 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
             Event::InlineMath(t) => read.formula(&t, false),
             Event::DisplayMath(t) => read.formula(&t, true),
             Event::SoftBreak | Event::HardBreak => read.run(" ", false, None),
-            Event::Html(_) | Event::InlineHtml(_) => read.odd("HTML"),
+            Event::Html(_) => read.odd("HTML"),
+            Event::InlineHtml(tag) => read.inline_html(&tag),
             Event::Rule => {
                 read.flush();
                 read.odd("a horizontal line");

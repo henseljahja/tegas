@@ -21,8 +21,12 @@ fn main() {
             format!("{}.html", cases::SAMPLES[index - n].0)
         } else if index == 2 * n {
             "signature-page.pdf".into()
-        } else {
+        } else if index == 2 * n + 1 {
             "maths-constructs.pdf".into()
+        } else if index == 2 * n + 2 {
+            "maths-nested.pdf".into()
+        } else {
+            "maths-too-tall.txt".into()
         };
         std::fs::write(dir.join(name), outputs::output(index).unwrap()).unwrap();
     }

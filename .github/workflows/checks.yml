@@ -267,8 +267,15 @@ jobs:
         if: "!cancelled()"
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends texlive-luatex texlive-xetex texlive-latex-recommended texlive-latex-base texlive-fonts-recommended lmodern
+          sudo apt-get install -y -qq --no-install-recommends texlive-luatex texlive-xetex texlive-latex-recommended texlive-latex-base texlive-fonts-recommended texlive-fonts-extra lmodern poppler-utils
           scripts/check-latex.sh target/release/tegas out/latex
+      # To look at the pages.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: "!cancelled()"
+        with:
+          name: latex-pdfs
+          path: out/latex/*/*.pdf
+          retention-days: 7
       - name: YAML, TOML, OpenAPI and JSON Schema readers
         if: "!cancelled()"
         run: '"$RUNNER_TEMP/venv/bin/python" scripts/check-outputs.py out/data'

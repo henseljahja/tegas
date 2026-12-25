@@ -42,18 +42,12 @@ fn hostile_text_adds_no_latex_command() {
     let (report, theme, files) = parts();
     let made = render_latex(&report, &theme, &files).unwrap();
     let used = commands(&made.tex);
-    for name in [
-        "input",
-        "write",
-        "item[",
-        "end{verbatim}",
-        "immediate",
-        "csname",
-        "catcode",
-        "def",
-    ] {
+    for name in ["input", "write", "immediate", "csname", "catcode", "def"] {
         assert!(!used.contains(name), "\\{name} is in\n{}", made.tex);
     }
+    // Not command names, so `commands` cannot see them.
+    assert!(!made.tex.contains(r"\item["), "{}", made.tex);
+    assert!(!made.tex.contains(r"\end{verbatim"), "{}", made.tex);
     assert_eq!(made.tex.matches(r"\end{document}").count(), 1);
     assert!(!made.tex.contains("verbatim}"));
     assert!(!made.tex.contains("^^"));
@@ -91,4 +85,89 @@ fn hostile_text_adds_no_markdown_or_html() {
     }
     assert!(text.contains("\\<script\\>"), "{text}");
     assert!(text.contains("````\n\\end{verbatim}"), "{text}");
+    // A `!` before a link would make a picture of it.
+    assert!(text.contains("\\![x](https://a.example/x)"), "{text}");
+    assert!(text.contains("(https://a.example/?a&amp;amp;b)"), "{text}");
+}
+
+/// The LaTeX of a record whose context is `body`.
+fn latex(body: &str) -> Result<String, String> {
+    let source = format!("---\nformat: 1\nprofile: record@1.0\ntitle: A\ndate: 2026-12-24\nowner: B\nstatus: accepted\n---\n\n## Context\n\n{body}\n\n## Decision\n\nC.\n\n## Consequences\n\nD.\n");
+    let report = tegas_core::check(source.as_bytes(), &Default::default());
+    assert!(!report.has_errors(), "{:?}", report.diagnostics);
+    let id = tegas_theme::DEFAULT_THEME;
+    let theme = Theme::parse(id, tegas_theme::builtin_theme(id).unwrap()).unwrap();
+    render_latex(&report, &theme, &Attachments::new())
+        .map(|made| made.tex)
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn a_character_that_latex_cannot_show_stops_the_export() {
+    for (body, c) in [
+        ("A ✓ mark.", "✓"),
+        ("Cyrillic Ж.", "Ж"),
+        ("| A {text} |\n|---|\n| ✗ |", "✗"),
+        ("```\n漢\n```", "漢"),
+        (r"[`\text{α}`]{math}", "α"),
+    ] {
+        let error = latex(body).unwrap_err();
+        assert!(error.contains(c), "{body}: {error}");
+        assert!(error.contains("U+"), "{error}");
+    }
+    let fine = latex("Café — “naïve” €5.").unwrap();
+    assert!(fine.contains("naïve"), "{fine}");
+}
+
+#[test]
+fn formulas_use_a_font_with_every_letter() {
+    let tex = latex(r"[`\mathbb{1} \mathcal{a}`]{math:block}").unwrap();
+    assert!(tex.contains(r"\usepackage{unicode-math}"), "{tex}");
+    assert!(
+        tex.contains(r"\setmathfont{STIXTwoMath-Regular.otf}"),
+        "{tex}"
+    );
+    assert!(!tex.contains("amssymb"), "{tex}");
+    assert!(!latex("No maths.").unwrap().contains("unicode-math"));
+}
+
+#[test]
+fn a_table_that_cannot_fit_stops_latex() {
+    let table = |columns: usize, value: &str| {
+        let head: String = (0..columns).map(|i| format!(" C{i} {{money}} |")).collect();
+        let row = format!(" {value} |").repeat(columns);
+        format!("|{head}\n|{}\n|{row}", "---|".repeat(columns))
+    };
+    for body in [
+        table(6, "IDR 150000000"),
+        table(13, "IDR 1500000"),
+        table(40, "IDR 1"),
+    ] {
+        let error = latex(&body).unwrap_err();
+        assert!(
+            error.contains("too wide") && error.contains("C0"),
+            "{error}"
+        );
+    }
+    latex(&table(3, "IDR 150000000")).unwrap();
+    latex(&table(5, "IDR 5")).unwrap();
+    // One wide value takes room from narrow columns.
+    let uneven = format!(
+        "| A {{text}} | B {{text}} | C {{text}} | D {{text}} | E {{text}} |\n|---|---|---|---|---|\n| {} | b | c | d | e |",
+        "x".repeat(24)
+    );
+    let tex = latex(&uneven).unwrap();
+    let widths: Vec<&str> = tex.split("p{").skip(1).take(5).collect();
+    assert!(widths[1..].iter().any(|w| *w != widths[0]), "{tex}");
+    assert!(!tex.contains(r"\allowbreak"), "{tex}");
+    // Long words break to fit. A money value never does.
+    let words = format!(
+        "| A {{text}} | B {{text}} | C {{money}} |\n|---|---|---|\n| {} | {} | IDR 150000000 |",
+        "x".repeat(60),
+        "y".repeat(60)
+    );
+    let tex = latex(&words).unwrap();
+    assert!(tex.contains(r"x\allowbreak{}x"), "{tex}");
+    assert!(tex.contains(r"\mbox{Rp"), "{tex}");
+    assert!(!tex.contains(r"0\allowbreak{}"), "{tex}");
 }

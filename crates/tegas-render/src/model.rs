@@ -14,6 +14,7 @@ use tegas_theme::{Locale, Theme, DEFAULT_THEME};
 
 use crate::RenderError;
 
+#[derive(Clone)]
 pub(crate) enum Node {
     Text(String),
     Code(String),
@@ -32,6 +33,7 @@ pub(crate) enum Node {
     Math(Box<Formula>),
 }
 
+#[derive(Clone)]
 pub(crate) struct Formula {
     pub tree: Vec<math::Node>,
     /// The source, for readers that cannot show maths.

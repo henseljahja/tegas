@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256};
 
 mod html;
 mod latex;
+mod latex_font;
 mod markdown;
 mod mathml;
 mod model;
@@ -82,6 +83,8 @@ pub enum RenderError {
     TooLarge(&'static str),
     /// Something does not fit on the page, so it would be cut off.
     DoesNotFit(&'static str),
+    /// The LaTeX file would not show the whole document.
+    Latex(String),
     /// The PDF engine refused.
     Engine(String),
     /// The PDF to add a page to cannot be read.
@@ -106,6 +109,7 @@ impl fmt::Display for RenderError {
             TooLarge(why) => write!(f, "The document is too big for PDF export. {why}"),
             DoesNotFit(why) => write!(f, "The PDF cannot be made without losing content. {why}"),
             Engine(why) => write!(f, "The PDF cannot be made: {why}"),
+            Latex(why) => f.write_str(why),
             Pdf(why) => write!(f, "The PDF cannot be read: {why}"),
         }
     }

@@ -156,24 +156,16 @@ fn node(n: &Node, block: bool, out: &mut String) {
         }
         Node::Text(words) => run("<m:nor/>", words, out),
         Node::Accent(accent, body) => {
-            let mark = match accent {
-                Accent::Hat => '\u{302}',
-                Accent::Bar => '\u{304}',
-                Accent::Vector => '\u{20d7}',
-                Accent::Tilde => '\u{303}',
-                Accent::Dot => '\u{307}',
-                Accent::Ddot => '\u{308}',
-                Accent::Overline | Accent::Underline => {
-                    let side = if *accent == Accent::Overline {
-                        "top"
-                    } else {
-                        "bot"
-                    };
-                    let _ = write!(out, "<m:bar><m:barPr><m:pos m:val=\"{side}\"/></m:barPr>");
-                    part("e", body, block, out);
-                    out.push_str("</m:bar>");
-                    return;
-                }
+            let Some(mark) = accent.mark() else {
+                let side = if *accent == Accent::Overline {
+                    "top"
+                } else {
+                    "bot"
+                };
+                let _ = write!(out, "<m:bar><m:barPr><m:pos m:val=\"{side}\"/></m:barPr>");
+                part("e", body, block, out);
+                out.push_str("</m:bar>");
+                return;
             };
             let _ = write!(out, "<m:acc><m:accPr><m:chr m:val=\"{mark}\"/></m:accPr>");
             part("e", body, block, out);
@@ -267,10 +259,18 @@ fn set(properties: Option<Xml>, name: &str) -> bool {
 
 struct Reader {
     out: String,
+    /// A plain space stood after a digit.
+    space: bool,
+    /// Inside `m:eqArr`, where `&` marks the place that lines align at.
+    marks: bool,
 }
 
 impl Reader {
     fn push(&mut self, text: &str) -> Result<(), Unsaid> {
+        // Without this, `2 3` would read as 23.
+        if std::mem::take(&mut self.space) && text.starts_with(|c: char| c.is_ascii_digit()) {
+            self.out.push_str("\\,");
+        }
         self.out.push_str(text);
         // Far above the limit of a formula, to bound the work.
         if self.out.len() > 4 * math::MAX_CHARS {
@@ -291,7 +291,11 @@ impl Reader {
 
     fn sign(&mut self, c: char) -> Result<(), Unsaid> {
         match c {
-            ' ' | '\u{200b}' => Ok(()),
+            ' ' => {
+                self.space |= self.out.ends_with(|c: char| c.is_ascii_digit());
+                Ok(())
+            }
+            '\u{200b}' => Ok(()),
             '−' | '-' => self.push("-"),
             '∗' => self.push("*"),
             '′' => self.push("'"),
@@ -324,6 +328,21 @@ impl Reader {
         if text.is_empty() {
             return Ok(());
         }
+        if self.marks && !set(properties, "lit") {
+            for (i, part) in text.split('&').enumerate() {
+                if i > 0 {
+                    self.push("&")?;
+                }
+                if !part.is_empty() {
+                    self.shown(properties, part)?;
+                }
+            }
+            return Ok(());
+        }
+        self.shown(properties, &text)
+    }
+
+    fn shown(&mut self, properties: Option<Xml>, text: &str) -> Result<(), Unsaid> {
         if set(properties, "nor") {
             self.push("\\text{")?;
             for c in text.chars() {
@@ -361,13 +380,13 @@ impl Reader {
             _ => None,
         };
         match styled {
-            Some("mathrm") if math::is_function(&text) => self.command(&text),
+            Some("mathrm") if math::is_function(text) => self.command(text),
             Some("mathrm") if text.len() > 1 && text.chars().all(|c| c.is_ascii_alphabetic()) => {
                 self.push("\\operatorname{")?;
-                self.push(&text)?;
+                self.push(text)?;
                 self.push("}")
             }
-            Some("mathrm") if text.chars().all(|c| c.is_ascii_digit()) => self.push(&text),
+            Some("mathrm") if text.chars().all(|c| c.is_ascii_digit()) => self.push(text),
             Some(name) => {
                 if !plain {
                     return Err(format!("a style on `{text}`"));
@@ -375,7 +394,7 @@ impl Reader {
                 self.push("\\")?;
                 self.push(name)?;
                 self.push("{")?;
-                self.push(&text)?;
+                self.push(text)?;
                 self.push("}")
             }
             None => {
@@ -411,6 +430,29 @@ impl Reader {
         self.push("{")?;
         self.inside(node, name)?;
         self.push("}")
+    }
+
+    /// The base of a limit. Only a large operator takes one; a script on
+    /// anything else would sit at its corner and say something else.
+    fn operator(&mut self, node: Xml) -> Result<(), Unsaid> {
+        let start = self.out.len();
+        self.inside(node, "e")?;
+        let takes = |n: &Node| match n {
+            Node::Symbol(c) => takes_limits(*c),
+            Node::Operator { limits, .. } => *limits,
+            _ => false,
+        };
+        let fits = math::parse(&self.out[start..], true).is_ok_and(|tree| match tree.as_slice() {
+            // The lower limit is already written, inside the upper one.
+            [Node::Attach { base, .. }] => takes(base),
+            [one] => takes(one),
+            _ => false,
+        });
+        if fits {
+            Ok(())
+        } else {
+            Err("a limit on something that is not a large operator".into())
+        }
     }
 
     /// The base of a script, in braces unless it is one token.
@@ -542,7 +584,13 @@ impl Reader {
                     }
                 } else if let Some(degree) = degree {
                     self.push("[")?;
+                    let start = self.out.len();
                     self.sequence(degree)?;
+                    // A `]` inside would end the index.
+                    if self.out[start..].contains(']') {
+                        self.out.insert(start, '{');
+                        self.push("}")?;
+                    }
                     self.push("]")?;
                 }
                 self.braced(node, "e")
@@ -563,12 +611,12 @@ impl Reader {
                 self.top(node, "sup")
             }
             "limLow" => {
-                self.inside(node, "e")?;
+                self.operator(node)?;
                 self.push("_")?;
                 self.braced(node, "lim")
             }
             "limUpp" => {
-                self.inside(node, "e")?;
+                self.operator(node)?;
                 self.top(node, "lim")
             }
             "nary" => {
@@ -598,30 +646,37 @@ impl Reader {
             }
             "d" => self.fenced(node),
             "m" => {
-                let aligned = child(node, "mPr")
+                // `aligned` puts its columns right and left in turn.
+                let sides: Vec<&str> = child(node, "mPr")
                     .and_then(|p| child(p, "mcs"))
-                    .and_then(|p| child(p, "mc"))
-                    .and_then(|p| child(p, "mcPr"))
-                    .is_some_and(|p| val(Some(p), "mcJc") == Some("right"));
+                    .into_iter()
+                    .flat_map(|columns| children(columns, "mc"))
+                    .flat_map(|column| {
+                        let properties = child(column, "mcPr");
+                        let count = val(properties, "count").and_then(|c| c.parse().ok());
+                        let side = val(properties, "mcJc").unwrap_or("center");
+                        std::iter::repeat_n(side, count.unwrap_or(1).min(math::MAX_SIDE))
+                    })
+                    .take(math::MAX_SIDE)
+                    .collect();
+                let aligned = !sides.is_empty()
+                    && sides
+                        .iter()
+                        .zip(["right", "left"].iter().cycle())
+                        .all(|(side, wanted)| side == wanted);
                 let name = if aligned { "aligned" } else { "matrix" };
                 self.environment(name, &rows(node))
             }
             "eqArr" => {
-                // A run that is only `&` marks where the lines align.
                 self.push("\\begin{aligned}")?;
+                let outer = std::mem::replace(&mut self.marks, true);
                 for (i, row) in children(node, "e").enumerate() {
                     if i > 0 {
                         self.push("\\\\")?;
                     }
-                    for part in row.children().filter(Xml::is_element) {
-                        let text = child(part, "t").and_then(|t| t.text());
-                        if part.tag_name().name() == "r" && text == Some("&") {
-                            self.push("&")?;
-                        } else {
-                            self.element(part)?;
-                        }
-                    }
+                    self.sequence(row)?;
                 }
+                self.marks = outer;
                 self.push("\\end{aligned}")
             }
             "acc" => {
@@ -658,7 +713,11 @@ fn rows<'a, 'i>(matrix: Xml<'a, 'i>) -> Vec<Vec<Xml<'a, 'i>>> {
 
 /// The formula that an `m:oMath` shows, in the maths subset.
 pub(crate) fn read(node: Xml, block: bool) -> Result<String, Unsaid> {
-    let mut reader = Reader { out: String::new() };
+    let mut reader = Reader {
+        out: String::new(),
+        space: false,
+        marks: false,
+    };
     reader.sequence(node)?;
     let latex = reader.out.trim().to_string();
     if latex.contains(['`', '\n', '\r']) {
