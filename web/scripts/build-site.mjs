@@ -66,7 +66,7 @@ const fileOf = (part) => (typeof part === "string" ? part : part[0]);
 
 /** Where a path of the repository, with its anchor, is on the site. */
 function addresses() {
-  const map = new Map([["README.md", ""], ["profiles", "types/"], ["README.md#not-proven-yet", "status/"]]);
+  const map = new Map([["README.md", ""], ["profiles", "types/"], ["themes", "styles/"], ["README.md#not-proven-yet", "status/"]]);
   for (const page of PAGES) {
     for (const part of page.parts) {
       if (typeof part === "string") map.set(part, page.url);
@@ -174,8 +174,8 @@ const CSP = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'sel
 const DEMO_CSP = CSP + "; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
 
 const words = {
-  en: { skip: "Skip to content", main: "Main", docs: "Docs", types: "Document types", status: "Status", editor: "Editor", sign: "Open a sealed file", other: "Bahasa Indonesia", footer: "Tegas is open source under Apache 2.0.", security: "Security", spec: "Format", notProven: "Not proven yet", edit: "Edit this page" },
-  id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", editor: "Editor", sign: "Buka berkas tersegel", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
+  en: { skip: "Skip to content", main: "Main", docs: "Docs", types: "Document types", status: "Status", styles: "Styles", editor: "Editor", sign: "Open a sealed file", other: "Bahasa Indonesia", footer: "Tegas is open source under Apache 2.0.", security: "Security", spec: "Format", notProven: "Not proven yet", edit: "Edit this page" },
+  id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", styles: "Gaya", editor: "Editor", sign: "Buka berkas tersegel", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
 };
 
 const ROLES = { table: "table", thead: "rowgroup", tbody: "rowgroup", tr: "row", th: "columnheader", td: "cell" };
@@ -192,12 +192,14 @@ function logo(prefix, name, alt, width, height) {
 const by = (prefix) => `<a class="by" href="https://straventa.com" lang="en">An open source project by ${logo(prefix, "straventa", "Straventa", 115, 24)}</a>`;
 
 /** One whole page. `url` is its place under the site. */
-function page({ url, file = `${url}index.html`, lang = "en", title, description, content, prefix, source, csp = CSP, kind = "", start = "main" }) {
+function page({ url, twin, file = `${url}index.html`, lang = "en", title, description, content, prefix, source, csp = CSP, kind = "", start = "main" }) {
   const w = words[lang];
   const home = url === "" || url === "id/";
   const link = (path, label, more = "") =>
     `<a href="${prefix}${path}"${url.startsWith(path) && path && !path.startsWith("app/") ? ` aria-current="${url === path ? "page" : "true"}"` : ""}${more}>${label}</a>`;
-  const other = lang === "id" ? "" : "id/";
+  // The same page in the other language, where there is one.
+  const pair = twin ?? (home ? (lang === "id" ? "" : "id/") : undefined);
+  const otherLang = lang === "id" ? "en" : "id";
   const alternates = home
     ? `<link rel="alternate" hreflang="en" href="${SITE}">\n<link rel="alternate" hreflang="id" href="${SITE}id/">\n<link rel="alternate" hreflang="x-default" href="${SITE}">\n<meta property="og:locale:alternate" content="${lang === "id" ? "en_US" : "id_ID"}">\n`
     : "";
@@ -237,7 +239,7 @@ ${link("status/", w.status)}
 ${link("app/editor.html", w.editor)}
 ${link("app/", w.sign)}
 <a href="${REPO}">GitHub</a>
-${home ? `<a href="${prefix}${other || "./"}" lang="${lang === "id" ? "en" : "id"}" hreflang="${lang === "id" ? "en" : "id"}">${w.other}</a>` : `<a href="${prefix}id/" lang="id" hreflang="id">${w.other}</a>`}
+${pair !== undefined ? `<a href="${prefix}${pair || "./"}" lang="${otherLang}" hreflang="${otherLang}">${w.other}</a>` : `<a href="${prefix}id/" lang="id" hreflang="id">${w.other}</a>`}
 </nav>
 </header>
 <main id="main" tabindex="-1">
@@ -437,6 +439,8 @@ async function homePage(lang, core, engine, pdfjs, pictures) {
       let html = render(part, source, prefix, { seen, names: lang === "id" ? ["Kode", "Tabel"] : undefined });
       // The first part is about the outputs: show some after its table.
       if (index === 0) html = html.replace("</table></div>", `$&${shownPages(keys, prefix, pictures)}`);
+      // The Indonesian home page leads to the Indonesian page of styles.
+      html = html.replaceAll(`href="${prefix}styles/"`, `href="${prefix}${url}styles/"`);
       return `<section class="band">\n${html}</section>`;
     })
     .join("\n")
@@ -543,6 +547,52 @@ async function gallery(engine, pdfjs) {
   return pictures;
 }
 
+/** One card for each style, with the pictures that the editor shows and the
+ * same names, in both languages. */
+async function stylesPage(lang) {
+  const { translate } = await import("../src/i18n.ts");
+  const url = lang === "id" ? "id/styles/" : "styles/";
+  const prefix = depth(url);
+  const words = {
+    en: {
+      title: "Styles",
+      lead: "A style changes how a document looks. The words stay the same. Each picture is the first page of one sample, drawn by the same PDF engine as the command. Names and values are made up.",
+      how: `Name a style in the front matter, such as <code>theme: formal@1.0</code>, or choose it in the Style tab of the <a href="${prefix}app/editor.html">editor</a>. <code>tegas themes</code> lists them. PDF shows all of a style. HTML and Word show it in a simpler way.`,
+      alt: "First page of the sample in the style",
+    },
+    id: {
+      title: "Gaya",
+      lead: "Gaya mengubah tampilan dokumen. Isinya tetap sama. Setiap gambar adalah halaman pertama satu contoh, digambar oleh mesin PDF yang sama dengan perintahnya. Nama dan nilainya rekaan.",
+      how: `Tulis gaya di bagian awal dokumen, misalnya <code>theme: formal@1.0</code>, atau pilih di tab Gaya pada <a href="${prefix}app/editor.html">editor</a>. <code>tegas themes</code> menampilkan daftarnya. PDF menampilkan gaya secara penuh. HTML dan Word menampilkannya lebih sederhana.`,
+      alt: "Halaman pertama contoh dengan gaya",
+    },
+  }[lang];
+  const ids = read("themes/SHA256SUMS").trim().split("\n").map((line) => line.split("  ")[1].replace(".json", ""));
+  // The default style first, as in the editor.
+  ids.sort((a, b) => Number(b.startsWith("straventa@")) - Number(a.startsWith("straventa@")) || a.localeCompare(b));
+  const cards = ids.map((id) => {
+    const slug = id.split("@")[0];
+    const name = escape(translate(lang, `styleName_${slug}`));
+    return `<li>
+<img src="${prefix}assets/styles/${slug}.png" width="240" height="339" loading="lazy" alt="${words.alt} ${name}">
+<h2 id="${slug}">${name}</h2>
+<p>${escape(translate(lang, `styleFor_${slug}`))}</p>
+<p><code class="tag">${id}</code></p>
+</li>`;
+  });
+  page({
+    url,
+    lang,
+    twin: lang === "id" ? "styles/" : "id/styles/",
+    title: `${words.title} · Tegas`,
+    description: words.lead,
+    content: `<h1>${words.title}</h1>\n<p class="lead">${words.lead}</p>\n<p>${words.how}</p>\n<ul class="gallery styles">\n${cards.join("\n")}\n</ul>`,
+    prefix,
+    source: "web/scripts/build-site.mjs",
+    kind: "plain",
+  });
+}
+
 /** A few real pages, for the home page. */
 function shownPages(keys, prefix, pictures) {
   const items = ["contract@1.0", "minutes@1.0", "uat@1.0"].map((id) => {
@@ -573,6 +623,7 @@ function assets() {
   });
   write("assets/site.css", faces.join("") + read("web/src/tokens.css") + read("web/site/site.css"));
   for (const file of readdirSync(join(root, "brand"))) copy(`brand/${file}`, `assets/${file}`);
+  for (const file of readdirSync(join(web, "public/styles")).filter((n) => n.endsWith(".png"))) copy(`web/public/styles/${file}`, `assets/styles/${file}`);
   copy("web/site/og.png", "assets/og.png");
   copy("web/site/demo.js", "assets/demo.js");
   copy("web/src/unpack.js", "assets/unpack.js");
@@ -588,6 +639,7 @@ async function build() {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const pictures = await gallery(engine, pdfjs);
   for (const lang of ["en", "id"]) await homePage(lang, core, engine, pdfjs, pictures);
+  for (const lang of ["en", "id"]) await stylesPage(lang);
   for (const entry of PAGES) markdownPage(entry);
   docsIndex();
   page({
@@ -612,7 +664,7 @@ async function build() {
 <body><p>The editor is at <a href="./app/editor.html">app/editor.html</a>.</p></body>
 </html>
 `);
-  const urls = ["", "id/", "docs/", "types/", ...PAGES.map((p) => p.url)];
+  const urls = ["", "id/", "styles/", "id/styles/", "docs/", "types/", ...PAGES.map((p) => p.url)];
   write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join("\n")}

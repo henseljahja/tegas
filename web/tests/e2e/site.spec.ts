@@ -114,6 +114,32 @@ test("a document page, the gallery and the editor link", async ({ page }) => {
   await fits(page);
 });
 
+test("the home page leads to the styles, in both languages", async ({ page }) => {
+  const styles = readdirSync("public/styles").filter((name) => name.endsWith(".png"));
+  expect(styles.length).toBe(11);
+  for (const [home, link, path, heading] of [
+    ["", "See the styles", "styles/", "Styles"],
+    ["id/", "Lihat gayanya", "id/styles/", "Gaya"],
+  ]) {
+    await page.goto(`${SITE}/tegas/${home}`);
+    await expect(page.locator("main")).toContainText("LaTeX");
+    await fits(page);
+    await page.getByRole("link", { name: link }).click();
+    await expect(page).toHaveURL(`${SITE}/tegas/${path}`);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await branded(page);
+    const pictures = page.locator(".gallery img");
+    await expect(pictures).toHaveCount(styles.length);
+    for (const picture of await pictures.all()) {
+      await picture.scrollIntoViewIfNeeded();
+      await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(240);
+    }
+    await fits(page);
+  }
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(`${SITE}/tegas/styles/`);
+});
+
 test("the app, which can be hosted alone, holds the licences of its fonts", async ({ request }) => {
   for (const name of ["newsreader", "hanken-grotesk", "jetbrains-mono"]) {
     const licence = await request.get(`${SITE}/tegas/app/assets/LICENSE-${name}.txt`);

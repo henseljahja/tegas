@@ -1,5 +1,5 @@
 ---
-source-hash: 3fed364dc9bfb1a4
+source-hash: 10eb5c425aea675f
 title: Tegas: format dokumen yang diperiksa dan bisa ditandatangani
 description: Tegas adalah format dokumen bertipe yang ketat dan terbaca seperti Markdown. Diperiksa sekali, diekspor ke banyak format, dan ditandatangani dengan login Anda sendiri.
 headline: Satu sumber yang diperiksa untuk semua keluaran, dan bisa ditandatangani.
@@ -58,6 +58,12 @@ tegas export openapi api.tegas
 Kalau sebuah format tidak bisa menyatakan sesuatu di dokumen Anda, ekspor berhenti dengan pesan kesalahan. Berkas data dan API butuh bagian data atau API. Yang diperiksa adalah tipe, total, dan bagian wajib, bukan benar tidaknya sebuah pernyataan.
 
 [Lihat jenis dokumen](../../profiles)
+
+## Gaya, rumus, dan berkas lain
+
+Sebelas gaya siap pakai mengubah tampilan dokumen tanpa mengubah isinya. [Lihat gayanya](../../themes)
+
+Tegas sekarang punya rumus dengan notasi LaTeX, bisa mengimpor dan mengekspor Markdown, serta mengekspor tabel sebagai CSV dan dokumen sebagai `.tex`.
 
 ## Tanda tangan dengan login sendiri
 

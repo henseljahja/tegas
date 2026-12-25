@@ -151,6 +151,8 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 @media (min-width: 720px) { .beside:not([hidden]) { display: block; } }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--hair-2); margin-bottom: 12px; }
 .tabs button { min-height: 44px; padding: 0 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-2); font: 600 15px var(--sans); cursor: pointer; }
+/* Four tabs stay on one line on a phone. */
+@media (max-width: 559px) { .tabs { gap: 0; } .tabs button { padding: 0 8px; font-size: 14px; } }
 .count { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 6px; border-radius: var(--pill); background: var(--surface-2); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--signal); }
 .problems { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
@@ -163,7 +165,7 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 /* The Style tab: two cards in a row on a phone, more where there is room. No
  * sideways list, which would hide choices. */
 .style-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 560px) { .style-cards { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); } }
+@media (min-width: 560px) { .style-cards { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); } }
 .style-card { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid var(--hair-2); border-radius: var(--r-md); cursor: pointer; }
 .style-card img { display: block; width: 100%; height: auto; background: white; border: 1px solid var(--hair); }
 .style-name { display: flex; gap: 8px; align-items: flex-start; }

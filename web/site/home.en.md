@@ -57,6 +57,12 @@ A target that cannot say something in your document stops with an error. Data an
 
 [See the document types](../../profiles)
 
+## Styles, formulas and other files
+
+Eleven ready-made styles change how a document looks and leave its words as they are. [See the styles](../../themes)
+
+Tegas now has formulas in LaTeX notation, imports and exports Markdown, and exports tables as CSV and documents as `.tex`.
+
 ## Sign with your own login
 
 Several people can sign with their login at Google, Microsoft or another OpenID Connect provider. No server of ours is involved in signing.
