@@ -340,9 +340,13 @@ fn engine_problem(version: &str, age: EngineAge, code: Code, own: &str) -> Probl
             code,
             "The PDF was not made again, because there is no PDF engine here",
         ),
+        EngineAge::Newer => Problem::new(
+            code,
+            format!("The PDF was made by engine {version} and this one is {own}. Update Tegas to check it"),
+        ),
         _ => Problem::new(
             code,
-            format!("The PDF was made by engine {version} and this one is {own}. Use Tegas {version} to check it"),
+            format!("The PDF was made by engine {version} and this one is {own}. Build Tegas from the git tag engine-{version} to check it"),
         ),
     }
 }

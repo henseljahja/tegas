@@ -505,9 +505,11 @@ To check it, run: tegas verify final.pdf report.tegasx
 | another name | `custom` |
 
    A profile that cannot be read is one that breaks a rule of SPEC section 14, such as a member that is missing, wrong or unknown (14.1). It is `wrong` (S3002), unless it is `unknown`. A theme that breaks SPEC section 15 is `wrong`, unless it is `unknown`. For an `unknown` profile the rules are "not checked" if the program cannot read it.
-4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009 and the answer is "not checked", because nothing was compared. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007). A lower version that was released is "not checked", and the program names the release that can check it (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".
+4. The PDF. If the engine version is the program's own, make the PDF again and compare all bytes (S3006). If the engine fails, it is S3009 and the answer is "not checked", because nothing was compared. If step 2 or 3 found that the document, the profile or the theme cannot be used, the PDF is "not checked" (S3007). A higher version is "not checked" (S3007), and the program asks for an update. A lower version that was released is "not checked", and the program names the git tag to build it from (S3007). A lower version that never was released is S3008. A program without an engine says "not checked".
 
    The released engine versions are: `0.1.1`, `0.2.0`.
+
+   Each released engine version has a tag `engine-VERSION`, and the tag of the present one is made when the next one is added.
 5. Every signature (sections 4, 6, 9), then the count of the confirmed ones (section 10). A time stamp of an unconfirmed signature is not judged further than section 4.5. A missing signer is S4011, a missing author S4010, a rejection S4012, both decisions S4013.
 6. What the user asked for: the author's email (S3011), the profile (S3010). `--require-profile` is met only by that name in the state `released`, or `custom` if the name is not a released one.
 7. The final PDF, if there is one (12.2).
