@@ -171,6 +171,15 @@ def cms(signer, content, algorithm=ECDSA_SHA256, signed_with=hashes.SHA256, para
 
 def pdf_state(root, signer, hole_first=False, changed=False, **options):
     """The state that pdf_signature gives for one signature made with cms()."""
+    return pdf_answer(root, signer, hole_first, changed, **options)["state"]
+
+
+def pdf_without_signer(root, signer, beside, changed):
+    """The signature of `signer`, with `beside` in the place of its certificate."""
+    return pdf_answer(root, signer, changed=changed, shown=beside)
+
+
+def pdf_answer(root, signer, hole_first=False, changed=False, shown=None, **options):
     size = 8192
     spot = b"<" + b"0" * size + b">"
     head, between = b"%PDF\n", b"\n/ByteRange [0 %010d %010d %010d]\n"
@@ -180,11 +189,14 @@ def pdf_state(root, signer, hole_first=False, changed=False, **options):
     d = length if hole_first else 1
     line = between % (b, c, d)
     final = head + spot + line if hole_first else head + line + spot + b"\n"
-    blob = cms(signer, final[:b] + final[c:c + d] + b"x" * changed, **options).hex().encode()
+    blob = cms(signer, final[:b] + final[c:c + d] + b"x" * changed, **options)
+    if shown:
+        blob = edited(blob, [1, 0, 3], lambda _: wrap(0xA0, public_der(shown)))
+    blob = blob.hex().encode()
     final = final[:b + 1] + blob.ljust(size, b"0") + final[c - 1:]
     start = c if hole_first else 0
     match = re.search(rb"/ByteRange", final[start:])
-    return verify.pdf_signature(match, final, start, {"other": [root]}, 1_800_000_000)["state"]
+    return verify.pdf_signature(match, final, start, {"other": [root], "certified": [root]}, 1_800_000_000)
 
 
 def pdf_faults():
@@ -329,6 +341,114 @@ def chain_faults():
         yield f"{read} certificates are read, expected 20"
 
 
+def edited(data, path, change):
+    """`data` with the value at `path` changed, and the lengths around it made new."""
+    if not path:
+        return change(data)
+    tag, body, _ = verify.der(data)[0]
+    parts = [part[2] for part in verify.der(body)]
+    parts[path[0]] = edited(parts[path[0]], path[1:], change)
+    return wrap(tag, b"".join(parts))
+
+
+def outer_form_faults():
+    """Each value of the CMS has its tag, and nothing else follows (section 12.3)."""
+    signer = issue("signer", ec.generate_private_key(ec.SECP256R1()))
+    token = cms(signer, b"content", kind="1.2.840.113549.1.9.16.1.4", inside=True)
+    verify.Signed(token)
+    more = lambda value: wrap(value[0], verify.der(value)[0][1] + wrap(0x05, b""))
+    # SignedData is at 1, 0: its content at 2, its signer at 4, 0.
+    for about, path, change in (
+        ("a value in ContentInfo", [], more),
+        ("a value behind SignedData", [1], more),
+        ("a value in SignedData", [1, 0], more),
+        ("a value in the content info", [1, 0, 2], more),
+        ("a value behind the content", [1, 0, 2, 1], more),
+        ("a second SignerInfo", [1, 0, 4], more),
+        ("a value behind the signature", [1, 0, 4, 0], more),
+        ("a value in the signer's name", [1, 0, 4, 0, 1], more),
+        ("content that is no OCTET STRING", [1, 0, 2, 1, 0], lambda value: b"\x0c" + value[1:]),
+        ("a signature that is no OCTET STRING", [1, 0, 4, 0, 5], lambda value: b"\x03" + value[1:]),
+    ):
+        if not refuses(verify.Signed, edited(token, path, change)):
+            yield f"a time stamp with {about} is read"
+
+
+def public_der(pair):
+    return pair[0].public_bytes(serialization.Encoding.DER)
+
+
+def certificate_faults():
+    """What makes a certificate unreadable, and which links and roots count (sections 9, 12.3)."""
+    at = 1_800_000_000
+    key = lambda: ec.generate_private_key(ec.SECP256R1())
+    bad = lambda name: x509.UnrecognizedExtension(x509.ObjectIdentifier(name), b"\x05\x00")
+    root = issue("root", key(), None, ca())
+
+    # A value that no rule uses is not read, also in the certificate of the signer.
+    signer = issue("signer", key(), root, bad("2.5.29.17"))
+    if (state := pdf_state(root[0], signer)) != "confirmed":
+        yield f"PDF signature, a bad subject alternative name of the signer: {state}"
+    # A value that a rule uses and that cannot be read allows nothing.
+    signer = issue("signer", key(), root, bad("2.5.29.15"))
+    if (state := pdf_state(root[0], signer)) != "not-confirmed":
+        yield f"PDF signature, a bad key usage of the signer: {state}"
+    broken_ca = issue("broken", key(), None, bad("2.5.29.19"))
+    if verify.chains(issue("leaf", key(), broken_ca)[0], [], [broken_ca[0]], at):
+        yield "a CA with basic constraints that cannot be read issued a certificate"
+
+    # A signature whose own certificate is absent is read. It cannot be checked, but its digest can.
+    absent = issue("meterai absent", key(), root)
+    beside = issue("Root CA Indonesia", key())
+    for changed, want in ((False, "not-confirmed"), (True, "broken")):
+        got = pdf_without_signer(root[0], absent, beside, changed)
+        if (got["kind"], got["state"], got["subject"], got["covers-whole-file"]) != ("certified", want, None, True):
+            yield f"PDF signature without its certificate: {got}"
+
+    # An RSA link that names ECDSA is no link.
+    issuer = issue("rsa root", rsa.generate_private_key(65537, 2048), None, ca())
+    leaf = issue("leaf", key(), issuer)[0]
+    new = seq_of(oid_of(ECDSA_SHA256))
+    tbs = edited(leaf.tbs_certificate_bytes, [2], lambda _: new)
+    signature = issuer[1].sign(tbs, padding.PKCS1v15(), hashes.SHA256())
+    labelled = x509.load_der_x509_certificate(seq_of(tbs, new, wrap(0x03, b"\0" + signature)))
+    if verify.chains(labelled, [], [issuer[0]], at):
+        yield "an RSA link that names ECDSA is taken"
+
+    # An expired root beside its renewal: the order does not matter.
+    data = HERE.parents[1] / "crates/tegas-seal/tests/data"
+    old, new = (verify.read_root((data / f"renewed-{n}-root.der").read_bytes()) for n in ("old", "new"))
+    signed = verify.Signed((data / "renewed-signed.der").read_bytes())
+    for roots, want in (([old, new], True), ([new, old], True), ([old], False)):
+        if verify.chains(signed.signer, signed.certificates, roots, at) != want:
+            yield f"an expired root, {len(roots)} supplied: expected trusted {want}"
+
+    # Certificates signed with RSASSA-PSS are read, and no link rests on such a signature.
+    content = (data / "pair-content.txt").read_bytes()
+    pss_root = verify.read_root((data / "pss-root.der").read_bytes())
+    for name, want in (("pss-leaf-signed", False), ("pss-root-leaf-signed", True)):
+        signed = verify.Signed((data / f"{name}.der").read_bytes())
+        if signed.signer is None or refuses(signed.verify, content):
+            yield f"{name} cannot be read"
+        elif verify.chains(signed.signer, signed.certificates, [pss_root], at) != want:
+            yield f"{name}: expected trusted {want}"
+    signed = verify.Signed((data / "pss-token.der").read_bytes())
+    if refuses(signed.verify, signed.content) or verify.chains(signed.signer, signed.certificates, [pss_root], at):
+        yield "a time stamp of a certificate signed with RSASSA-PSS is not just unconfirmed"
+
+    # A root that cannot be used is S6011, never another error.
+    good = public_der(root)
+    unknown = good.replace(oid_of("1.2.840.10045.2.1"), oid_of("1.2.840.10045.2.9"))
+    for about, bytes_ in (("an unknown key algorithm", unknown), ("PEM text", b"-----BEGIN")):
+        try:
+            verify.read_root(bytes_)
+            code = None
+        except Exception as error:
+            code = getattr(error, "code", type(error).__name__)
+        if code != "S6011":
+            yield f"a root with {about}: {code}"
+
+
 def large_final_faults():
     """A final PDF over the limit of SEAL section 14."""
     out, problems = {"final-pdf": "not-checked"}, []
@@ -440,7 +560,7 @@ def main():
             print(f"{folder.name}: {text}")
         faults += bool(found)
     for text in [*list_faults(), *rule_faults(), *pdf_faults(), *path_faults(), *stamp_faults(),
-                 *chain_faults(), *large_final_faults()]:
+                 *chain_faults(), *outer_form_faults(), *certificate_faults(), *large_final_faults()]:
         print(text)
         faults += 1
     print(f"{len(folders)} cases, {faults} differ, {adjusted} with other codes for lack of a document engine.")
