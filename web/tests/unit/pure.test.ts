@@ -10,6 +10,7 @@ import { codeId, codeOf, sourceId, vouchedId } from "../../src/codes.ts";
 import { en, id, translate } from "../../src/i18n.ts";
 import { inAppBrowser } from "../../src/inapp.ts";
 import { parsePerson } from "../../src/people.ts";
+import { unpack } from "../../src/unpack.js";
 
 test("both languages have every text, with the same placeholders", () => {
   assert.deepEqual(Object.keys(id), Object.keys(en));
@@ -98,4 +99,11 @@ test("each example file that a template needs is there", () => {
   for (const name of samples.flatMap((s) => s.attachments ?? [])) {
     assert.ok(readFileSync(join(root, "web/src/examples", name)).length > 0, name);
   }
+});
+
+test("a browser that cannot unpack is told so", async (t) => {
+  const stream = globalThis.DecompressionStream;
+  t.after(() => (globalThis.DecompressionStream = stream));
+  Reflect.deleteProperty(globalThis, "DecompressionStream");
+  await assert.rejects(unpack("core_bg.wasm.gzip", "Use a newer browser."), /^Error: Use a newer browser\.$/);
 });

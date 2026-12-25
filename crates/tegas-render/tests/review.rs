@@ -254,7 +254,16 @@ fn golden_pdf_layout() {
         .unwrap();
     let now = format!("{layout}\n{}\n", layout_hash());
     let recorded = include_str!("golden/layout.txt");
-    // After raising `LAYOUT`: `TEGAS_BLESS=1 cargo test -p tegas-render`.
+    // After a change to the layout, raise `LAYOUT`, then run
+    // `TEGAS_BLESS=1 cargo test -p tegas-render`.
+    //
+    // A new or edited sample also changes the hash, though the engine lays out
+    // the same input as before. Do not raise `LAYOUT` for that, as it changes
+    // `engine_version`. TEGAS_BLESS refuses to write then, so put the new hash
+    // by hand on line 2 of `golden/layout.txt`. The failed test prints it as
+    // `left`. First check that it is the same on every system, and that the
+    // PDFs of the samples you did not touch are unchanged: compare the
+    // `SHA256SUMS` of the "PDF bytes" jobs before and after.
     if std::env::var_os("TEGAS_BLESS").is_some() {
         let same_layout = recorded.lines().next() == now.lines().next();
         assert!(

@@ -1,0 +1,8 @@
+{
+  "about": "An expense claim with only one signer.",
+  "spec": "14.3",
+  "format": "unchanged",
+  "attachments": [
+    "r1.png"
+  ]
+}

@@ -134,15 +134,18 @@ function peopleTable(author: PersonRow | Checked, signers: (PersonRow | Checked)
       ),
     ];
   };
+  // A phone shows a row on two lines, and Safari then forgets that this is a
+  // table unless the roles are written out.
+  const cell = { role: "cell" };
   const row = (p: PersonRow | Checked, role: Key) =>
     h(
       "tr",
-      {},
-      h("td", {}, p.name, h("small", {}, p.email), ...details(p)),
-      h("td", {}, t(role)),
+      { role: "row" },
+      h("td", cell, p.name, h("small", {}, p.email), ...details(p)),
+      h("td", cell, t(role)),
       h(
         "td",
-        {},
+        cell,
         h("span", { class: `state ${p.state}` }, t(stateText[p.state])),
         "reason" in p && p.reason ? h("small", { class: "reason", lang }, p.reason) : null,
       ),
@@ -152,9 +155,9 @@ function peopleTable(author: PersonRow | Checked, signers: (PersonRow | Checked)
     { class: "scroll" },
     h(
       "table",
-      { class: "people" },
-      h("thead", {}, h("tr", {}, ...(["person", "role", "status"] as const).map((k) => h("th", { scope: "col" }, t(k))))),
-      h("tbody", {}, row(author, "author"), ...signers.map((p) => row(p, "signer"))),
+      { class: "people", role: "table" },
+      h("thead", { role: "rowgroup" }, h("tr", { role: "row" }, ...(["person", "role", "status"] as const).map((k) => h("th", { scope: "col", role: "columnheader" }, t(k))))),
+      h("tbody", { role: "rowgroup" }, row(author, "author"), ...signers.map((p) => row(p, "signer"))),
     ),
     h("p", { class: "hint" }, `${t("nameByAuthor")}.`),
   );
@@ -270,6 +273,7 @@ function home(): Node[] {
       await openFile(file!, run);
     });
   });
+  openInput.className = "main";
   const mergeInput = fileInput(
     ".tegasx",
     (files) => {
@@ -675,7 +679,7 @@ function fileView(file: File_, tegas: Awaited<ReturnType<typeof core>>): Node[] 
       opened.attachments.length
         ? h(
             "ul",
-            {},
+            { class: "files" },
             ...opened.attachments.map((a) =>
               h(
                 "li",

@@ -2,6 +2,7 @@
 export const en = {
   skip: "Skip to content",
   navSign: "Sign",
+  unpackOld: "This browser cannot unpack the program files of Tegas. Use a newer version of Safari, Chrome, Edge or Firefox.",
   navEdit: "Editor",
   language: "Language",
   theme: "Theme",
@@ -217,6 +218,7 @@ export type Key = keyof typeof en;
 export const id: Record<Key, string> = {
   skip: "Langsung ke isi",
   navSign: "Tanda tangan",
+  unpackOld: "Peramban ini tidak bisa membuka berkas program Tegas. Pakai versi terbaru Safari, Chrome, Edge, atau Firefox.",
   navEdit: "Editor",
   language: "Bahasa",
   theme: "Tema",

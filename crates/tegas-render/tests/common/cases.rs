@@ -73,6 +73,30 @@ pub const SAMPLES: &[(&str, &str, &[&str])] = &[
     sample!("api-stock-rpc-en", []),
     sample!("config-web-kubernetes-en", []),
     sample!("config-aplikasi-id", []),
+    sample!("quotation-booking-en", []),
+    sample!("quotation-booking-id", []),
+    sample!("invoice-network-en", []),
+    sample!("invoice-kasir-id", []),
+    sample!("purchase-order-laptops-en", []),
+    sample!("purchase-order-laptops-id", []),
+    sample!("change-request-booking-en", []),
+    sample!("change-request-booking-id", []),
+    sample!("statement-of-work-booking-en", []),
+    sample!("statement-of-work-booking-id", []),
+    sample!("handover-laptops-en", []),
+    sample!("handover-laptops-id", []),
+    sample!("payment-receipt-en", []),
+    sample!("payment-receipt-id", []),
+    sample!(
+        "expense-claim-perjalanan-id",
+        [
+            "tiket-kereta.pdf",
+            "nota-hotel.pdf",
+            "nota-makan.pdf",
+            "bukti-uang-muka.pdf"
+        ]
+    ),
+    sample!("incident-review-checkout-en", []),
 ];
 
 /// Every construct of the maths subset. It is not a sample: it only has to give

@@ -1,0 +1,11 @@
+// The signing page and the editor on a host name of their own, as web/README.md
+// asks. Only web/dist/app is served, with its `_headers`; there is no server code.
+// No workflow deploys this: a person does (see web/README.md).
+{
+  "name": "tegas-sign",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "sign.straventa.com", "custom_domain": true }],
+  "assets": { "directory": "../../web/dist/app", "not_found_handling": "none" }
+}

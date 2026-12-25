@@ -1,0 +1,47 @@
+---
+format: 1
+profile: statement-of-work@1.0
+title: Lingkup pekerjaan: halaman pemesanan daring
+lang: id
+number: SOW/2026/09
+date: 2026-12-09
+client: PT Hotel Contoh Bahari
+vendor: PT Sampel Digital
+project: Halaman pemesanan daring
+start-date: 2027-01-04
+end-date: 2027-03-31
+value: IDR 144000000
+---
+
+## Ruang lingkup {#scope}
+
+Halaman pemesanan untuk satu hotel, dua bahasa, bayar kartu atau transfer.
+
+## Di luar lingkup {#out-of-scope}
+
+- Aplikasi ponsel
+- Perubahan pada sistem hotel
+
+## Hasil kerja {#deliverables}
+
+| ID {id #id} | Nama {#name}      | Tenggat {date #due} | Kriteria terima {#acceptance}                |
+|-------------|-------------------|---------------------|----------------------------------------------|
+| D1          | Desain layar      | 2027-01-22          | Klien menyetujui semua layar secara tertulis |
+| D2          | Halaman pemesanan | 2027-03-05          | Pemesanan dan pembayaran uji berhasil        |
+| D3          | Pelatihan staf    | 2027-03-19          | Enam staf membuat pemesanan tanpa bantuan    |
+
+## Pembayaran {#payment}
+
+| Tahap {#milestone}      | Hasil kerja {ref #deliverable} | Jatuh tempo {date optional #due} | Nilai {money sum #amount} |
+|-------------------------|--------------------------------|----------------------------------|---------------------------|
+| Desain disetujui        | D1                             | 2027-01-29                       | IDR 43000000              |
+| Halaman pemesanan aktif | D2                             | 2027-03-12                       | IDR 72000000              |
+| Staf terlatih           | D3                             |                                  | IDR 29000000              |
+| [Jumlah]{total}         |                                |                                  | IDR 144000000             |
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Rina Contoh       | PT Hotel Contoh Bahari          | rina@bahari.example  | client-approver                |
+| Hana Sampel       | PT Sampel Digital               | hana@sampel.example  | vendor-approver                |

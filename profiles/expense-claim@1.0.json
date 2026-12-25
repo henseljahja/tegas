@@ -1,0 +1,69 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "expense-claim",
+  "version": "1.0",
+  "title": "Expense claim",
+  "untagged-total": "error",
+  "fields": {
+    "number": "text",
+    "date": "date",
+    "claimant": "text",
+    "department": "text",
+    "period": "period",
+    "total": "money"
+  },
+  "enums": {
+    "category": ["travel", "lodging", "meals", "supplies", "mileage", "per-diem", "other"],
+    "signer-role": ["claimant", "approver", "finance"]
+  },
+  "columns": {
+    "expenses": {"id": "id", "date": "date", "category": "enum:category", "amount": "money", "receipt": "evidence list"},
+    "signers": {"name": "text", "organisation": "text", "email": "email", "role": "enum:signer-role"}
+  },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "number": "Number",
+      "date": "Date",
+      "claimant": "Claimant",
+      "department": "Department",
+      "period": "Period",
+      "total": "Total"
+    },
+    "id": {
+      "profile": "Profil",
+      "number": "Nomor",
+      "date": "Tanggal",
+      "claimant": "Pemohon",
+      "department": "Bagian",
+      "period": "Periode",
+      "total": "Total"
+    }
+  },
+  "rules": [
+    {"kind": "required", "field": "number"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "claimant"},
+    {"kind": "required", "field": "period"},
+    {"kind": "required", "field": "total"},
+    {"kind": "required", "section": "expenses"},
+    {"kind": "required", "section": "expenses", "column": "id"},
+    {"kind": "required", "section": "expenses", "column": "date"},
+    {"kind": "required", "section": "expenses", "column": "category"},
+    {"kind": "required", "section": "expenses", "column": "description"},
+    {"kind": "required", "section": "expenses", "column": "amount"},
+    {"kind": "required-when", "section": "expenses", "column": "receipt", "when": {"column": "category", "in": ["travel", "lodging", "meals", "supplies", "other"]}},
+    {"kind": "min-count", "section": "expenses", "min": 1},
+    {"kind": "unique", "section": "expenses", "column": "id"},
+    {"kind": "total-required", "section": "expenses", "column": "amount"},
+    {"kind": "total-equals", "section": "expenses", "column": "amount", "field": "total"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "required", "section": "signers", "column": "role"},
+    {"kind": "min-count", "section": "signers", "min": 2},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}
