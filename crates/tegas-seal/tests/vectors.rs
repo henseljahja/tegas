@@ -1388,13 +1388,38 @@ fn login_cases(out: &mut Vec<Case>) {
 fn stamp_cases(out: &mut Vec<Case>) {
     let root = Authority::new("Fake stamp root", Use::Root, None);
     let tsa = Authority::new("Fake stamp service", Use::Stamp, Some(&root));
-    let stamped = |hash: Option<[u8; 32]>, at| {
+    let stamped_by = |tsa: &Authority, hash: Option<[u8; 32]>, at| {
         let mut files = Files::normal(&[BUDI]).signed(&[HANA]);
         let mut sig = files.sig(BUDI, None);
         sig.timestamp = Some(tsa.stamp(&hash.unwrap_or(sig.stamped_hash()), at));
         files.add(sig.bytes());
         files
     };
+    let stamped = |hash, at| stamped_by(&tsa, hash, at);
+    for (name, about, usage) in [
+        (
+            "timestamp-usage-not-critical",
+            "The certificate of the time stamp has a usage that is not critical. The signature still counts",
+            Use::StampNotCritical,
+        ),
+        (
+            "timestamp-usage-wider",
+            "The certificate of the time stamp has more usages than `timeStamping`. The signature still counts",
+            Use::StampWider,
+        ),
+        (
+            "timestamp-usage-missing",
+            "The certificate of the time stamp has no extended key usage. The signature still counts",
+            Use::StampNoUsage,
+        ),
+    ] {
+        let odd = Authority::new("Fake stamp service", usage, Some(&root));
+        let files = stamped_by(&odd, None, NOW);
+        let mut c = case(name, about, "9", &files, 3, &["S4009"]);
+        c.roots[0] = vec![root.cert.clone()];
+        c.fields = r#"{"complete":true,"signed":1}"#;
+        out.push(c);
+    }
     let mut c = case(
         "timestamp",
         "A signature with a time stamp that leads to a root of the verifier",
@@ -1446,6 +1471,20 @@ fn stamp_cases(out: &mut Vec<Case>) {
 
 fn final_cases(out: &mut Vec<Case>) {
     let files = signed();
+    let mut cut = files.zip();
+    cut.truncate(cut.len() - 1);
+    let mut c = case(
+        "final-of-unreadable",
+        "The sealed file is cut off. Nothing is compared with the final PDF",
+        "12.2",
+        &files,
+        1,
+        &["S1002"],
+    );
+    c.sealed = cut;
+    c.final_pdf = Some(b"%PDF-1.7\n".to_vec());
+    c.fields = r#"{"final-pdf":"not-checked","statement":null}"#;
+    out.push(c);
     let page = |name: &str, email: &str, provider: &str, decision: &str| PageLine {
         name: name.into(),
         email: email.into(),
@@ -2019,6 +2058,13 @@ fn lists() -> String {
             "S6003",
         ),
         ("Not JSON", t, "", "x".into(), "S6005"),
+        (
+            "The time an entry was added is not a time",
+            t,
+            "",
+            trusted.replace("\"added\": \"2026-", "\"added\": \"x2026-"),
+            "S6005",
+        ),
         (
             "The tenant of personal Microsoft accounts",
             t,

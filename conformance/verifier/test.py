@@ -4,15 +4,18 @@ verify.py has no document engine, so for each case the expected codes are
 adjusted by the fixed rules below, and nothing else. Every case is run.
 """
 
+import argparse
 import datetime
+import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
 import verify
 
@@ -47,7 +50,8 @@ def differs(name, case, expected, got):
     if codes != want:
         yield f"codes {codes}, expected {want}"
     for field, value in expected["fields"].items():
-        if field in NEEDS_ENGINE:
+        # Without a statement no engine is needed to say that nothing was compared.
+        if field in NEEDS_ENGINE and not (field == "final-pdf" and value == "not-checked"):
             continue
         have = got[field]
         if field == "profile":
@@ -101,6 +105,162 @@ def certificate(extension=None, critical=True):
     return builder.sign(key, hashes.SHA256())
 
 
+def wrap(tag, value):
+    """One DER value."""
+    size = len(value)
+    length = bytes([size]) if size < 128 else bytes([0x81, size]) if size < 256 else b"\x82" + size.to_bytes(2)
+    return bytes([tag]) + length + value
+
+
+def seq_of(*parts):
+    return wrap(0x30, b"".join(parts))
+
+
+def oid_of(text):
+    first, second, *rest = map(int, text.split("."))
+    body = bytearray()
+    for number in (40 * first + second, *rest):
+        part = [number & 0x7F]
+        while number := number >> 7:
+            part.insert(0, number & 0x7F | 0x80)
+        body.extend(part)
+    return wrap(0x06, bytes(body))
+
+
+def issue(common, key, issuer=None, *extensions):
+    """A certificate, signed by `issuer` (certificate, key) or by itself."""
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, common)])
+    builder = (x509.CertificateBuilder().subject_name(name)
+               .issuer_name(issuer[0].subject if issuer else name).public_key(key.public_key())
+               .serial_number(7).not_valid_before(datetime.datetime(2000, 1, 1))
+               .not_valid_after(datetime.datetime(2100, 1, 1)))
+    for extension in extensions:
+        builder = builder.add_extension(extension, True)
+    return builder.sign(issuer[1] if issuer else key, hashes.SHA256()), key
+
+
+def ca(path_length=None):
+    return x509.BasicConstraints(ca=True, path_length=path_length)
+
+
+DATA, SHA256 = "1.2.840.113549.1.7.1", "2.16.840.1.101.3.4.2.1"
+ECDSA_SHA256, ECDSA_SHA384 = "1.2.840.10045.4.3.2", "1.2.840.10045.4.3.3"
+RSA_SHA512, RSA_PSS = "1.2.840.113549.1.1.13", "1.2.840.113549.1.1.10"
+
+
+def cms(signer, content, algorithm=ECDSA_SHA256, signed_with=hashes.SHA256, parameters=b"", kind=DATA,
+        named=None, inside=False, more=()):
+    """A SignedData with a SHA-256 message digest. `named` is the contentType attribute."""
+    cert, key = signer
+    attribute = lambda name, value: seq_of(oid_of(name), wrap(0x31, value))
+    attributes = b"".join(sorted([attribute("1.2.840.113549.1.9.3", oid_of(named or kind)),
+                                  attribute("1.2.840.113549.1.9.4", wrap(0x04, hashlib.sha256(content).digest())),
+                                  *(attribute(*one) for one in more)]))
+    extra = [padding.PKCS1v15()] if isinstance(key, rsa.RSAPrivateKey) else []
+    how = [*extra, signed_with()] if extra else [ec.ECDSA(signed_with())]
+    signature = key.sign(wrap(0x31, attributes), *how)
+    digest = seq_of(oid_of(SHA256))
+    number = wrap(0x02, bytes([cert.serial_number]))
+    info = seq_of(wrap(0x02, b"\1"), seq_of(cert.issuer.public_bytes(), number), digest, wrap(0xA0, attributes),
+                  seq_of(oid_of(algorithm), parameters), wrap(0x04, signature))
+    body = wrap(0xA0, wrap(0x04, content)) if inside else b""
+    data = seq_of(wrap(0x02, b"\1"), wrap(0x31, digest), seq_of(oid_of(kind), body),
+                  wrap(0xA0, cert.public_bytes(serialization.Encoding.DER)), wrap(0x31, info))
+    return seq_of(oid_of("1.2.840.113549.1.7.2"), wrap(0xA0, data))
+
+
+def pdf_state(root, signer, hole_first=False, **options):
+    """The state that pdf_signature gives for one signature made with cms()."""
+    size = 8192
+    spot = b"<" + b"0" * size + b">"
+    head, between = b"%PDF\n", b"\n/ByteRange [0 %010d %010d %010d]\n"
+    length = len(between % (0, 0, 0))
+    b = len(head) if hole_first else len(head) + length
+    c = b + len(spot)
+    d = length if hole_first else 1
+    line = between % (b, c, d)
+    final = head + spot + line if hole_first else head + line + spot + b"\n"
+    blob = cms(signer, final[:b] + final[c:c + d], **options).hex().encode()
+    final = final[:b + 1] + blob.ljust(size, b"0") + final[c - 1:]
+    start = c if hole_first else 0
+    match = re.search(rb"/ByteRange", final[start:])
+    return verify.pdf_signature(match, final, start, {"other": [root]}, 1_800_000_000)["state"]
+
+
+def pdf_faults():
+    """The rules of SEAL section 12.3 for PDF signatures."""
+    root = issue("root", ec.generate_private_key(ec.SECP256R1()), None, ca())
+    plain = issue("signer", ec.generate_private_key(ec.SECP256R1()), root)
+    number = issue("rsa signer", rsa.generate_private_key(65537, 2048), root)
+    usage = lambda **on: x509.KeyUsage(**{**dict.fromkeys(
+        ("digital_signature", "content_commitment", "key_encipherment", "data_encipherment", "key_agreement",
+         "key_cert_sign", "crl_sign", "encipher_only", "decipher_only"), False), **on})
+    keyed = lambda **on: issue("usage signer", ec.generate_private_key(ec.SECP256R1()), root, usage(**on))
+    rows = [
+        ("good", "confirmed", plain, {}),
+        ("ECDSA P-256 with another hash than the digest", "not-confirmed", plain,
+         {"algorithm": ECDSA_SHA384, "signed_with": hashes.SHA384}),
+        ("RSASSA-PSS", "not-confirmed", number, {"algorithm": RSA_PSS, "parameters": seq_of()}),
+        ("RSA with a SHA-256 digest and a SHA-512 signature", "confirmed", number,
+         {"algorithm": RSA_SHA512, "signed_with": hashes.SHA512}),
+        ("an RSA algorithm with an EC key", "not-confirmed", plain, {"algorithm": RSA_SHA512}),
+        ("content type that is not data", "not-confirmed", plain, {"kind": "1.2.840.113549.1.7.3"}),
+        ("content inside", "not-confirmed", plain, {"inside": True}),
+        ("a contentType attribute that does not fit", "broken", plain, {"named": "1.2.840.113549.1.7.3"}),
+        ("a key usage without signing", "not-confirmed", keyed(key_encipherment=True), {}),
+        ("the key usage nonRepudiation", "confirmed", keyed(content_commitment=True), {}),
+    ]
+    for about, want, signer, options in rows:
+        state = pdf_state(root[0], signer, **options)
+        if state != want:
+            yield f"PDF signature, {about}: {state}, expected {want}"
+    state = pdf_state(root[0], plain, hole_first=True)
+    if state != "not-confirmed":
+        yield f"PDF signature, a hole before the marker: {state}"
+
+
+def path_faults():
+    """The path length limit of basic constraints."""
+    key = lambda: ec.generate_private_key(ec.SECP256R1())
+    for limit, want in ((0, False), (1, True), (None, True)):
+        root = issue("root", key(), None, ca())
+        first = issue("first", key(), root, ca(limit))
+        second = issue("second", key(), first, ca())
+        leaf = issue("leaf", key(), second)
+        if verify.chains(leaf[0], [second[0], first[0]], [root[0]], 1_800_000_000) != want:
+            yield f"a path length limit of {limit}: expected trusted {want}"
+
+
+def stamp_faults():
+    """What follows the time in TSTInfo is not read."""
+    root = issue("root", ec.generate_private_key(ec.SECP256R1()), None, ca())
+    usage = x509.ExtendedKeyUsage([x509.ObjectIdentifier("1.3.6.1.5.5.7.3.8")])
+    tsa = issue("stamps", ec.generate_private_key(ec.SECP256R1()), root, usage)
+    stamped = hashlib.sha256(b"".join(len(x).to_bytes(8) + x
+                                      for x in (b"tegas-timestamp-v1-preview", b"s", b"t"))).digest()
+    info = seq_of(wrap(0x02, b"\1"), oid_of("1.2.3.4"), seq_of(seq_of(oid_of(SHA256)), wrap(0x04, stamped)),
+                  wrap(0x02, b"\x2a"), wrap(0x18, b"20270115080000Z"), b"\x30\x81\x01\x00")
+    named = seq_of(seq_of(seq_of(wrap(0x04, tsa[0].fingerprint(hashes.SHA256())))))
+    token = cms(tsa, info, kind="1.2.840.113549.1.9.16.1.4", inside=True,
+                more=[("1.2.840.113549.1.9.16.2.47", named)])
+    s = {"claims": {"iat": 1_800_000_000}, "signature": b"s", "token": b"t", "stamp": token}
+    try:
+        confirmed = verify.check_timestamp(s, [root[0]])[1]
+    except verify.Fail:
+        confirmed = None
+    if not confirmed:
+        yield f"bytes behind the time of a time stamp: confirmed is {confirmed}"
+
+
+def large_final_faults():
+    """A final PDF over the limit of SEAL section 14."""
+    out, problems = {"final-pdf": "not-checked"}, []
+    o = argparse.Namespace(final=bytes(200 * verify.MB + 1))
+    verify.final_pdf(out, problems, o, b"", {})
+    if (out["final-pdf"], problems) != ("does-not-match", [("S1001", None)]):
+        yield f"a too large final PDF: {out['final-pdf']}, {problems}"
+
+
 def rule_faults():
     """Rules of SEAL sections 9 and 12.3 that no case reaches."""
     for text in ("20261224100000", "20261224100000+0700", "20261224100000Z0", "2026122410000Z"):
@@ -151,9 +311,6 @@ def rule_faults():
     body = verify.der(verify.der(der)[0][1])
     parts = verify.der(body[0][1])
     info = verify.der(parts[6][1])
-    wrap = lambda tag, value: bytes([tag]) + (bytes([len(value)]) if len(value) < 128 else
-                                              bytes([0x81, len(value)]) if len(value) < 256 else
-                                              b"\x82" + len(value).to_bytes(2)) + value
     key = wrap(0x30, info[0][2] + wrap(0x03, b"\0" + forms[1]))
     tbs = wrap(0x30, b"".join(key if i == 6 else part[2] for i, part in enumerate(parts)))
     small = x509.load_der_x509_certificate(wrap(0x30, tbs + body[1][2] + body[2][2]))
@@ -205,7 +362,8 @@ def main():
         for text in found:
             print(f"{folder.name}: {text}")
         faults += bool(found)
-    for text in [*list_faults(), *rule_faults()]:
+    for text in [*list_faults(), *rule_faults(), *pdf_faults(), *path_faults(), *stamp_faults(),
+                 *large_final_faults()]:
         print(text)
         faults += 1
     print(f"{len(folders)} cases, {faults} differ, {adjusted} with other codes for lack of a document engine.")

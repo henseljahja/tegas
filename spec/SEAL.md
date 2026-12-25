@@ -438,8 +438,8 @@ stamped hash = SHA-256(frame("tegas-timestamp-v1-preview", sig, token))
 
 `sig` is the 64 signature bytes and `token` the ASCII bytes of the ID token. The request is an RFC 3161 `TimeStampReq` with version 1, SHA-256, `certReq` true, and nothing else. `timestamp` holds the `TimeStampToken` in DER.
 
-- The token is CMS `SignedData` with one signer and `TSTInfo` content. The hash algorithm is SHA-256 and the hash is the stamped hash. The time is from the clock margin before `iat` to 86400 seconds after it. The signed attributes hold the content type, the message digest and `signingCertificateV2` or, only if that is absent, `signingCertificate`, and all fit. The second names the certificate by its SHA-1 hash; RFC 5816 section 2.2.1 allows both, and large authorities still send it. The signature is right. The whole token is DER. `SignerInfo` has version 1 and names the certificate by its issuer and serial number. The version of `SignedData` is a whole number that is not judged. Otherwise the signature file is broken (S4008).
-- The certificate has the extended key usage `timeStamping` alone, marked critical, and leads to a root that **the verifier supplied**, at the time of the stamp. If not, the time stamp is "not confirmed" (S4009, exit code 3). The signature still counts.
+- The token is CMS `SignedData` with one signer and `TSTInfo` content. The hash algorithm is SHA-256 and the hash is the stamped hash. The time is from the clock margin before `iat` to 86400 seconds after it. The signed attributes hold the content type, the message digest and `signingCertificateV2` or, only if that is absent, `signingCertificate`, and all fit. The second names the certificate by its SHA-1 hash; RFC 5816 section 2.2.1 allows both, and large authorities still send it. The signature is right. Every value that these rules read is DER, and so are the tag and length of each value that they skip. What is inside the CRLs, the unsigned attributes and the `SET` of digest algorithms is not read and need not be DER. Nothing of `TSTInfo` behind the time is read. `SignerInfo` has version 1 and names the certificate by its issuer and serial number. The version of `SignedData` is a whole number that is not judged. Otherwise the signature file is broken (S4008).
+- The certificate has the extended key usage `timeStamping` alone, marked critical, and leads to a root that **the verifier supplied**, at the time of the stamp. If not, also when the usage is missing, not critical or has more in it, the time stamp is "not confirmed" (S4009, exit code 3). The signature still counts.
 
 A root certificate is one X.509 version 3 certificate in DER, with a key that section 12.3 allows. Another file, such as PEM text, is refused when it is given (S6011), and never left out without a word. Section 12.3 lists the algorithms for certificates. Revocation is not checked. Verify says so.
 
@@ -524,6 +524,8 @@ For each file of rule 2 there is a note with its name and the reason, also when 
 
 ### 12.2 The final PDF
 
+If the sealed file itself cannot be read (S1001 to S1009, S2001 to S2004), nothing is compared with it: the answer is `not-checked`, with no code for the final PDF. A final PDF of more than 209715200 bytes is `does-not-match` (S1001) and is not read further. Else the first rule that fits gives the answer:
+
 1. It does not start with the bytes of `document.pdf`: `does-not-match` (S7002).
 2. No right marker follows: `does-not-match` (S7003).
 3. The sealed file could not have been finalized: `does-not-match` (S7002). That is so if a signature is broken, if the author or a signer does not have the state `signed` when unconfirmed signatures are counted too, or if there is any failure from S1001 to S3008. Do not make the page then: it would say that people signed who did not.
@@ -537,7 +539,7 @@ In steps 4 and 5 the end of the finalized part is not known. So PDF signatures a
 
 ### 12.3 PDF signatures in the added part
 
-A program looks for the name `/ByteRange` in the added bytes. As in every PDF name, each character may also be written as `#` and two hex digits, such as `/Byte#52ange`. The text must be `[0 B C D]` with `<` hex `>` from B to C, and the range must fit in the file. The hex, without zero bytes behind the DER value, is a CMS `SignedData`.
+A program looks for the name `/ByteRange` in the added bytes. As in every PDF name, each character may also be written as `#` and two hex digits, such as `/Byte#52ange`. The text must be `[0 B C D]` with `<` hex `>` from B to C, and the range must fit in the file. B is not before the end of the marker. The hex, without zero bytes behind the DER value, is a CMS `SignedData` of content type `data`, with no content inside it: the signature is detached.
 
 | Kind | How it is recognised |
 |---|---|
@@ -553,12 +555,15 @@ These words are only a guess at what a signature claims to be. They give no trus
 |---|---|
 | `confirmed` | The message digest, the signature and the chain are right, and the chain ends at a root for this kind that **the verifier supplied** |
 | `not-confirmed` | It cannot be checked: no root was supplied, another root, or an algorithm or form that this page does not list |
-| `broken` | The digest or the signature is wrong |
+| `broken` | The digest or the signature is wrong, or the signed `contentType` attribute is missing or is not the content type |
 
 - An `e-meterai` that is `confirmed` is allowed. If it is `not-confirmed`, that is S7007 with exit code 3.
 - A `certified` signature is allowed only for the released profile `contract@1.0`, and is reported as information. If it is `not-confirmed`, that is S7007.
 - Every `broken` one, every `other` one, and `certified` for another profile is S7006 with exit code 1.
-- Algorithms: RSA PKCS #1 v1.5 with 2048 to 4096 bits and SHA-256, SHA-384 or SHA-512, ECDSA P-256 with SHA-256, and ECDSA P-384 with SHA-384 or SHA-512. Any other pair of key and hash is not listed: nothing is checked, so it is `not-confirmed`, not `broken`. An EC key is an uncompressed point; a certificate with a compressed one cannot be used. DER only. Chains of at most 6 certificates. Each must be valid at the time in question, and each issuer must be a CA that may sign certificates. The only extensions that may be critical are basic constraints, key usage, extended key usage, certificate policies and subject alternative name. The time in question is the signed `signingTime`, else the present time. Revocation is not checked.
+- The key usage of the signing certificate, if it has one, allows `digitalSignature` or `nonRepudiation`. Else the signature is at most `not-confirmed`.
+- A signed attribute that is there twice, or does not have exactly one value, counts as missing.
+- The message digest uses the digest algorithm of `SignerInfo`. The signature uses the key and hash that its `signatureAlgorithm` names: `sha256WithRSAEncryption`, `sha384WithRSAEncryption`, `sha512WithRSAEncryption`, `ecdsa-with-SHA256`, `ecdsa-with-SHA384`, `ecdsa-with-SHA512`, or `rsaEncryption`, which takes the hash of the digest algorithm. The two hashes may differ. An `AlgorithmIdentifier` with parameters other than NULL, as RSASSA-PSS has, makes the signature one that cannot be read.
+- Algorithms: RSA PKCS #1 v1.5 with 2048 to 4096 bits and SHA-256, SHA-384 or SHA-512, ECDSA P-256 with SHA-256, and ECDSA P-384 with SHA-384 or SHA-512. Any other pair of key and hash is not listed: nothing is checked, so it is `not-confirmed`, not `broken`. An EC key is an uncompressed point; a certificate with a compressed one cannot be used. DER only. Chains of at most 6 certificates. Each must be valid at the time in question, and each issuer must be a CA that may sign certificates. A CA with a path length limit in its basic constraints has at most that many CA certificates between it and the signing certificate. The only extensions that may be critical are basic constraints, key usage, extended key usage, certificate policies and subject alternative name. The time in question is the signed `signingTime`, else the present time. Revocation is not checked.
 - `SignerInfo` has version 1 and names the certificate by its issuer and serial number, as in section 9. A signature that cannot be read is `other` and `not-confirmed`: `subject`, `issuer` and `time` are `null`, and `covers-whole-file` is false.
 - `subject` and `issuer` are the texts of all parts of the name, in their order, joined by a comma and a space. Each is cut after 200 characters, and a character of the hidden list of SPEC section 3, a tab or a line feed is shown as `?`.
 
@@ -575,7 +580,7 @@ Separate answers, never one green tick. JSON:
 | `content-unchanged` | `yes`, `no`. `no` if the container or the statement cannot be read (S1001 to S1009, S2001 to S2004), if a file differs from the statement (S1010, S1011), or if the profile or theme in the zip is not the one that the statement names (S2005). Else `yes`, also when another code is there |
 | `pdf-matches-source` | `yes`, `no`, `not-checked`. S3009 is `not-checked` and still a failure |
 | `final-pdf` | `matches`, `does-not-match`, `not-confirmed`, `not-checked`, `none-supplied` |
-| `statement` | its SHA-256. `null` if the container is broken |
+| `statement` | its SHA-256. `null` if the container or the statement cannot be read (S1001 to S1009, S2001 to S2004) |
 | `title`, `document-version`, `previous`, `engine` | from the statement |
 | `profile` | `id`, `state` (`released`, `custom`, `unknown`, `wrong`), `rules` (`pass`, `fail`, `not-checked`) |
 | `theme` | `id`, `state` |
@@ -599,7 +604,7 @@ The words of `message`, `file`, `vouched-by`, `source` and `newer-version-notes`
 
 **Text from the file is not trusted.** In every message and every line of text output, a character of the hidden list of SPEC section 3, a line feed and every other control character is escaped, such as `\n` or `\u{1b}`. Otherwise a file could write its own report. The text output also gives for each person the provider address, the source of the entry and of the key, whether there is a time stamp and whether it is confirmed, and the full reason of a rejection.
 
-If the container is broken, `statement` and everything that comes from it is `null` or empty, and `problems` says why.
+If the container or the statement cannot be read, `statement` and everything that comes from it is `null` or empty, and `problems` says why.
 
 ### 12.5 Exit codes
 

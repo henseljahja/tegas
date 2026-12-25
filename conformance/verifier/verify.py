@@ -372,7 +372,10 @@ def read_trusted(data):
         need(e["user-id-claim"] == claim if claim else matches(r"[A-Za-z0-9_.:/-]{1,64}", e["user-id-claim"]), code)
         need(source["kind"] in ("built-in", "company-file", "imported", "user"), code)
         need(kind == "google" or not PUBLIC_MAIL & set(domains), "S6003")
-        when(source["added"])
+        try:
+            when(source["added"])
+        except (Fail, ValueError) as error:
+            raise Fail(code, "time") from error
         if source["kind"] in ("built-in", "user"):
             need(source["address"] is None and source["sha256"] is None, code)
         else:
@@ -579,10 +582,10 @@ def check_login(s, entries, keys, now):
 
 # ---- CMS SignedData, for time stamps (section 9) and PDF signatures (12.3) ----
 
-def der(data):
-    """Splits DER bytes into (tag, content, whole) triples."""
+def der(data, limit=None):
+    """Splits DER bytes into (tag, content, whole) triples, at most `limit` of them."""
     out, at = [], 0
-    while at < len(data):
+    while at < len(data) and len(out) != limit:
         tag, length, body = data[at], data[at + 1], at + 2
         if length & 0x80:
             count = length & 0x7F
@@ -617,6 +620,21 @@ def oid(item):
 
 DIGESTS = {"2.16.840.1.101.3.4.2.1": hashes.SHA256, "2.16.840.1.101.3.4.2.2": hashes.SHA384,
            "2.16.840.1.101.3.4.2.3": hashes.SHA512}
+
+
+# Signature algorithm: the kind of key, and the hash. None is the hash of the digest algorithm.
+SCHEMES = {"1.2.840.113549.1.1.1": ("rsa", None), "1.2.840.113549.1.1.11": ("rsa", hashes.SHA256),
+           "1.2.840.113549.1.1.12": ("rsa", hashes.SHA384), "1.2.840.113549.1.1.13": ("rsa", hashes.SHA512),
+           "1.2.840.10045.4.3.2": ("ec", hashes.SHA256), "1.2.840.10045.4.3.3": ("ec", hashes.SHA384),
+           "1.2.840.10045.4.3.4": ("ec", hashes.SHA512)}
+
+
+def algorithm_of(item):
+    """The object identifier of an AlgorithmIdentifier. Parameters other than NULL are refused."""
+    parts = seq(item)
+    if len(parts) > 2 or any(p[0] != 0x05 or p[1] for p in parts[1:]):
+        raise ValueError("parameters")
+    return oid(parts[0])
 
 
 def digest_of(algorithm, data):
@@ -658,11 +676,15 @@ class Signed:
         info = seq(infos[0])
         if fields[0][0] != 2 or info[0][0] != 2 or int.from_bytes(info[0][1]) != 1:
             raise ValueError("a version is wrong")
-        sid, self.digest = info[1], DIGESTS[oid(seq(info[2])[0])]()
+        sid, self.digest = info[1], DIGESTS[algorithm_of(info[2])]()
         if info[3][0] != 0xA0:
             raise ValueError("no signed attributes")
         self.to_sign = b"\x31" + info[3][2][1:]
-        self.attributes = {oid(seq(a)[0]): seq(seq(a)[1]) for a in der(info[3][1])}
+        found = [(oid(seq(a)[0]), seq(seq(a)[1])) for a in der(info[3][1])]
+        names = [name for name, _ in found]
+        # An attribute that is there twice, or has not one value, counts as missing.
+        self.attributes = {name: values for name, values in found if names.count(name) == 1 and len(values) == 1}
+        self.scheme = SCHEMES.get(algorithm_of(info[4]))
         self.signature = info[5][1]
         issuer, serial = seq(sid)  # version 1 names the certificate this way
         found = [c for c in self.certificates
@@ -670,10 +692,18 @@ class Signed:
         self.signer = found[0]
 
     def verify(self, content):
-        """The message digest and the signature."""
-        if self.attributes["1.2.840.113549.1.9.4"][0][1] != digest_of(self.digest, content):
+        """The message digest, the content type and the signature."""
+        digest, kind = (self.attributes.get(f"1.2.840.113549.1.9.{n}") for n in (4, 3))
+        if not (digest and digest[0][:2] == (0x04, digest_of(self.digest, content))
+                and kind and kind[0][0] == 0x06 and oid(kind[0]) == self.content_type):
             raise InvalidSignature
-        check_with(self.signer.public_key(), self.signature, self.to_sign, self.digest)
+        if not self.scheme:
+            raise ValueError("algorithm not listed")
+        kind, algorithm = self.scheme
+        algorithm = algorithm() if algorithm else self.digest
+        if not isinstance(self.signer.public_key(), {"rsa": rsa.RSAPublicKey, "ec": ec.EllipticCurvePublicKey}[kind]):
+            raise ValueError("the key does not fit the algorithm")
+        check_with(self.signer.public_key(), self.signature, self.to_sign, algorithm)
 
 
 def uncompressed(cert):
@@ -706,20 +736,22 @@ def chains(leaf, others, roots, at):
     """True if the chain from leaf ends at a supplied root (section 12.3)."""
     moment = datetime.datetime.fromtimestamp(at, datetime.UTC)
 
-    def usable(cert, ca):
+    def usable(cert, below):
+        """`below` counts the CAs between it and the signer. It is -1 for the signer."""
         if not uncompressed(cert) or not cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc:
             return False
         if any(e.critical and not isinstance(e.value, KNOWN_EXTENSIONS) for e in cert.extensions):
             return False
-        if not ca:
+        if below < 0:
             return True
         found = {type(e.value): e.value for e in cert.extensions}
         usage = found.get(x509.KeyUsage)
         basic = found.get(x509.BasicConstraints)
-        return bool(basic and basic.ca and (usage is None or usage.key_cert_sign))
+        return bool(basic and basic.ca and (basic.path_length is None or basic.path_length >= below)
+                    and (usage is None or usage.key_cert_sign))
 
     def walk(cert, length):
-        if not usable(cert, length > 1):
+        if not usable(cert, length - 2):
             return False
         if cert in roots:
             return True
@@ -743,7 +775,7 @@ def check_timestamp(s, roots):
     iat = s["claims"].get("iat")
     try:
         signed = Signed(s["stamp"])
-        info = seq(der(signed.content)[0])
+        info = der(der(signed.content)[0][1], 5)  # what follows the time is not read
         imprint = seq(info[2])
         parts = (b"tegas-timestamp-v1-preview", s["signature"], s["token"])
         stamped = hashlib.sha256(b"".join(len(x).to_bytes(8) + x for x in parts)).digest()
@@ -762,8 +794,10 @@ def check_timestamp(s, roots):
         need(cert_hash[1] == signed.signer.fingerprint(algorithm), "S4008", "certificate")
         signed.verify(signed.content)
         need(uncompressed(signed.signer), "S4008", "key")
-        usage = signed.signer.extensions.get_extension_for_class(x509.ExtendedKeyUsage)
-        need(usage.critical and [u.dotted_string for u in usage.value] == ["1.3.6.1.5.5.7.3.8"], "S4008", "usage")
+        # Without the usage `timeStamping` alone and critical, the time stamp is only not confirmed.
+        usage = [e for e in signed.signer.extensions if isinstance(e.value, x509.ExtendedKeyUsage)]
+        if not (usage and usage[0].critical and [u.dotted_string for u in usage[0].value] == ["1.3.6.1.5.5.7.3.8"]):
+            return at, False
         return at, chains(signed.signer, signed.certificates, roots, at)
     except Fail:
         raise
@@ -780,7 +814,7 @@ def pdf_signature(match, final, start, roots, now):
         return out
     b, c, d = map(int, array.groups())
     hole = final[b:c]
-    if not (b < c and c + d <= len(final) and re.fullmatch(rb"<[0-9A-Fa-f]*>", hole)):
+    if not (start <= b < c and c + d <= len(final) and re.fullmatch(rb"<[0-9A-Fa-f]*>", hole)):
         return out
     try:
         blob = bytes.fromhex(hole[1:-1].decode())
@@ -801,8 +835,12 @@ def pdf_signature(match, final, start, roots, now):
         if "1.2.840.113549.1.9.5" in signed.attributes:
             at = read_time(signed.attributes["1.2.840.113549.1.9.5"][0])
             out["time"] = stamp_text(at)
+        if signed.content_type != "1.2.840.113549.1.7.1" or signed.content is not None:
+            raise ValueError("not a detached signature of data")
         signed.verify(final[:b] + final[c:c + d])
-        trusted = chains(signed.signer, signed.certificates, roots.get(out["kind"], []), at)
+        usage = [e.value for e in signed.signer.extensions if isinstance(e.value, x509.KeyUsage)]
+        trusted = ((not usage or usage[0].digital_signature or usage[0].content_commitment)
+                   and chains(signed.signer, signed.certificates, roots.get(out["kind"], []), at))
         out["state"] = "confirmed" if trusted else "not-confirmed"
     except InvalidSignature:
         out["state"] = "broken"
@@ -1007,8 +1045,9 @@ def final_pdf(out, problems, o, sealed, files):
     final = o.final
     if len(final) > 200 * MB:
         problems.append(("S1001", None))
+        out["final-pdf"] = "does-not-match"
         return
-    pdf = files.get("document.pdf") if files else None
+    pdf = files.get("document.pdf")
     if pdf is None or not final.startswith(pdf):
         code = "S7002"
     else:
@@ -1044,7 +1083,8 @@ def final_pdf(out, problems, o, sealed, files):
 
 
 def finish(out, problems, o, sealed, files):
-    if o.final is not None:
+    # Nothing is compared with a sealed file that cannot be read (section 2.2).
+    if o.final is not None and files is not None:
         final_pdf(out, problems, o, sealed, files)
     del out["_counted-all"], out["_broken"]
     out["problems"] = [{"code": c, "result": "not-checked" if c in NOT_CHECKED_CODES else "failed", "file": f}

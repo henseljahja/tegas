@@ -62,6 +62,11 @@ pub struct Authority {
 pub enum Use {
     Root,
     Stamp,
+    /// Time stamp certificates that the spec does not accept: the extended key
+    /// usage is not critical, holds more than `timeStamping`, or is not there.
+    StampNotCritical,
+    StampWider,
+    StampNoUsage,
     Document,
 }
 
@@ -98,17 +103,24 @@ impl Authority {
         ]);
         let critical = der(0x01, &[&[0xFF]]);
         let extension = |id: &str, value: &[u8]| seq(&[&oid(id), &critical, &der(0x04, &[value])]);
+        let stamping = oid("1.3.6.1.5.5.7.3.8");
+        let digital = extension("2.5.29.15", &der(0x03, &[&[7, 0x80]]));
         let extensions = match usage {
             Use::Root => [
                 extension("2.5.29.19", &seq(&[&der(0x01, &[&[0xFF]])])),
                 extension("2.5.29.15", &der(0x03, &[&[2, 0x04]])),
             ]
             .concat(),
-            Use::Stamp => [
-                extension("2.5.29.15", &der(0x03, &[&[7, 0x80]])),
-                extension("2.5.29.37", &seq(&[&oid("1.3.6.1.5.5.7.3.8")])),
-            ]
-            .concat(),
+            Use::Stamp => [digital, extension("2.5.29.37", &seq(&[&stamping]))].concat(),
+            Use::StampNotCritical => {
+                let usage = der(0x04, &[&seq(&[&stamping])]);
+                [digital, seq(&[&oid("2.5.29.37"), &usage])].concat()
+            }
+            Use::StampWider => {
+                let both = seq(&[&stamping, &oid("1.3.6.1.5.5.7.3.3")]);
+                [digital, extension("2.5.29.37", &both)].concat()
+            }
+            Use::StampNoUsage => digital,
             Use::Document => extension("2.5.29.15", &der(0x03, &[&[6, 0xC0]])),
         };
         let issuer_name = issuer.map_or(name_text, |i| i.name);
