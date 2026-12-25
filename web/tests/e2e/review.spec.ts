@@ -55,7 +55,7 @@ const focusedTag = (page: Page) => page.evaluate(() => document.activeElement?.t
 async function holdEngine(context: BrowserContext): Promise<() => void> {
   let release!: () => void;
   const held = new Promise<void>((done) => (release = done));
-  await context.route("**/engine*.wasm", async (route) => {
+  await context.route("**/engine*.wasm.gzip", async (route) => {
     await held;
     await route.continue();
   });

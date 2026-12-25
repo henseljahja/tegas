@@ -123,3 +123,21 @@
   --shadow-3: 0 18px 40px -24px rgba(0,0,0,.7);
 }
 }
+
+/* How the pages of Tegas use them, in the app and on the web site. */
+:root {
+  --serif: "Newsreader Variable", Georgia, serif;
+  --sans: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --link: var(--signal);
+  /* Which of the two files of a logo is shown. */
+  --on-light: inline-block;
+  --on-dark: none;
+  color-scheme: light;
+}
+:root[data-theme="dark"] { --on-light: none; --on-dark: inline-block; color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --on-light: none; --on-dark: inline-block; color-scheme: dark; }
+}
+img.on-light { display: var(--on-light); }
+img.on-dark { display: var(--on-dark); }
