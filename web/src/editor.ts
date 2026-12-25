@@ -256,7 +256,6 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
 
   function exporter(): Node[] {
     if (result.errors) return [h("p", {}, t("exportNeedsNoErrors"))];
-    if (!result.blocks.length) return [h("p", {}, t("nothingToExport"))];
     // The ids are kept, so that a new panel can give the focus back.
     const block = h("select", { id: "export-block" });
     for (const b of result.blocks) {

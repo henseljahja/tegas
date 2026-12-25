@@ -129,6 +129,12 @@ fn every_target_is_written() {
     );
     std::fs::create_dir(dir.join("tex")).unwrap();
     done(&dir, &["export", "latex", &pictured, "-o", "tex/a.tex"]);
+    let picture = std::fs::read_dir(dir.join("tex"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|e| e == "png"))
+        .unwrap();
+    std::fs::write(&picture, b"another picture").unwrap();
     let out = run(&dir, &["export", "latex", &pictured, "-o", "tex/b.tex"]);
     assert_eq!(out.status.code(), Some(2), "the picture is there");
     assert!(!dir.join("tex/b.tex").exists());
