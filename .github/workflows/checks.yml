@@ -60,6 +60,10 @@ jobs:
             macOS) brew install --quiet poppler ;;
             Windows) choco install poppler --yes --no-progress ;;
           esac
+      # The linux-arm64 runner can hold a half installed toolchain that rustup
+      # cannot repair. Without it, rustup installs a clean one.
+      - if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        run: rustup toolchain uninstall "$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
       # Git for Windows brings another pdftotext, which cannot read a pipe. The
       # one from poppler goes first.
       - run: |
