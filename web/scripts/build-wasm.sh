@@ -22,7 +22,7 @@ build() {
     --target wasm32-unknown-unknown -j4 "$@"
 }
 emit() {
-  "$bindgen" --target web --out-dir "$web/src/wasm/$1" --out-name "$1" \
+  "$bindgen" --target web --omit-default-module-path --out-dir "$web/src/wasm/$1" --out-name "$1" \
     "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/tegas_wasm.wasm"
 }
 rm -rf "$web/src/wasm"
@@ -30,3 +30,4 @@ build
 emit core
 build --features engine
 emit engine
+node "$web/scripts/gzip-wasm.mjs"

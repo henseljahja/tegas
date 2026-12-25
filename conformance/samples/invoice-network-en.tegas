@@ -1,0 +1,72 @@
+---
+format: 1
+profile: invoice@1.0
+title: Commercial invoice for network installation
+lang: en
+number: INV-2026-0441
+date: 2026-12-10
+seller: Sample Cabling Works
+seller-address: 12 Sample Road, Exampleton
+seller-country: SG
+buyer: Example Harbour Hotels
+buyer-address: 1 Example Quay, Exampleton
+buyer-country: SG
+reference: PO-2026-207
+payment-due: 2027-01-09
+payment-method: transfer
+bank-account: Example Bank, 000-111-222
+total: USD 3704.91
+---
+
+## Items {#items}
+
+| Kind {enum:line-kind #kind} | ID {id optional #id} | Description {text #item}              | Qty {count optional #qty} | Unit price {money optional #unit-price} | Amount {money sum #amount} |
+|-----------------------------|----------------------|---------------------------------------|---------------------------|-----------------------------------------|----------------------------|
+| item                        | L1                   | Network point, lobby                  | 4                         | USD 35                                  | USD 140                    |
+| item                        | L2                   | Cable run with trunking, lobby        | 4                         | USD 22                                  | USD 88                     |
+| item                        | L3                   | Wireless access point, lobby          | 1                         | USD 180                                 | USD 180                    |
+| item                        | L4                   | Testing and labels, lobby             | 1                         | USD 45                                  | USD 45                     |
+| item                        | L5                   | Network point, front desk             | 4                         | USD 35                                  | USD 140                    |
+| item                        | L6                   | Cable run with trunking, front desk   | 4                         | USD 22                                  | USD 88                     |
+| item                        | L7                   | Wireless access point, front desk     | 1                         | USD 180                                 | USD 180                    |
+| item                        | L8                   | Testing and labels, front desk        | 1                         | USD 45                                  | USD 45                     |
+| item                        | L9                   | Network point, back office            | 4                         | USD 35                                  | USD 140                    |
+| item                        | L10                  | Cable run with trunking, back office  | 4                         | USD 22                                  | USD 88                     |
+| item                        | L11                  | Wireless access point, back office    | 1                         | USD 180                                 | USD 180                    |
+| item                        | L12                  | Testing and labels, back office       | 1                         | USD 45                                  | USD 45                     |
+| item                        | L13                  | Network point, meeting room           | 4                         | USD 35                                  | USD 140                    |
+| item                        | L14                  | Cable run with trunking, meeting room | 4                         | USD 22                                  | USD 88                     |
+| item                        | L15                  | Wireless access point, meeting room   | 1                         | USD 180                                 | USD 180                    |
+| item                        | L16                  | Testing and labels, meeting room      | 1                         | USD 45                                  | USD 45                     |
+| item                        | L17                  | Network point, kitchen                | 4                         | USD 35                                  | USD 140                    |
+| item                        | L18                  | Cable run with trunking, kitchen      | 4                         | USD 22                                  | USD 88                     |
+| item                        | L19                  | Wireless access point, kitchen        | 1                         | USD 180                                 | USD 180                    |
+| item                        | L20                  | Testing and labels, kitchen           | 1                         | USD 45                                  | USD 45                     |
+| item                        | L21                  | Network point, laundry                | 4                         | USD 35                                  | USD 140                    |
+| item                        | L22                  | Cable run with trunking, laundry      | 4                         | USD 22                                  | USD 88                     |
+| item                        | L23                  | Wireless access point, laundry        | 1                         | USD 180                                 | USD 180                    |
+| item                        | L24                  | Testing and labels, laundry           | 1                         | USD 45                                  | USD 45                     |
+| item                        | L25                  | Network point, store room             | 4                         | USD 35                                  | USD 140                    |
+| item                        | L26                  | Cable run with trunking, store room   | 4                         | USD 22                                  | USD 88                     |
+| item                        | L27                  | Wireless access point, store room     | 1                         | USD 180                                 | USD 180                    |
+| item                        | L28                  | Testing and labels, store room        | 1                         | USD 45                                  | USD 45                     |
+| item                        | L29                  | Network point, car park               | 4                         | USD 35                                  | USD 140                    |
+| item                        | L30                  | Cable run with trunking, car park     | 4                         | USD 22                                  | USD 88                     |
+| item                        | L31                  | Wireless access point, car park       | 1                         | USD 180                                 | USD 180                    |
+| item                        | L32                  | Testing and labels, car park          | 1                         | USD 45                                  | USD 45                     |
+| [Subtotal]{subtotal}        |                      |                                       |                           |                                         | USD 3624                   |
+| discount                    |                      | Volume discount                       |                           |                                         | USD -250                   |
+| shipping                    |                      | Delivery of materials                 |                           |                                         | USD 90                     |
+| other                       |                      | Credit for returned parts             |                           |                                         | USD -65                    |
+| tax                         |                      | GST 9%                                |                           |                                         | USD 305.91                 |
+| [Total]{total}              |                      |                                       |                           |                                         | USD 3704.91                |
+
+## Payment {#payment}
+
+Pay by bank transfer and quote the invoice number. This is a commercial invoice, not a tax invoice.
+
+## Signatures {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| Devi Sample       | Sample Cabling Works              | devi@cabling.example | issued-by                     |

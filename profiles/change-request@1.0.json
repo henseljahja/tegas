@@ -1,0 +1,90 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "change-request",
+  "version": "1.0",
+  "title": "Change request",
+  "untagged-total": "error",
+  "fields": {
+    "number": "text",
+    "date": "date",
+    "client": "text",
+    "vendor": "text",
+    "project": "text",
+    "reference": "text",
+    "requested-by": "text",
+    "status": "enum:change-status",
+    "new-value": "money",
+    "current-end-date": "date",
+    "new-end-date": "date"
+  },
+  "enums": {
+    "change-status": ["proposed", "approved", "rejected", "withdrawn"],
+    "signer-role": ["requested-by", "approved-by"]
+  },
+  "columns": {
+    "changes": {"id": "id"},
+    "cost": {"amount": "money"},
+    "signers": {"name": "text", "organisation": "text", "email": "email", "role": "enum:signer-role"}
+  },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "number": "Number",
+      "date": "Date",
+      "client": "Client",
+      "vendor": "Vendor",
+      "project": "Project",
+      "reference": "Reference",
+      "requested-by": "Requested by",
+      "status": "Status",
+      "new-value": "New value",
+      "current-end-date": "Current end date",
+      "new-end-date": "New end date"
+    },
+    "id": {
+      "profile": "Profil",
+      "number": "Nomor",
+      "date": "Tanggal",
+      "client": "Klien",
+      "vendor": "Vendor",
+      "project": "Proyek",
+      "reference": "Referensi",
+      "requested-by": "Diminta oleh",
+      "status": "Status",
+      "new-value": "Nilai baru",
+      "current-end-date": "Tanggal berakhir saat ini",
+      "new-end-date": "Tanggal berakhir baru"
+    }
+  },
+  "rules": [
+    {"kind": "required", "field": "number"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "client"},
+    {"kind": "required", "field": "project"},
+    {"kind": "required", "field": "reference"},
+    {"kind": "required", "field": "requested-by"},
+    {"kind": "required", "field": "status"},
+    {"kind": "required", "field": "new-value"},
+    {"kind": "required", "section": "reason"},
+    {"kind": "required", "section": "changes"},
+    {"kind": "required", "section": "changes", "column": "id"},
+    {"kind": "required", "section": "changes", "column": "current"},
+    {"kind": "required", "section": "changes", "column": "proposed"},
+    {"kind": "min-count", "section": "changes", "min": 1},
+    {"kind": "unique", "section": "changes", "column": "id"},
+    {"kind": "required", "section": "impact"},
+    {"kind": "required", "section": "cost"},
+    {"kind": "required", "section": "cost", "column": "item"},
+    {"kind": "required", "section": "cost", "column": "amount"},
+    {"kind": "total-required", "section": "cost", "column": "amount"},
+    {"kind": "total-equals", "section": "cost", "column": "amount", "field": "new-value"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "required", "section": "signers", "column": "role"},
+    {"kind": "min-count", "section": "signers", "min": 2},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

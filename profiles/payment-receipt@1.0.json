@@ -1,0 +1,66 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "payment-receipt",
+  "version": "1.0",
+  "title": "Payment receipt",
+  "untagged-total": "error",
+  "fields": {
+    "number": "text",
+    "date": "date",
+    "received-from": "text",
+    "received-by": "text",
+    "payment-method": "enum:payment-method",
+    "total": "money"
+  },
+  "enums": {
+    "payment-method": ["transfer", "cash", "card", "other"],
+    "signer-role": ["received-by", "paid-by"]
+  },
+  "columns": {
+    "payments": {"amount": "money"},
+    "signers": {"name": "text", "organisation": "text", "email": "email", "role": "enum:signer-role"}
+  },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "number": "Number",
+      "date": "Date",
+      "received-from": "Received from",
+      "received-by": "Received by",
+      "payment-method": "Payment method",
+      "total": "Total"
+    },
+    "id": {
+      "profile": "Profil",
+      "number": "Nomor",
+      "date": "Tanggal",
+      "received-from": "Diterima dari",
+      "received-by": "Diterima oleh",
+      "payment-method": "Cara pembayaran",
+      "total": "Total"
+    }
+  },
+  "rules": [
+    {"kind": "required", "field": "number"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "received-from"},
+    {"kind": "required", "field": "received-by"},
+    {"kind": "required", "field": "payment-method"},
+    {"kind": "required", "field": "total"},
+    {"kind": "required", "section": "payments"},
+    {"kind": "required", "section": "payments", "column": "reference"},
+    {"kind": "required", "section": "payments", "column": "description"},
+    {"kind": "required", "section": "payments", "column": "amount"},
+    {"kind": "min-count", "section": "payments", "min": 1},
+    {"kind": "total-required", "section": "payments", "column": "amount"},
+    {"kind": "total-equals", "section": "payments", "column": "amount", "field": "total"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "required", "section": "signers", "column": "role"},
+    {"kind": "min-count", "section": "signers", "min": 1},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

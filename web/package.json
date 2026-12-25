@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "wasm": "sh scripts/build-wasm.sh",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-site.mjs",
     "preview": "vite preview --port 4173 --strictPort",
-    "test": "node --test tests/unit/*.test.ts",
+    "test": "node --test tests/unit/*.test.ts tests/unit/*.test.mjs",
     "e2e": "playwright test",
     "hashes": "node scripts/hash-release.mjs"
   },
@@ -21,6 +21,7 @@
     "@fontsource-variable/newsreader": "5.3.1",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "marked": "18.4.4",
     "typescript": "7.1.2",
     "vite": "8.4.6"
   }

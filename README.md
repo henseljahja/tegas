@@ -1,4 +1,18 @@
-# Tegas
+<h1>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="brand/tegas-logo-dark.svg">
+<img src="brand/tegas-logo.svg" alt="Tegas" width="206" height="60">
+</picture>
+</h1>
+
+<a href="https://straventa.com">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="brand/by-straventa-dark.svg">
+<img src="brand/by-straventa.svg" alt="An open source project by Straventa" width="327" height="60">
+</picture>
+</a>
+
+[Web site](https://straventa.github.io/tegas/) (English and Indonesian)
 
 One strict document format. A `.tegas` file reads like Markdown, but every value is typed and checked.
 
@@ -18,7 +32,11 @@ A wrong total is an error, not a surprise after signing.
 
 ## Build
 
+Tegas is built from source. You need Git and Rust. [rustup](https://rustup.rs) installs Rust, and `rust-toolchain.toml` picks the version.
+
 ```sh
+git clone https://github.com/straventa/tegas
+cd tegas
 cargo install --path crates/tegas-cli
 ```
 
@@ -96,7 +114,7 @@ The exit code of `verify` is 0 if everything passed, 1 if something failed, 2 if
 
 ## In the browser
 
-Try it: <https://straventa.github.io/tegas/> (a demo with no login set up, so do not sign there).
+Try it: <https://straventa.github.io/tegas/app/> (a demo with no login set up, so do not sign there). The [web site](https://straventa.github.io/tegas/) around it is made from the Markdown of this repository.
 
 A static web app, with no server of ours, has two pages. The signing page opens, reads, signs, merges, checks and finalizes sealed files. The editor checks a `.tegas` text as you type, previews it and exports one block. Both speak English and Indonesian; the checker's own messages are in English. No login registration is built in, so read [web/README.md](web/README.md) to build and host it.
 
@@ -147,3 +165,7 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 - [Format](spec/SPEC.md), [sealed files](spec/SEAL.md), [target files](spec/TARGETS.md)
 
 Licence: Apache 2.0.
+
+## Names and logos
+
+The licence covers the code. It gives no right to the names and logos of Tegas and Straventa beyond saying where the work comes from. See [TRADEMARKS.md](TRADEMARKS.md).

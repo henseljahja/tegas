@@ -1,0 +1,70 @@
+{
+  "profile-format": 1,
+  "rule-set": 1,
+  "name": "handover",
+  "version": "1.0",
+  "title": "Handover record",
+  "untagged-total": "error",
+  "fields": {
+    "number": "text",
+    "date": "date",
+    "place": "text",
+    "from": "text",
+    "to": "text",
+    "reference": "text"
+  },
+  "enums": {
+    "condition": ["good", "damaged", "incomplete", "rejected"],
+    "signer-role": ["handed-over-by", "received-by", "witness"]
+  },
+  "columns": {
+    "items": {"id": "id", "ordered": "count", "delivered": "count", "condition": "enum:condition"},
+    "signers": {"name": "text", "organisation": "text", "email": "email", "role": "enum:signer-role"}
+  },
+  "labels": {
+    "en": {
+      "profile": "Profile",
+      "number": "Number",
+      "date": "Date",
+      "place": "Place",
+      "from": "Handed over by",
+      "to": "Received by",
+      "reference": "Reference"
+    },
+    "id": {
+      "profile": "Profil",
+      "number": "Nomor",
+      "date": "Tanggal",
+      "place": "Tempat",
+      "from": "Yang menyerahkan",
+      "to": "Yang menerima",
+      "reference": "Referensi"
+    }
+  },
+  "rules": [
+    {"kind": "required", "field": "number"},
+    {"kind": "required", "field": "date"},
+    {"kind": "required", "field": "place"},
+    {"kind": "required", "field": "from"},
+    {"kind": "required", "field": "to"},
+    {"kind": "required", "field": "reference"},
+    {"kind": "required", "section": "items"},
+    {"kind": "required", "section": "items", "column": "id"},
+    {"kind": "required", "section": "items", "column": "item"},
+    {"kind": "required", "section": "items", "column": "ordered"},
+    {"kind": "required", "section": "items", "column": "delivered"},
+    {"kind": "required", "section": "items", "column": "unit"},
+    {"kind": "required", "section": "items", "column": "condition"},
+    {"kind": "min-count", "section": "items", "min": 1},
+    {"kind": "unique", "section": "items", "column": "id"},
+    {"kind": "required-when", "section": "items", "column": "note", "when": {"column": "condition", "in": ["damaged", "incomplete", "rejected"]}},
+    {"kind": "required", "section": "statement"},
+    {"kind": "required", "section": "signers"},
+    {"kind": "required", "section": "signers", "column": "name"},
+    {"kind": "required", "section": "signers", "column": "organisation"},
+    {"kind": "required", "section": "signers", "column": "email"},
+    {"kind": "required", "section": "signers", "column": "role"},
+    {"kind": "min-count", "section": "signers", "min": 2},
+    {"kind": "unique", "section": "signers", "column": "email"}
+  ]
+}

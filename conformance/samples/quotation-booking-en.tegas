@@ -1,0 +1,42 @@
+---
+format: 1
+profile: quotation@1.0
+title: Quotation for an online booking page
+lang: en
+number: Q-2026-118
+date: 2026-12-07
+valid-until: 2027-01-06
+seller: Sample Studio Ltd
+seller-address: 4 Sample Lane, Exampleton
+seller-country: SG
+buyer: Example Harbour Hotels
+payment-terms: Half on acceptance, half on delivery
+total: USD 12099
+---
+
+## Items {#items}
+
+| Kind {enum:line-kind #kind} | ID {id optional #id} | Description {text #item}  | Qty {count optional #qty} | Unit price {money optional #unit-price} | Amount {money sum #amount} |
+|-----------------------------|----------------------|---------------------------|---------------------------|-----------------------------------------|----------------------------|
+| item                        | L1                   | Workshop on booking flow  | 1                         | USD 900                                 | USD 900                    |
+| item                        | L2                   | Screen design, per screen | 12                        | USD 150                                 | USD 1800                   |
+| item                        | L3                   | Web development, per day  | 20                        | USD 420                                 | USD 8400                   |
+| item                        | L4                   | Training session          | 2                         | USD 300                                 | USD 600                    |
+| [Subtotal]{subtotal}        |                      |                           |                           |                                         | USD 11700                  |
+| discount                    |                      | Discount for a new client |                           |                                         | USD -600                   |
+| tax                         |                      | GST 9%                    |                           |                                         | USD 999                    |
+| [Total]{total}              |                      |                           |                           |                                         | USD 12099                  |
+
+## Terms {#terms}
+
+Work starts five working days after the quotation is accepted.
+
+- Two rounds of design changes are included.
+- Hosting fees are not included.
+
+## Signatures {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| Hana Sample       | Sample Studio Ltd                 | hana@studio.example  | prepared-by                   |
+| Rina Example      | Example Harbour Hotels            | rina@harbour.example | accepted-by                   |

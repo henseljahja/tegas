@@ -1,0 +1,25 @@
+---
+format: 1
+profile: expense-claim@1.0
+title: Test
+number: E-1
+date: 2026-12-25
+claimant: X
+period: 2026-12-01/2026-12-31
+total: IDR 160000
+---
+
+## Expenses {#expenses}
+
+| ID {id #id}    | Date {date #date} | Category {enum:category #category} | Description {#description} | Amount {money sum #amount} | Receipt {evidence list optional #receipt} |
+|----------------|-------------------|------------------------------------|----------------------------|----------------------------|-------------------------------------------|
+| E1             | 2026-12-02        | travel                             | Taxi                       | IDR 100000                 | r1.png                                    |
+| E2             | 2026-12-03        | mileage                            | Car                        | IDR 50000                  |                                           |
+| [Total]{total} |                   |                                    |                            | IDR 150000                 |                                           |
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | claimant                      |
+| P1                | O                                 | p1@x.example         | approver                      |

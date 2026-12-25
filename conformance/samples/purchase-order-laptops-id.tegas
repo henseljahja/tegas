@@ -1,0 +1,42 @@
+---
+format: 1
+profile: purchase-order@1.0
+title: Pesanan pembelian komputer kantor
+lang: id
+number: PO/2026/12/015
+date: 2026-12-08
+buyer: PT Contoh Maju
+buyer-address: Jalan Contoh 1, Surabaya
+buyer-country: ID
+seller: CV Perangkat Contoh
+reference: PNW/7781
+delivery-date: 2027-01-15
+delivery-address: Jalan Contoh 1, Surabaya, pintu gudang
+payment-terms: 30 hari setelah barang diterima
+total: IDR 177655500
+---
+
+## Rincian {#items}
+
+| Jenis {enum:line-kind #kind} | ID {id optional #id} | Uraian {text #item}      | Kuantitas {count optional #qty} | Harga satuan {money optional #unit-price} | Nilai {money sum #amount} |
+|------------------------------|----------------------|--------------------------|---------------------------------|-------------------------------------------|---------------------------|
+| item                         | L1                   | Laptop 14 inci           | 10                              | IDR 12750000                              | IDR 127500000             |
+| item                         | L2                   | Monitor 24 inci          | 10                              | IDR 2400000                               | IDR 24000000              |
+| item                         | L3                   | Dok laptop               | 10                              | IDR 1425000                               | IDR 14250000              |
+| [Subtotal]{subtotal}         |                      |                          |                                 |                                           | IDR 165750000             |
+| discount                     |                      | Potongan yang disepakati |                                 |                                           | IDR -7500000              |
+| shipping                     |                      | Kirim dan bongkar        |                                 |                                           | IDR 1800000               |
+| tax                          |                      | PPN 11%                  |                                 |                                           | IDR 17605500              |
+| [Jumlah]{total}              |                      |                          |                                 |                                           | IDR 177655500             |
+
+## Syarat {#terms}
+
+Kirim semua barang sekaligus. Hubungi bagian umum satu hari sebelumnya.
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email}    | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|-------------------------|--------------------------------|
+| Sari Contoh       | PT Contoh Maju                  | sari@contohmaju.example | requested-by                   |
+| Budi Contoh       | PT Contoh Maju                  | budi@contohmaju.example | approved-by                    |
+| Hadi Contoh       | CV Perangkat Contoh             | hadi@perangkat.example  | accepted-by                    |

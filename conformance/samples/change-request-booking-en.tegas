@@ -1,0 +1,47 @@
+---
+format: 1
+profile: change-request@1.0
+title: Change request: add group bookings
+lang: en
+number: CR-004
+date: 2026-12-14
+client: Example Harbour Hotels
+project: Online booking page
+reference: SOW-2026-09
+requested-by: Rina Example
+status: proposed
+current-end-date: 2027-03-31
+new-end-date: 2027-04-16
+new-value: USD 16100
+---
+
+## Reason {#reason}
+
+Sales now sells rooms to groups. The scope covers single guests only.
+
+## Changes {#changes}
+
+| ID {id #id} | Current {#current}         | Proposed {#proposed}             |
+|-------------|----------------------------|----------------------------------|
+| C1          | One guest for each booking | Up to 30 guests for each booking |
+| C2          | Printed welcome letter     | Removed                          |
+
+## Impact {#impact}
+
+The end date moves by sixteen days. No other deliverable changes.
+
+## Cost {#cost}
+
+| Item {#item}                   | Amount {money sum #amount} |
+|--------------------------------|----------------------------|
+| Value of the statement of work | USD 14400                  |
+| Group bookings                 | USD 2600                   |
+| Welcome letter removed         | USD -900                   |
+| [New value]{total}             | USD 16100                  |
+
+## Signatures {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| Rina Example      | Example Harbour Hotels            | rina@harbour.example | requested-by                  |
+| Hana Sample       | Sample Studio Ltd                 | hana@studio.example  | approved-by                   |

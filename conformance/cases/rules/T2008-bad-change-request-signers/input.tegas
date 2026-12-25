@@ -1,0 +1,41 @@
+---
+format: 1
+profile: change-request@1.0
+title: Test
+number: CR-1
+date: 2026-12-25
+client: B
+project: P
+reference: SOW-1
+requested-by: X
+status: proposed
+new-value: IDR 120
+---
+
+## Part {#reason}
+
+Text.
+
+## Changes {#changes}
+
+| ID {id #id} | Current {#current} | Proposed {#proposed} |
+|-------------|--------------------|----------------------|
+| C1          | a                  | b                    |
+
+## Part {#impact}
+
+Text.
+
+## Cost {#cost}
+
+| Item {#item}       | Amount {money sum #amount} |
+|--------------------|----------------------------|
+| Original value     | IDR 100                    |
+| This change        | IDR 20                     |
+| [New value]{total} | IDR 120                    |
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | requested-by                  |

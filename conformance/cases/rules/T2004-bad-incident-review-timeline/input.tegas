@@ -1,0 +1,41 @@
+---
+format: 1
+profile: incident-review@1.0
+title: Test
+date: 2026-12-25
+owner: X
+status: complete
+severity: high
+started: 2026-12-20T09:00:00+07:00
+detected: 2026-12-20T09:05:00+07:00
+resolved: 2026-12-20T09:30:00+07:00
+---
+
+## Part {#summary}
+
+Text.
+
+## Part {#impact}
+
+Text.
+
+## Part {#causes}
+
+Text.
+
+## Part {#lessons}
+
+Text.
+
+## Actions {#actions}
+
+| ID {id #id} | Action {#action} | Type {enum:action-type #type} | Owner {#owner} | Due {date #due} | State {enum:action-state #state} |
+|-------------|------------------|-------------------------------|----------------|-----------------|----------------------------------|
+| A1          | Add alert        | detect                        | X              | 2027-01-10      | open                             |
+
+## Signers {#signers}
+
+| Name {text #name} | Organisation {text #organisation} | Email {email #email} | Role {enum:signer-role #role} |
+|-------------------|-----------------------------------|----------------------|-------------------------------|
+| P0                | O                                 | p0@x.example         | author                        |
+| P1                | O                                 | p1@x.example         | reviewer                      |

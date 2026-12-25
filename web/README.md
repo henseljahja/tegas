@@ -15,15 +15,21 @@ Needs Rust (with the `wasm32-unknown-unknown` target) and Node 24.
 cd web
 npm ci
 npm run wasm    # builds src/wasm; installs wasm-bindgen into web/.tools once
-npm run build   # makes dist/
-npm run hashes  # prints the SHA-256 of every released file
+npm run build   # makes dist/app/ (the two pages) and dist/ (the web site around them)
+npm run hashes  # prints the SHA-256 of every file of dist/app
 ```
+
+The two WebAssembly modules are shipped gzip-compressed, as `.wasm.gzip` files, so that each stays under the 25 MiB that some hosts allow for one file. The page unpacks them with `DecompressionStream`. A browser without it gets a message that asks for a newer version.
+
+## The web site
+
+`scripts/build-site.mjs` writes it to `dist/` from the Markdown of the repository, the two home pages in `site/` and the samples (one picture of a page for each profile). A missing page, heading or link stops the build. After a change of `site/home.en.md` or of "Not proven yet" in the main README, update `site/home.id.md` and its `source-hash`; `npm test` says what it must be.
 
 ## Host it
 
-<https://straventa.github.io/tegas/> is a demo, published from `main` after its checks pass. It has no login registration, it shares its host name with any other page of the organization, and GitHub Pages cannot send the headers below. Do not sign there: host your own copy.
+<https://straventa.github.io/tegas/app/> is a demo, published from `main` after its checks pass. It has no login registration, it shares its host name with any other page of the organization, and GitHub Pages cannot send the headers below. Do not sign there: host your own copy.
 
-Copy `dist/` to an HTTPS web host. Signing needs HTTPS (or `localhost`).
+Copy `dist/app/` to an HTTPS web host. The rest of `dist/` is the web site of the project and is not needed to sign. Signing needs HTTPS (or `localhost`).
 
 **Give the page its own host name, with nothing else on it**, such as `https://sign.client.example/`. Do not put it under a path of a host that serves other pages, such as `https://user.pages.example/tegas/`. A browser shares its storage between all pages of one host name. Another page there could read a sealed file while its login is open and use the waiting key. It could also add a company or a provider key of its own, and then this page would show a forged login as confirmed.
 
@@ -53,9 +59,22 @@ X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 ```
 
-`.wasm` must be served as `application/wasm` and `.mjs` as JavaScript. Turn on brotli or gzip. Each page also carries its own content security policy. It allows no remote script, style or font. It allows connections to any `https:` address, because providers and company files can be anywhere. You may narrow `connect-src` to yours.
+`.mjs` must be served as JavaScript. Serve the `.wasm.gzip` files as they are, with any content type: do **not** send `Content-Encoding: gzip` for them, or the browser unpacks them first and the page cannot read them. Turn on brotli or gzip for the other files. Each page also carries its own content security policy. It allows no remote script, style or font. It allows connections to any `https:` address, because providers and company files can be anywhere. You may narrow `connect-src` to yours.
 
 Signers must trust whoever hosts the page. Published hashes help the host check its copy. They do not protect a signer from a host that changes the page.
+
+## Cloudflare
+
+`public/_headers` is copied to `dist/app/` and sends the headers above, HSTS and long caching of `assets/`. Only Cloudflare reads it. [`deploy/cloudflare/wrangler.jsonc`](../deploy/cloudflare/wrangler.jsonc) serves `dist/app/` alone, with no server code, on `sign.straventa.com`; change the name for your own host. No workflow deploys it. A person who holds the account builds as above and then runs:
+
+```sh
+cd deploy/cloudflare
+npx wrangler@4.177.0 deploy
+```
+
+This needs Node 22.19 or newer. The version of wrangler is fixed; what it installs for itself is not locked.
+
+Afterwards compare the served files with `npm run hashes`. Check that no setting of the zone rewrites pages or adds scripts.
 
 ## What leaves the device
 
@@ -73,7 +92,7 @@ npm run e2e                                # builds, then browser tests, phone a
 
 The templates of the editor that name files come with made-up ones from `src/examples/`.
 
-The browser tests run on the production build, served with the headers above. They save pictures in the light and the dark scheme to `screenshots/`. They use a fake provider on this computer and build the `tegas` command (needs `openssl`).
+The browser tests run on the production build, served with the headers above, and the tests of the web site on `dist/` as GitHub Pages serves it. They save pictures in the light and the dark scheme to `screenshots/`. They use a fake provider on this computer and build the `tegas` command (needs `openssl`).
 
 ## Not proven
 
