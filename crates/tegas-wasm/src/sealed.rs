@@ -240,6 +240,16 @@ pub fn sealed_file(sealed: &[u8], name: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| error(None, "The sealed file has no such file."))
 }
 
+/// The fonts that [`text_view`] does not carry, one on each line.
+#[wasm_bindgen]
+pub fn text_view_left_out(sealed: &[u8]) -> Result<String, String> {
+    let container = Container::open(sealed).map_err(problem)?;
+    let (theme_id, theme) = container.theme();
+    let theme =
+        tegas_theme::Theme::parse(theme_id, theme).map_err(|e| error(None, &e.to_string()))?;
+    Ok(tegas_render::fonts_left_out(&theme).join("\n"))
+}
+
 /// The sealed source as one HTML page, for those who cannot see the PDF. It is
 /// read with the profile and the theme in the file, also if they are the
 /// author's own.

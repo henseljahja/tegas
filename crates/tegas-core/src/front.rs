@@ -103,3 +103,100 @@ pub(crate) fn read(source: &Source, sink: &mut Sink) -> Front {
     }
     front
 }
+
+/// The lines of a text with their endings, split where [`Source`] splits them.
+fn raw_lines(text: &str) -> Vec<(&str, &str)> {
+    let mut lines = Vec::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let end = rest.find(['\n', '\r']).unwrap_or(rest.len());
+        let after = &rest[end..];
+        let ending = if after.starts_with("\r\n") {
+            2
+        } else {
+            after.len().min(1)
+        };
+        lines.push((&rest[..end], &after[..ending]));
+        rest = &after[ending..];
+    }
+    lines
+}
+
+/// The front matter of a text that is being written: its lines, the index of the
+/// closing `---` and the index of each key. `None` if it cannot be read.
+type Written<'a> = (Vec<(&'a str, &'a str)>, usize, Vec<(String, usize)>);
+
+fn written(text: &str) -> Option<Written<'_>> {
+    let lines = raw_lines(text);
+    let chars = |i: usize| -> Vec<char> {
+        let line = lines[i].0;
+        let line = if i == 0 {
+            line.strip_prefix('\u{feff}').unwrap_or(line)
+        } else {
+            line
+        };
+        line.chars()
+            .map(|c| if c == '\t' { ' ' } else { c })
+            .collect()
+    };
+    let marker = |i: usize| chars(i).iter().collect::<String>().trim_end_matches(' ') == "---";
+    if lines.is_empty() || !marker(0) {
+        return None;
+    }
+    let close = (1..lines.len()).find(|&i| marker(i))?;
+    let mut keys: Vec<(String, usize)> = Vec::new();
+    for i in 1..close {
+        let (key, _, _) = split_line(&chars(i))?;
+        if keys.iter().any(|(k, _)| *k == key) {
+            return None;
+        }
+        keys.push((key, i));
+    }
+    Some((lines, close, keys))
+}
+
+/// The value of a front matter key in a text that may still have errors.
+/// `Err` if the front matter itself cannot be read.
+pub fn front_value_of(text: &str, key: &str) -> Result<Option<String>, FrontError> {
+    let (lines, _, keys) = written(text).ok_or(FrontError)?;
+    Ok(keys.iter().find(|(k, _)| k == key).map(|&(_, i)| {
+        let line = lines[i].0;
+        let value = &line[line.find(':').map_or(line.len(), |at| at + 1)..];
+        value.trim_matches([' ', '\t']).to_string()
+    }))
+}
+
+/// The text with `key: value` in its front matter. Only that value changes, or
+/// that one line is added after the first of `after` that is there, else last.
+/// Every other byte stays.
+pub fn set_front_value(
+    text: &str,
+    key: &str,
+    value: &str,
+    after: &[&str],
+) -> Result<String, FrontError> {
+    let (lines, close, keys) = written(text).ok_or(FrontError)?;
+    let at = |wanted: &str| keys.iter().find(|(k, _)| k == wanted).map(|&(_, i)| i);
+    let found = at(key);
+    let previous = after.iter().find_map(|k| at(k)).unwrap_or(close - 1);
+    let mut out = String::with_capacity(text.len() + key.len() + value.len() + 4);
+    for (i, (line, ending)) in lines.iter().enumerate() {
+        if found == Some(i) {
+            let colon = line.find(':').map_or(line.len(), |at| at + 1);
+            let start = line.len() - line[colon..].trim_start_matches([' ', '\t']).len();
+            let end = line.trim_end_matches([' ', '\t']).len();
+            out.extend([&line[..start], value, &line[end..]]);
+        } else {
+            out.push_str(line);
+        }
+        out.push_str(ending);
+        if found.is_none() && i == previous {
+            out.extend([key, ": ", value, ending]);
+        }
+    }
+    Ok(out)
+}
+
+/// The front matter cannot be read, so nothing in it can be changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrontError;
