@@ -111,6 +111,8 @@ test("a style is chosen with its card, previewed and undone", async ({ page }, i
   await expect(page.locator(".style-status")).toHaveText("Gaya: Cetak besar");
   await expect.poll(() => families(page)).toContain("Atkinson Hyperlegible Next");
   await fits(page);
+  // Back to the scheme of the system, so that the light picture is light.
+  await page.getByLabel("Tema").selectOption("");
   await shot(page, info, "style-id");
 });
 
@@ -312,8 +314,12 @@ test("no empty band before the first choice, and no outline is cut off", async (
     });
     for (const [side, by] of Object.entries(cut)) expect(by, `${size.width}: ${side}`).toBeLessThan(1);
   }
-  if (!desktop) for (const key of ["ArrowRight", "ArrowRight"]) await page.keyboard.press(key);
+  // The picture is taken when the preview shows the last choice.
+  await preview(page).evaluate((host) => host.setAttribute("data-old", ""));
+  await page.keyboard.press("ArrowRight");
+  if (!desktop) await page.keyboard.press("ArrowRight");
   await expect(page.locator(".style-card input:focus")).toBeChecked();
+  await expect(preview(page)).not.toHaveAttribute("data-old");
   await shot(page, info, "style-focus");
 });
 
@@ -353,4 +359,131 @@ test("on a narrow screen a button by the status goes to the preview", async ({ p
   await page.waitForTimeout(600);
   await expect(preview(page)).toBeFocused();
   await expect(preview(page)).toBeInViewport({ ratio: 0.9 });
+});
+
+/** How far the card of the chosen style is from being wholly in view. */
+const hidden = (page: Page) =>
+  page.evaluate(() => {
+    const label = document.querySelector(".style-card:has(input:checked)")!.getBoundingClientRect();
+    const column = document.querySelector(".style-pick")!;
+    const beside = innerWidth >= 960;
+    const box = beside ? column.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    const row = document.querySelector(".style-view .row")!.getBoundingClientRect();
+    return Math.max(Math.max(box.top, row.bottom) - label.top, label.bottom - Math.min(box.bottom, innerHeight), 0);
+  });
+
+test("a card chosen with the mouse is wholly in view, not under the status", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  // Each card just under the row, which grows with the first choice.
+  for (const name of ["Formal letter and contract", "Record form"]) {
+    const chosen = page.locator(".style-card").filter({ hasText: name });
+    await chosen.evaluate((card: HTMLElement) => {
+      card.style.scrollMarginTop = `${document.querySelector<HTMLElement>(".style-view .row")!.offsetHeight}px`;
+      card.scrollIntoView({ block: "start" });
+      card.style.scrollMarginTop = "";
+    });
+    await chosen.click({ position: { x: 20, y: 60 } });
+    await expect(card(page, name)).toBeChecked();
+    await expect.poll(() => hidden(page), name).toBeLessThan(1);
+  }
+});
+
+test("beside the preview the row is low, and two whole cards fit under it", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  if (page.viewportSize()!.width < 960) return;
+  for (const size of [{ width: 960, height: 700 }, page.viewportSize()!]) {
+    await page.setViewportSize(size);
+    await page.locator(".style-card").filter({ hasText: "Formal letter and contract" }).click();
+    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(page.locator(".style-status")).toHaveText("Style: Formal letter and contract");
+    expect((await page.locator(".style-view .row").boundingBox())!.height).toBeLessThan(60);
+    // The chosen card and the next one, under the row.
+    const over = await page.evaluate(() => {
+      const row = document.querySelector(".style-view .row")!.getBoundingClientRect();
+      const column = document.querySelector(".style-pick")!;
+      const chosen = document.querySelector<HTMLElement>(".style-card:has(input:checked)")!;
+      column.scrollTop += chosen.getBoundingClientRect().top - row.bottom;
+      const next = chosen.nextElementSibling!.getBoundingClientRect();
+      return next.bottom - column.getBoundingClientRect().bottom;
+    });
+    expect(over, `${size.width}`).toBeLessThan(1);
+  }
+});
+
+test("the scale of the preview follows the size of the page", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  if (page.viewportSize()!.width < 960) return;
+  await expect(preview(page).locator("h1")).toBeVisible();
+  // A larger base font makes the page of the HTML wider.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "24px"));
+  await source(page).dispatchEvent("input");
+  // The scale comes from the width of the page as the page itself says it.
+  await expect
+    .poll(() =>
+      preview(page).evaluate((host) => {
+        const main = host.shadowRoot!.querySelector("main")!;
+        const style = getComputedStyle(main);
+        const wide = [style.maxWidth, style.paddingLeft, style.paddingRight].reduce((n, v) => n + parseFloat(v), 0);
+        const fit = Math.min(1, host.clientWidth / wide, host.clientHeight / (wide * Math.SQRT2));
+        return Math.abs(Number(main.style.zoom || 1) - fit);
+      }),
+    )
+    .toBeLessThan(0.005);
+});
+
+test("the preview breaks no table heading inside a word", async ({ page }) => {
+  await open(page, "uat-payment-page-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await expect(preview(page).locator("th").first()).toBeAttached();
+  const broken = await preview(page).evaluate((host) => {
+    const found: string[] = [];
+    for (const cell of host.shadowRoot!.querySelectorAll("th")) {
+      const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        for (const word of node.textContent!.matchAll(/[\p{L}\p{N}]+/gu)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) found.push(word[0]);
+        }
+      }
+    }
+    return found;
+  });
+  expect(broken).toEqual([]);
+});
+
+test("on a narrow screen a button under the preview goes back to the cards", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  const back = page.getByRole("button", { name: "Back to styles" });
+  if (page.viewportSize()!.width >= 960) return expect(back).toBeHidden();
+  await page.locator(".style-card").filter({ hasText: "Technical sheet" }).click();
+  await page.getByRole("button", { name: "See preview" }).click();
+  await expect(back).toBeInViewport({ ratio: 1 });
+  await back.click();
+  await expect(card(page, "Technical sheet")).toBeFocused();
+  await expect.poll(() => hidden(page)).toBeLessThan(1);
+});
+
+test("the focus stays on the preview of the Preview tab after a check", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await expect(page.locator("#panel .preview h1")).toBeVisible();
+  const shown = page.locator("#panel .preview");
+  await shown.focus();
+  await shown.evaluate((host) => host.setAttribute("data-old", ""));
+  await source(page).dispatchEvent("input");
+  await expect(shown).not.toHaveAttribute("data-old");
+  await expect(shown).toBeFocused();
+  // With an error there is no preview, and the focus stays in the panel.
+  await page.evaluate(() => {
+    const area = document.querySelector("textarea")!;
+    area.value = area.value.replace(/^title:.*\n/m, "");
+    area.dispatchEvent(new Event("input"));
+  });
+  await expect(page.getByText("Fix the errors to see the preview.")).toBeVisible();
+  await expect(page.locator("#panel")).toBeFocused();
 });

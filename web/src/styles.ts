@@ -57,6 +57,8 @@ export function styleView(tegas: Tegas, source: StyleSource) {
         said = { id, after, before };
         source.replace(after);
         say(id);
+        // The status has grown, and could now lie over the card.
+        reveal(card);
       } catch {
         // The front matter broke since the cards were drawn.
         update();
@@ -75,8 +77,7 @@ export function styleView(tegas: Tegas, source: StyleSource) {
     // WebKit does not call the focus of an arrow key visible.
     input.addEventListener("keyup", () => {
       card.classList.add("keyed");
-      card.style.scrollMargin = `${row.offsetHeight + 4}px 0 4px`;
-      card.scrollIntoView({ block: "nearest" });
+      reveal(card);
     });
     input.addEventListener("blur", () => card.classList.remove("keyed"));
     return { id, input, card };
@@ -105,11 +106,23 @@ export function styleView(tegas: Tegas, source: StyleSource) {
   });
   toPreview.classList.add("style-to-preview");
   const row = h("div", { class: "row" }, status, toPreview, undo);
+  /** The whole card in view, and not under the status. */
+  function reveal(card: HTMLElement): void {
+    card.style.scrollMargin = `${row.offsetHeight + 4}px 0 4px`;
+    card.scrollIntoView({ block: "nearest" });
+  }
+  // Under the preview on a narrow screen, where the status has scrolled away.
+  const toCards = button(t("styleBack"), "secondary", () => {
+    const at = radios.find((r) => r.input.checked) ?? radios[0]!;
+    at.input.focus({ preventScroll: true });
+    reveal(at.card);
+  });
+  toCards.classList.add("style-to-cards");
   const root = h(
     "div",
     { class: "style-view" },
     h("div", { class: "style-pick" }, h("p", {}, t("styleChoose")), note, row, set),
-    h("div", { class: "style-beside" }, shown, h("p", { class: "hint" }, t("stylePdfNote"))),
+    h("div", { class: "style-beside" }, shown, toCards, h("p", { class: "hint" }, t("stylePdfNote"))),
   );
 
   /** Side by side with the cards, the whole first page is in view, made small.
@@ -119,8 +132,11 @@ export function styleView(tegas: Tegas, source: StyleSource) {
     const host = entry!.target as HTMLElement;
     const page = host.shadowRoot?.querySelector("main");
     if (!page || !host.clientWidth) return;
-    // The page of the HTML is 872 px wide with its padding, and A4 is 1.414 times as tall.
-    page.style.zoom = wide.matches ? String(Math.min(1, host.clientWidth / 872, host.clientHeight / 1233)) : "";
+    if (!wide.matches) return void (page.style.zoom = "");
+    // The full width of the page, as its own style says it. A4 is √2 times as tall.
+    const style = getComputedStyle(page);
+    const full = [style.maxWidth, style.paddingLeft, style.paddingRight].reduce((n, v) => n + parseFloat(v), 0);
+    page.style.zoom = String(Math.min(1, host.clientWidth / full, host.clientHeight / (full * Math.SQRT2)));
   });
 
   /** `named` is the style of the text, shown when nothing was chosen here. */

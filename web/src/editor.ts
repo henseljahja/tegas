@@ -372,6 +372,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     area.lang = /^---\n(?:(?!---).*\n)*?lang:\s*([A-Za-z-]+)/.exec(area.value)?.[1] ?? "";
     const inPanel = panel !== document.activeElement && panel.contains(document.activeElement);
     const held = inPanel ? document.activeElement!.id : "";
+    const onPreview = state.tab === "preview" && inPanel && document.activeElement!.classList.contains("preview");
     fix.disabled = state.readOnly || !result.diagnostics.some((d) => d.fix === "safe");
     // Filled only when there is something to fix.
     fix.classList.toggle("primary", !fix.disabled);
@@ -380,8 +381,10 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     style?.checked();
     show();
     const again = held ? panel.querySelector<HTMLElement>(`#${held}`) : null;
+    // The preview was made again. With errors there is none, and the panel takes the focus.
+    if (onPreview) (panel.querySelector<HTMLElement>(".preview") ?? panel).focus({ preventScroll: true });
     // A focus that is still in the panel is left alone.
-    if (fixed || (inPanel && !panel.contains(document.activeElement))) {
+    else if (fixed || (inPanel && !panel.contains(document.activeElement))) {
       (again ?? panel.querySelector<HTMLElement>(".jump") ?? area).focus();
     }
     fixed = false;

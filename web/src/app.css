@@ -160,7 +160,8 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .problems .jump { outline-offset: -2px; background: none; border: 0; padding: 0; min-height: 44px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; width: 100%; }
 .problems .error b { color: var(--danger-ink); }
 .problems .warning b { color: var(--warning-ink); }
-.preview { max-height: 60vh; overflow: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: white; color: black; }
+/* A table scrolls sideways here. It does not break a word, as the page around it would. */
+.preview { max-height: 60vh; overflow: auto; overflow-wrap: normal; border: 1px solid var(--hair); border-radius: var(--r-md); background: white; color: black; }
 
 /* The Style tab: two cards in a row on a phone, more where there is room. No
  * sideways list, which would hide choices. */
@@ -189,6 +190,7 @@ fieldset:disabled .style-card { opacity: .55; cursor: default; }
 /* A line of its own, so that the buttons under it stand side by side. */
 .style-status { margin: 0; flex-basis: 100%; }
 .style-view .preview, #panel .style-view .preview { height: 60vh; }
+.style-to-cards { margin-top: 8px; }
 /* Side by side with the text, the cards scroll in a column of their own and the
  * preview beside them has the height of the panel. */
 @media (min-width: 960px) {
@@ -197,11 +199,19 @@ fieldset:disabled .style-card { opacity: .55; cursor: default; }
   .style-pick { overflow: auto; padding: 0 4px 4px; }
   .style-pick > p:first-child { margin-top: 0; }
   .style-view .style-cards { grid-template-columns: minmax(0, 1fr); }
-  /* Small enough that a whole card fits under the status: the page is beside it. */
-  .style-view .style-card { padding-block: 4px; }
-  .style-view .style-card img { width: 4.5rem; align-self: center; }
-  .style-view .style-status { font-size: 14px; }
-  .style-to-preview { display: none; }
+  /* Small cards with a small picture, so that two fit: the page is beside them. */
+  .style-view .style-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 6px; padding-block: 2px; }
+  .style-view .style-card img { width: 2.75rem; }
+  .style-view .style-card :is(.style-name, .hint) { grid-column: 1 / -1; }
+  .style-view .style-name b { line-height: 1.25; }
+  .style-view .style-card .hint { font-size: 12px; line-height: 1.25; }
+  .style-view .style-chosen { grid-row: 1; grid-column: 2; align-self: end; }
+  /* Only Undo takes room. The chosen card says what the status says, which is
+   * still read aloud. */
+  .style-view .row:has(.style-status:not(:empty)) { min-height: 0; padding-block: 0; }
+  .style-view .style-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .style-view .row .btn { flex: 1; margin-block: 4px; }
+  .style-to-preview, .style-to-cards, .style-view .row .style-to-preview { display: none; }
   .style-beside, .style-shown { display: flex; flex-direction: column; min-height: 0; }
   .style-shown { flex: 1; }
   .style-view .style-shown > .preview, #panel .style-view .style-shown > .preview { flex: 1; min-height: 0; height: auto; }
