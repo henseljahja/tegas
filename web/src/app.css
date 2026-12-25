@@ -134,7 +134,9 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .editor-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 960px) { .editor-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 .code { display: flex; border: 1px solid var(--ink-3); border-radius: var(--r-md); background: var(--card); overflow: hidden; height: 60vh; min-height: 320px; }
-.code:focus-within { outline: 2px solid transparent; border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--focus-ring); }
+/* The large box: a solid ring of this size is too heavy, so its border carries
+ * the focus colour and the halo is soft. */
+.code:focus-within { outline: 2px solid transparent; border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--signal-100); }
 .gutter, .beside { overflow: hidden; font: 14px/22px var(--mono); padding: 8px 0; white-space: pre; user-select: none; }
 .gutter { flex: none; min-width: 44px; text-align: right; background: var(--surface); color: var(--ink-3); border-right: 1px solid var(--hair-2); }
 .gutter div { padding: 0 6px; height: 22px; }

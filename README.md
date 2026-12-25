@@ -32,7 +32,11 @@ A wrong total is an error, not a surprise after signing.
 
 ## Build
 
+Tegas is built from source. You need Git and Rust. [rustup](https://rustup.rs) installs Rust, and `rust-toolchain.toml` picks the version.
+
 ```sh
+git clone https://github.com/straventa/tegas
+cd tegas
 cargo install --path crates/tegas-cli
 ```
 

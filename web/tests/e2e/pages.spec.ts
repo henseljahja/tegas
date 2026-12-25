@@ -198,6 +198,17 @@ test("the preview keeps its focus outline, and fixes are filled only when there 
   await expect(fix).toHaveClass(/primary/);
 });
 
+test("the large text box shows focus with a 1px border and a soft halo", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/editor.html");
+  await source(page).focus();
+  const box = page.locator(".code");
+  await expect(box).toHaveCSS("border-top-width", "1px");
+  // The focus colour on white is far above 3:1; the halo is the signal-100 token.
+  await expect(box).toHaveCSS("border-top-color", "rgb(13, 35, 139)");
+  await expect(box).toHaveCSS("box-shadow", "rgb(232, 235, 248) 0px 0px 0px 3px");
+});
+
 test("the built page is served with the headers that are documented for hosting", async ({ page }) => {
   const readme = readFileSync("README.md", "utf8");
   const block = /Send these headers[\s\S]*?```text\n([\s\S]*?)```/.exec(readme)![1]!;

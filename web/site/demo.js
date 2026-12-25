@@ -8,6 +8,8 @@ const amount = demo.querySelector("input");
 const toggle = demo.querySelector("button");
 const result = demo.querySelector(".result");
 const verdict = demo.querySelector(".verdict");
+const made = demo.querySelector(".made");
+const none = demo.querySelector(".none");
 const right = amount.defaultValue;
 
 let checker;
@@ -28,6 +30,15 @@ function load() {
 /** The answer is a live region, so the same text is not written twice. */
 function write(place, words) {
   if (place.textContent !== words) place.textContent = words;
+}
+
+/** The document pane. A file with an error gives no document. Without a
+ * checker, the picture stays only beside the total that it was made from. */
+function pane(state) {
+  demo.classList.toggle("wrong", state === "wrong");
+  demo.classList.toggle("unchecked", state === "unchecked");
+  made.hidden = state === "wrong" || (state === "unchecked" && amount.value !== right);
+  none.hidden = state !== "wrong";
 }
 
 function show() {
@@ -54,7 +65,7 @@ async function check() {
       // The check names the syntax error.
     }
     const { diagnostics, errors } = JSON.parse(core.check(encode(source), ""));
-    demo.classList.toggle("wrong", errors > 0);
+    pane(errors > 0 ? "wrong" : "right");
     write(verdict, errors > 0 ? text.bad : text.ok);
     // The checker speaks English on both pages.
     result.lang = "en";
@@ -66,7 +77,7 @@ async function check() {
     // The message about an old browser is in the language of the page.
     result.lang = error.message === text.old ? document.documentElement.lang : "en";
     write(result, error.message);
-    demo.classList.add("wrong");
+    pane("unchecked");
   }
 }
 

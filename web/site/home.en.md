@@ -16,10 +16,12 @@ demo-source: The source: the table in quote.tegas
 demo-document: The document
 demo-ok: No errors. The rows add up. Facts, names and legal terms were not checked.
 demo-bad: The check refuses this file.
+demo-none: No document is made. Tegas does not export a file with an error.
 demo-wait: Checking
 demo-old: This browser cannot unpack the checker. Use a newer version of Safari, Chrome, Edge or Firefox.
 demo-failed: The checker could not be loaded.
 demo-noscript: This example needs JavaScript to run the checker. With the total changed to IDR 1600000 it says:
+picture-alt: First page of the sample
 word-title: Website work, December
 word-costs: Price
 word-decision: Decision

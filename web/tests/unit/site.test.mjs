@@ -33,6 +33,12 @@ test("links of the repository become links of the site, and raw HTML is text", (
   assert.equal(slug("T1001 not-UTF8!"), "t1001-not-utf8");
 });
 
+test("the Build part of the README, which is the install page, says what is needed", () => {
+  const build = section(readFileSync(new URL("../../../README.md", import.meta.url), "utf8"), "Build");
+  assert.match(build, /You need Git and Rust/);
+  assert.match(build, /git clone https:\/\/github\.com\/straventa\/tegas\ncd tegas\ncargo install --path crates\/tegas-cli/);
+});
+
 test("the Indonesian home page follows the English one and the status list", () => {
   const { keys } = frontMatter(readFileSync(new URL("../../site/home.id.md", import.meta.url), "utf8"));
   assert.equal(keys["source-hash"], homeHash(), "update web/site/home.id.md, then set its source-hash to the value above");

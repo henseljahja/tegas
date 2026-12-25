@@ -69,9 +69,10 @@ Signers must trust whoever hosts the page. Published hashes help the host check 
 
 ```sh
 cd deploy/cloudflare
-npm ci --ignore-scripts
-npx wrangler deploy
+npx wrangler@4.177.0 deploy
 ```
+
+This needs Node 22.19 or newer. The version of wrangler is fixed; what it installs for itself is not locked.
 
 Afterwards compare the served files with `npm run hashes`. Check that no setting of the zone rewrites pages or adds scripts.
 

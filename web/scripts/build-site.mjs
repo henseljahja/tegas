@@ -148,7 +148,7 @@ export function brokenLinks(folder, files) {
   for (const file of files) {
     const html = readFileSync(join(folder, file), "utf8");
     // Text between tags holds no quotes of its own: `render` escapes them.
-    for (const [, raw] of html.matchAll(/<[^>]*?\s(?:href|src|data-image)="([^"]*)"/g)) {
+    for (const [, raw] of html.matchAll(/<[^>]*?\s(?:href|src)="([^"]*)"/g)) {
       let link = unescape(raw);
       if (link.startsWith(SITE)) link = BASE + link.slice(SITE.length);
       if (/^[a-z]+:/i.test(link)) continue;
@@ -174,8 +174,8 @@ const CSP = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'sel
 const DEMO_CSP = CSP + "; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
 
 const words = {
-  en: { skip: "Skip to content", main: "Main", docs: "Docs", types: "Document types", status: "Status", editor: "Editor", sign: "Sign a file", other: "Bahasa Indonesia", footer: "Tegas is open source under Apache 2.0.", security: "Security", spec: "Format", notProven: "Not proven yet", edit: "Edit this page" },
-  id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", editor: "Editor", sign: "Tanda tangani", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
+  en: { skip: "Skip to content", main: "Main", docs: "Docs", types: "Document types", status: "Status", editor: "Editor", sign: "Open a sealed file", other: "Bahasa Indonesia", footer: "Tegas is open source under Apache 2.0.", security: "Security", spec: "Format", notProven: "Not proven yet", edit: "Edit this page" },
+  id: { skip: "Langsung ke isi", main: "Utama", docs: "Dokumentasi", types: "Jenis dokumen", status: "Status", editor: "Editor", sign: "Buka berkas tersegel", other: "English", footer: "Tegas adalah perangkat lunak sumber terbuka berlisensi Apache 2.0.", security: "Keamanan", spec: "Format", notProven: "Belum terbukti", edit: "Ubah halaman ini" },
 };
 
 const ROLES = { table: "table", thead: "rowgroup", tbody: "rowgroup", tr: "row", th: "columnheader", td: "cell" };
@@ -196,7 +196,7 @@ function page({ url, file = `${url}index.html`, lang = "en", title, description,
   const w = words[lang];
   const home = url === "" || url === "id/";
   const link = (path, label, more = "") =>
-    `<a href="${prefix}${path}"${url.startsWith(path) && path && !path.startsWith("app/") ? ' aria-current="page"' : ""}${more}>${label}</a>`;
+    `<a href="${prefix}${path}"${url.startsWith(path) && path && !path.startsWith("app/") ? ` aria-current="${url === path ? "page" : "true"}"` : ""}${more}>${label}</a>`;
   const other = lang === "id" ? "" : "id/";
   const alternates = home
     ? `<link rel="alternate" hreflang="en" href="${SITE}">\n<link rel="alternate" hreflang="id" href="${SITE}id/">\n<link rel="alternate" hreflang="x-default" href="${SITE}">\n<meta property="og:locale:alternate" content="${lang === "id" ? "en_US" : "id_ID"}">\n`
@@ -318,12 +318,13 @@ function docsIndex() {
 }
 
 /** The front matter and the checked table of the example on a home page. */
-export function exampleSource(keys, total) {
+export function exampleSource(keys, total, lang) {
   const w = (name) => keys[`word-${name}`];
   return `---
 format: 1
 profile: record@1.0
 title: ${w("title")}
+lang: ${lang}
 date: 2026-12-01
 owner: Budi Contoh
 status: proposed
@@ -371,22 +372,32 @@ async function checker(name) {
   return module;
 }
 
-function demo(keys, core) {
+async function demo(keys, lang, prefix, core, engine, pdfjs) {
   const right = "1500000";
-  const standard = (total) => core.format(new TextEncoder().encode(exampleSource(keys, total)));
-  const diagnose = (total) => JSON.parse(core.check(new TextEncoder().encode(standard(total)), ""));
+  const bytes = (text) => new TextEncoder().encode(text);
+  const standard = (total) => core.format(bytes(exampleSource(keys, total, lang)));
+  const diagnose = (total) => JSON.parse(core.check(bytes(standard(total)), ""));
   // Both states of the example come from the real checker.
   const good = diagnose(right);
   if (good.diagnostics.length) throw new Error(`the example is not clean: ${JSON.stringify(good.diagnostics)}`);
   const wrong = diagnose("1600000").diagnostics;
   if (wrong[0]?.code !== "T1602") throw new Error(`the wrong example gives no T1602: ${JSON.stringify(wrong)}`);
   const message = wrong.map((d) => `quote.tegas:${d.line}:${d.column}: ${d.severity} ${d.code}: ${d.message}`).join("\n");
-  const w = (name) => escape(keys[`word-${name}`]);
+  // The page says that a wrong file gives no document. The engine must agree.
+  try {
+    await draw(bytes(standard("1600000")), [], [], engine, pdfjs, 2);
+    throw new Error("the engine made a document from the wrong example");
+  } catch (error) {
+    // The engine throws its answer as text, not as an Error.
+    if (!String(error).includes("T1602")) throw error;
+  }
+  const made = await draw(bytes(standard(right)), [], [], engine, pdfjs, 2, true);
+  const file = `assets/example-${lang}.png`;
+  write(file, made.png);
   const data = Object.entries({
     source: standard(right).replace(`IDR ${right}`, "IDR {amount}"),
     ...Object.fromEntries(["ok", "bad", "wait", "old", "failed", "break", "fix"].map((k) => [k, keys[`demo-${k}`]])),
   }).map(([k, v]) => `data-${k}="${escape(v).replaceAll("\n", "&#10;")}"`).join(" ");
-  const row = (name, amount) => `<tr><td>${name}</td><td>${amount}</td></tr>`;
   return `<section id="demo" class="demo" aria-labelledby="demo-title" ${data}>
 <div class="demo-bar">
 <h2 id="demo-title">${escape(keys.demo)}</h2>
@@ -401,14 +412,8 @@ function demo(keys, core) {
 </figure>
 <figure class="document">
 <figcaption>${escape(keys["demo-document"])}</figcaption>
-<div class="sheet">
-<p class="sheet-title">${w("title")}</p>
-<table>
-<thead><tr><th>${w("item")}</th><th>${w("amount")}</th></tr></thead>
-<tbody>${row(w("setup"), "IDR 1000000")}${row(w("testing"), "IDR 500000")}</tbody>
-<tfoot><tr><th scope="row">${w("total")}</th><td><span class="sum">IDR <span data-amount>${right}</span></span></td></tr></tfoot>
-</table>
-</div>
+<a class="made" href="${prefix}${file}"><img src="${prefix}${file}" width="${made.width}" height="${made.height}" alt="${escape(made.text)}"></a>
+<p class="none" hidden>${escape(keys["demo-none"])}</p>
 </figure>
 </div>
 <div class="answer" role="status">
@@ -419,7 +424,7 @@ function demo(keys, core) {
 </section>`;
 }
 
-function homePage(lang, core) {
+async function homePage(lang, core, engine, pdfjs, pictures) {
   const url = lang === "id" ? "id/" : "";
   const prefix = depth(url);
   const source = `web/site/home.${lang}.md`;
@@ -428,7 +433,12 @@ function homePage(lang, core) {
   const bands = body
     .split(/^(?=## )/m)
     .filter((part) => part.trim())
-    .map((part) => `<section class="band">\n${render(part, source, prefix, { seen, names: lang === "id" ? ["Kode", "Tabel"] : undefined })}</section>`)
+    .map((part, index) => {
+      let html = render(part, source, prefix, { seen, names: lang === "id" ? ["Kode", "Tabel"] : undefined });
+      // The first part is about the outputs: show some after its table.
+      if (index === 0) html = html.replace("</table></div>", `$&${shownPages(keys, prefix, pictures)}`);
+      return `<section class="band">\n${html}</section>`;
+    })
     .join("\n")
     // A phone shows a signer on two lines, and Safari then forgets that this is
     // a table unless the roles are written out.
@@ -444,13 +454,13 @@ ${lead("wide")}
 <p class="actions"><a class="btn primary" href="${prefix}app/editor.html">${escape(keys.try)}</a> <a class="btn" href="${prefix}install/">${escape(keys.install)}</a> ${open}</p>
 </div>
 </div>
-<p class="notice">${escape(keys.status)} <a href="${prefix}status/">${escape(keys["status-link"])}</a></p>`;
+<p class="notice">${escape(keys.status)}${keys["docs-language"] ? ` ${escape(keys["docs-language"])}` : ""} <a href="${prefix}status/">${escape(keys["status-link"])}</a></p>`;
   page({
     url,
     lang,
     title: keys.title,
     description: keys.description,
-    content: `${hero}\n${demo(keys, core)}\n${lead("narrow", ` ${open}`)}\n${bands}\n<script type="module" src="${prefix}assets/demo.js"></script>`,
+    content: `${hero}\n${await demo(keys, lang, prefix, core, engine, pdfjs)}\n${lead("narrow", ` ${open}`)}\n${bands}\n<script type="module" src="${prefix}assets/demo.js"></script>`,
     prefix,
     source,
     csp: DEMO_CSP,
@@ -458,32 +468,46 @@ ${lead("wide")}
   });
 }
 
-/** The first page of the sample of a profile, as the PDF engine draws it. */
-async function picture(sample, engine, pdfjs) {
-  const files = (sample.attachments ?? []).map((name) => new Uint8Array(readFileSync(join(web, "src/examples", name))));
+/** The part of a drawn page that holds its text, without the page footer. */
+function trimmed(document, canvas) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d").getImageData(0, 0, width, Math.round(height * 0.9));
+  let [left, top, right, bottom] = [width, height, 0, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250) continue;
+    const [x, y] = [(i / 4) % width, Math.floor(i / 4 / width)];
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+  }
+  const margin = Math.round(width * 0.04);
+  [left, top] = [left - margin, top - margin];
+  const size = [right + margin - left, bottom + margin - top];
+  const part = document.canvasFactory.create(...size).canvas;
+  part.getContext("2d").drawImage(canvas, left, top, ...size, 0, 0, ...size);
+  return part;
+}
+
+/** The first page of a source, as the PDF engine draws it, and its text. */
+async function draw(source, names, files, engine, pdfjs, scale, trim = false) {
   const person = (name) => ({ name, email: `${name.toLowerCase()}@client.example`, provider: "https://login.client.example" });
-  const sealed = engine.seal(
-    new Uint8Array(readFileSync(join(root, "conformance/samples", sample.file))),
-    sample.attachments ?? [],
-    files,
-    JSON.stringify([person("Hana"), person("Budi")]),
-  );
+  const sealed = engine.seal(source, names, files, JSON.stringify([person("Hana"), person("Budi")]));
   const task = pdfjs.getDocument({ data: engine.sealed_file(sealed, "document.pdf") });
   const document = await task.promise;
   const first = await document.getPage(1);
-  const viewport = first.getViewport({ scale: 480 / first.getViewport({ scale: 1 }).width });
-  const { canvas } = document.canvasFactory.create(Math.round(viewport.width), Math.round(viewport.height));
+  const viewport = first.getViewport({ scale });
+  let { canvas } = document.canvasFactory.create(Math.round(viewport.width), Math.round(viewport.height));
   await first.render({ canvas, viewport }).promise;
+  if (trim) canvas = trimmed(document, canvas);
   const png = canvas.toBuffer("image/png");
+  const text = (await first.getTextContent()).items.map((item) => item.str).filter((str) => str.trim()).join(" ");
   await task.destroy();
-  return { png, width: canvas.width, height: canvas.height };
+  return { png, text, width: canvas.width, height: canvas.height };
 }
 
-/** One card for each profile of the repository, so a new one appears by itself. */
-async function gallery() {
-  const engine = await checker("engine");
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+/** One card for each profile of the repository, so a new one appears by itself.
+ * Gives the pictures, so that other pages can show them. */
+async function gallery(engine, pdfjs) {
   const samples = JSON.parse(read("conformance/samples/samples.json"));
+  const pictures = new Map();
   const cards = [];
   for (const file of readdirSync(join(root, "profiles")).filter((n) => n.endsWith(".json")).sort()) {
     const profile = JSON.parse(read(`profiles/${file}`));
@@ -491,10 +515,15 @@ async function gallery() {
     const own = samples.filter((s) => s.profile === id);
     const sample = own.find((s) => s.language === "en") ?? own[0];
     if (!sample) throw new Error(`profile ${id} has no sample in conformance/samples/samples.json`);
-    const { png, width, height } = await picture(sample, engine, pdfjs);
+    const names = sample.attachments ?? [];
+    const files = names.map((name) => new Uint8Array(readFileSync(join(web, "src/examples", name))));
+    const source = new Uint8Array(readFileSync(join(root, "conformance/samples", sample.file)));
+    // An A4 page is 595 points wide: this is about 960 pixels.
+    const { png, width, height } = await draw(source, names, files, engine, pdfjs, 1.6);
     write(`assets/types/${id}.png`, png);
+    pictures.set(id, { title: profile.title, width, height });
     cards.push(`<li>
-<img src="../assets/types/${id}.png" width="${width}" height="${height}" loading="lazy" alt="First page of the sample ${escape(profile.title)}">
+<a href="../assets/types/${id}.png"><img src="../assets/types/${id}.png" width="${width}" height="${height}" loading="lazy" alt="First page of the sample ${escape(profile.title)}"></a>
 <h2 id="${profile.name}">${escape(profile.title)}</h2>
 <p><code class="tag">${id}</code></p>
 <p><a href="${REPO}/blob/main/conformance/samples/${sample.file}">Read the source of this sample</a></p>
@@ -505,12 +534,25 @@ async function gallery() {
     title: "Document types · Tegas",
     description: "The kinds of document Tegas has a profile for, each with the first page of a sample.",
     content: `<h1>Document types</h1>
-<p class="lead">A <a href="../docs/profiles/">profile</a> says what one kind of document must have. Each picture is the first page of a sample from the repository, drawn by the same PDF engine as the command. Names and values are made up. Load a sample as a template in the <a href="../app/editor.html">editor</a>.</p>
+<p class="lead">A <a href="../docs/profiles/">profile</a> says what one kind of document must have. Each picture is the first page of a sample from the repository, drawn by the same PDF engine as the command. Select a picture to see it at full size. Names and values are made up. Load a sample as a template in the <a href="../app/editor.html">editor</a>.</p>
 <ul class="gallery">\n${cards.join("\n")}\n</ul>`,
     prefix: "../",
     source: "conformance/samples/samples.json",
     kind: "plain",
   });
+  return pictures;
+}
+
+/** A few real pages, for the home page. */
+function shownPages(keys, prefix, pictures) {
+  const items = ["contract@1.0", "minutes@1.0", "uat@1.0"].map((id) => {
+    const found = pictures.get(id);
+    if (!found) throw new Error(`no picture of ${id}`);
+    const { title, width, height } = found;
+    const file = `${prefix}assets/types/${id}.png`;
+    return `<li><a href="${file}"><img src="${file}" width="${width}" height="${height}" loading="lazy" alt="${escape(`${keys["picture-alt"]}: ${title}`)}"></a></li>`;
+  });
+  return `<ul class="shown">${items.join("")}</ul>`;
 }
 
 function assets() {
@@ -525,6 +567,8 @@ function assets() {
     for (const [, file] of css.matchAll(/url\(\.\/files\/([^)]+)\)/g)) copy(`${folder}/files/${file}`, `assets/fonts/${file}`);
     // The licence of a font goes where the font goes.
     copy(`${folder}/LICENSE`, `assets/fonts/LICENSE-${name}.txt`);
+    // The app can be hosted alone, and it holds the fonts too.
+    copy(`${folder}/LICENSE`, `app/assets/LICENSE-${name}.txt`);
     return css.replaceAll("./files/", "fonts/");
   });
   write("assets/site.css", faces.join("") + read("web/src/tokens.css") + read("web/site/site.css"));
@@ -540,11 +584,12 @@ async function build() {
   if (!existsSync(join(out, "app/index.html"))) throw new Error("no app in dist/app: run vite build first");
   assets();
   const core = await checker("core");
-  homePage("en", core);
-  homePage("id", core);
+  const engine = await checker("engine");
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pictures = await gallery(engine, pdfjs);
+  for (const lang of ["en", "id"]) await homePage(lang, core, engine, pdfjs, pictures);
   for (const entry of PAGES) markdownPage(entry);
   docsIndex();
-  await gallery();
   page({
     url: "404.html",
     file: "404.html",

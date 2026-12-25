@@ -1,14 +1,15 @@
 ---
-source-hash: b8c8f9a6599483b6
+source-hash: 0a70acb4035ca6ac
 title: Tegas: format dokumen yang diperiksa dan bisa ditandatangani
 description: Tegas adalah format dokumen bertipe yang ketat dan terbaca seperti Markdown. Diperiksa sekali, diekspor ke banyak format, dan ditandatangani dengan login Anda sendiri.
 headline: Satu sumber yang diperiksa untuk semua keluaran, dan bisa ditandatangani.
-lead: Tegas (artinya jelas dan pasti) adalah format dokumen bertipe yang ketat. Berkas .tegas terbaca seperti Markdown, tetapi setiap nilai punya tipe dan diperiksa. Sumber terbuka, Apache 2.0, ditulis dengan Rust.
+lead: Tegas (artinya mantap dan jelas) adalah format dokumen bertipe yang ketat. Berkas .tegas terbaca seperti Markdown, tetapi setiap nilai punya tipe dan diperiksa. Sumber terbuka, Apache 2.0, ditulis dengan Rust.
 try: Coba editor
 install: Pasang
 open: Buka berkas tersegel
 status: Masih tahap awal, dibangun secara terbuka. Tanda tangan masih pratinjau. Jangan dipakai untuk persetujuan sungguhan.
 status-link: Apa yang belum terbukti
+docs-language: Dokumentasinya dalam bahasa Inggris.
 demo: Total yang salah adalah kesalahan. Coba sendiri.
 demo-amount: Total yang tertulis di berkas, IDR
 demo-break: Tulis total yang salah
@@ -17,10 +18,12 @@ demo-source: Sumbernya: tabel di quote.tegas
 demo-document: Dokumennya
 demo-ok: Tidak ada kesalahan. Jumlah barisnya cocok. Fakta, nama, dan istilah hukum tidak diperiksa.
 demo-bad: Pemeriksaan menolak berkas ini.
+demo-none: Tidak ada dokumen yang dibuat. Tegas tidak mengekspor berkas yang punya kesalahan.
 demo-wait: Memeriksa
 demo-old: Peramban ini tidak bisa membuka program pemeriksa. Pakai versi terbaru Safari, Chrome, Edge, atau Firefox.
 demo-failed: Program pemeriksa tidak bisa dimuat.
 demo-noscript: Contoh ini butuh JavaScript untuk menjalankan pemeriksa. Kalau totalnya diubah menjadi IDR 1600000, pesannya:
+picture-alt: Halaman pertama contoh
 word-title: Pekerjaan situs web, Desember
 word-costs: Harga
 word-decision: Keputusan
@@ -90,7 +93,7 @@ cd tegas
 cargo install --path crates/tegas-cli
 ```
 
-Binding Python, Node, dan C belum diterbitkan ke indeks paket. Dokumentasinya dalam bahasa Inggris.
+Binding Python, Node, dan C belum diterbitkan ke indeks paket.
 
 [Bangun dan pakai](../../README.md#build)
 

@@ -2,7 +2,6 @@
 // asks. Only web/dist/app is served, with its `_headers`; there is no server code.
 // No workflow deploys this: a person does (see web/README.md).
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "tegas-sign",
   "compatibility_date": "2026-12-24",
   "workers_dev": false,
