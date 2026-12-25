@@ -233,7 +233,13 @@ pub(crate) fn check_document(container: &Container) -> DocumentReport {
     let theme_file = format!("theme/{theme_id}.json");
     let parsed_theme = Theme::parse(theme_id, theme_bytes);
     let theme_fits = parsed_theme.is_ok();
-    let theme = match (release(theme_id, tegas_theme::BUILTIN_THEMES), parsed_theme) {
+    // A higher theme format is newer, whatever the name is.
+    let age = if tegas_theme::newer_format(theme_bytes) {
+        Release::Newer
+    } else {
+        release(theme_id, tegas_theme::BUILTIN_THEMES)
+    };
+    let theme = match (age, parsed_theme) {
         (Release::Newer, _) => {
             problems.push(
                 Problem::new(

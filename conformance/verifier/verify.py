@@ -319,10 +319,23 @@ def front_matter(source):
     return found
 
 
+def higher_format(data):
+    """A theme with a theme-format above 1 is newer, whatever its name is."""
+    try:
+        value = parse_json(data, "S3004")
+    except Fail:
+        return False
+    number = value.get("theme-format") if isinstance(value, dict) else None
+    return isinstance(number, int) and not isinstance(number, bool) and number > 1
+
+
 def released_state(kind, identity, data, released, problems):
     """The state of the profile or the theme (section 12.1 step 3)."""
     wrong, newer = ("S3002", "S3003") if kind == "profile" else ("S3004", "S3005")
     name, version = identity.split("@")
+    if kind == "theme" and higher_format(data):
+        problems.append((newer, f"{kind}/{identity}.json"))
+        return "unknown"
     known = {v: h for (n, v), h in released.items() if n == f"{kind}/{name}"}
     if version in known:
         state = "released" if known[version] == sha(data) else "wrong"

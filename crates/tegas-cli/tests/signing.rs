@@ -82,12 +82,16 @@ struct Round {
 
 impl Round {
     fn seal(name: &str, provider_dir: &str) -> (Round, Provider) {
+        Round::seal_source(name, provider_dir, SOURCE)
+    }
+
+    fn seal_source(name: &str, provider_dir: &str, source: &str) -> (Round, Provider) {
         let dir = folder(name);
         let provider = Provider::start(&folder(provider_dir));
         let home = home(&dir, &provider);
         std::fs::create_dir(dir.join("profiles")).unwrap();
         std::fs::write(dir.join("profiles/site-note@1.0.json"), PROFILE).unwrap();
-        std::fs::write(dir.join("note.tegas"), SOURCE).unwrap();
+        std::fs::write(dir.join("note.tegas"), source).unwrap();
         std::fs::write(dir.join("gate-01.txt"), "gate log, 3 seconds\n").unwrap();
         let sealed = dir.join("sealed.tegasx");
         let mut args: Vec<String> = [
@@ -353,6 +357,29 @@ fn five_people_sign_and_every_change_shows() {
     let out = run(&round.dir.join("empty"), &["verify", s(&merged)]);
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stdout).contains("S5003"));
+}
+
+#[test]
+fn a_new_style_is_sealed_signed_finalized_and_verified() {
+    let source = SOURCE.replace("title:", "theme: report@1.0\ntitle:");
+    let (round, provider) = Round::seal_source("style", "style-provider", &source);
+    let copies = round.copies(&provider);
+    let merged = round.dir.join("merged.tegasx");
+    let mut args = vec!["merge", "--check-logins", "-o", s(&merged)];
+    args.extend(copies.iter().map(|c| s(c)));
+    ok(&run(&round.home, &args));
+    let path = round.dir.join("final.pdf");
+    ok(&run(&round.home, &["finalize", s(&merged), "-o", s(&path)]));
+    let (code, report) = round.verify(&[&path, &merged]);
+    assert_eq!(code, 0, "{report}");
+    for wanted in [
+        r#""complete": true"#,
+        r#""pdf-matches-source": "yes""#,
+        r#""final-pdf": "matches""#,
+        r#""id": "report@1.0""#,
+    ] {
+        assert!(report.contains(wanted), "{wanted}\n{report}");
+    }
 }
 
 #[test]

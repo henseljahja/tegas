@@ -8,6 +8,7 @@ pub mod rules;
 pub mod seal;
 pub mod sign;
 pub mod stamp;
+pub mod themes;
 pub mod tree;
 pub mod trust;
 pub mod verify;

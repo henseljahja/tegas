@@ -74,6 +74,8 @@ enum Command {
     Rules,
     /// List the profiles that can be used
     Profiles,
+    /// List the themes, the styles that a document can name
+    Themes,
 }
 
 fn main() -> ExitCode {
@@ -97,6 +99,7 @@ fn main() -> ExitCode {
         Command::Keys(command) => commands::keys::run(command, global),
         Command::Rules => commands::rules::run(global),
         Command::Profiles => commands::profiles::run(global),
+        Command::Themes => commands::themes::run(global),
     };
     match result {
         Ok(context::Outcome::Right) => ExitCode::SUCCESS,

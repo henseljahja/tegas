@@ -651,6 +651,28 @@ fn content_cases(out: &mut Vec<Case>) {
     c.fields = r#"{"theme":{"id":"straventa@999.0","state":"unknown"}}"#;
     out.push(c);
 
+    let format = String::from_utf8(theme().to_vec())
+        .unwrap()
+        .replace("\"theme-format\": 1", "\"theme-format\": 2")
+        .replace("\"name\": \"straventa\"", "\"name\": \"office\"");
+    let files = Files::build(
+        &SOURCE.replace("title:", "theme: office@1.0\ntitle:"),
+        ("site-note@1.0", PROFILE.as_bytes()),
+        ("office@1.0", format.as_bytes()),
+        &normal,
+    )
+    .signed(&[HANA, BUDI]);
+    let mut c = case(
+        "theme-format-newer",
+        "A theme with a higher theme-format than the program knows",
+        "12.1",
+        &files,
+        3,
+        &["S3005", "S3007"],
+    );
+    c.fields = r#"{"theme":{"id":"office@1.0","state":"unknown"}}"#;
+    out.push(c);
+
     // Engine versions.
     for (name, about, version, exit, code) in [
         (

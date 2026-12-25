@@ -227,3 +227,56 @@ fn a_second_latex_export_keeps_the_same_picture() {
     assert_ne!(status(&made), 0);
     assert_eq!(std::fs::read(&copy).unwrap(), b"other");
 }
+
+#[test]
+fn themes_as_text_and_json() {
+    let dir = folder("themes");
+    let listed = tegas(&["themes"], &dir);
+    assert_eq!(status(&listed), 0);
+    let listed = out(&listed);
+    assert_eq!(listed.lines().count(), 11, "{listed}");
+    assert!(listed.lines().all(|l| l.contains("released")), "{listed}");
+    assert!(
+        listed.contains("straventa@1.0        released  Straventa (default)"),
+        "{listed}"
+    );
+
+    let own = include_str!("../../../themes/straventa@1.0.json")
+        .replace("\"name\": \"straventa\"", "\"name\": \"office\"");
+    fs::create_dir(dir.join("mine")).unwrap();
+    fs::write(dir.join("mine/office@1.0.json"), &own).unwrap();
+    let with = tegas(&["--theme-dir", "mine", "themes"], &dir);
+    assert_eq!(status(&with), 0);
+    assert!(
+        out(&with).contains("office@1.0           custom"),
+        "{}",
+        out(&with)
+    );
+
+    let wrong = own.replace("\"theme-format\": 1", "\"theme-format\": 2");
+    fs::write(dir.join("mine/office@1.0.json"), wrong).unwrap();
+    let with = tegas(&["--theme-dir", "mine", "themes"], &dir);
+    assert_eq!(status(&with), 1);
+    assert!(
+        out(&with).contains("office@1.0           wrong: "),
+        "{}",
+        out(&with)
+    );
+
+    let found = tegas(&["themes", "--format", "json", "--theme-dir", "mine"], &dir);
+    assert_eq!(status(&found), 1);
+    let Json::Array(all) = json::parse(&out(&found), 8).unwrap() else {
+        panic!("not a list");
+    };
+    assert_eq!(all.len(), 12);
+    for theme in all {
+        let name = theme.get("name").and_then(Json::as_str).unwrap();
+        let is = |key: &str, value: bool| theme.get(key) == Some(&Json::Bool(value));
+        assert!(is("default", name == "straventa@1.0"), "{name}");
+        assert!(is("released", name != "office@1.0"), "{name}");
+        assert_eq!(
+            theme.get("error") == Some(&Json::Null),
+            name != "office@1.0"
+        );
+    }
+}
