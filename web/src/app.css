@@ -160,6 +160,29 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .problems .warning b { color: var(--warning-ink); }
 .preview { max-height: 60vh; overflow: auto; border: 1px solid var(--hair); border-radius: var(--r-md); background: white; color: black; }
 
+/* The Style tab: two cards in a row on a phone, more where there is room. No
+ * sideways list, which would hide choices. */
+.style-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .style-cards { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); } }
+.style-card { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid var(--hair-2); border-radius: var(--r-md); cursor: pointer; }
+.style-card img { display: block; width: 100%; height: auto; background: white; border: 1px solid var(--hair); }
+.style-name { display: flex; gap: 8px; align-items: flex-start; }
+.style-name input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--signal); }
+.style-name input:not(:checked) { appearance: none; border: 2px solid var(--ink-3); border-radius: 50%; background: transparent; }
+.style-card .hint { margin: 0; }
+.style-chosen { display: none; font-size: 13px; font-weight: 600; }
+.style-card:has(input:checked) { border-color: var(--signal); }
+.style-card:has(input:checked) .style-chosen { display: block; }
+.style-card:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.style-card input:focus-visible { outline: none; }
+fieldset:disabled .style-card { opacity: .55; cursor: default; }
+.style-view fieldset { margin: 0 0 8px; min-width: 0; }
+.style-view .row { min-height: 44px; }
+.style-status { margin: 0; }
+.style-view .preview, #panel .style-view .preview { height: 60vh; }
+footer p { margin: 0; }
+footer .site { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+
 /* Side by side, the text and the panel end on the same line. */
 @media (min-width: 960px) {
   .editor-grid { grid-template-rows: max(60vh, 480px); }

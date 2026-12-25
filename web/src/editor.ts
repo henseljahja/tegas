@@ -2,7 +2,9 @@
 import list from "../../conformance/samples/samples.json";
 import type { Key } from "./i18n.ts";
 import { previewHost } from "./preview.ts";
-import { alertBox, button, engineText, english, field, fileInput, frame, h, save, setTitle, t, why } from "./ui.ts";
+import { styleView } from "./styles.ts";
+import { templateTitle } from "./templates.ts";
+import { alertBox, button, engineText, english, field, fileInput, frame, h, lang, save, setTitle, t, why } from "./ui.ts";
 import { core, type Tegas } from "./wasm.ts";
 
 interface Diagnostic {
@@ -102,7 +104,7 @@ const state = {
   files: new Map<string, Uint8Array>(),
   /** The names in `files` that came with a template, not from the user. */
   examples: new Set<string>(),
-  tab: "preview" as "problems" | "preview" | "export",
+  tab: "preview" as "problems" | "preview" | "style" | "export",
   /** Kept when the panel is drawn again after a check. */
   block: "",
   format: "",
@@ -246,9 +248,11 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     try {
       const made = new tegas.Preview();
       for (const [name, bytes] of state.files) made.attach(name, bytes.slice());
-      const html = made.html(new TextEncoder().encode(area.value));
+      const source = new TextEncoder().encode(area.value);
+      const html = made.html(source);
+      const leftOut = made.left_out(source);
       made.free();
-      return [previewHost(html, t("tabPreview"))];
+      return [previewHost(html, t("tabPreview"), leftOut)];
     } catch (error) {
       return [alertBox("bad", h("p", {}, english(why(error))))];
     }
@@ -306,8 +310,12 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     return [field(t("block"), block), field(t("format"), format), button(t("export"), "secondary", () => run(""), { id: "export-run" }), output];
   }
 
-  const tabs = (["problems", "preview", "export"] as const).map((name) => {
-    const label: Key = name === "problems" ? "tabProblems" : name === "preview" ? "tabPreview" : "tabExport";
+  const style = styleView(tegas, { text: () => area.value, replace, readOnly: state.readOnly, preview });
+
+  const order = ["problems", "preview", "style", "export"] as const;
+  const labels = { problems: "tabProblems", preview: "tabPreview", style: "tabStyle", export: "tabExport" } as const;
+  const tabs = order.map((name) => {
+    const label: Key = labels[name];
     const tab = h("button", { type: "button", role: "tab", id: `tab-${name}`, "aria-controls": "panel" }, t(label));
     tab.addEventListener("click", () => {
       state.tab = name;
@@ -315,11 +323,11 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     });
     return tab;
   });
-  const order = ["problems", "preview", "export"] as const;
   const tablist = h("div", { class: "tabs", role: "tablist" }, ...tabs);
   tablist.addEventListener("keydown", (event) => {
     const at = order.indexOf(state.tab);
-    const to = { ArrowRight: (at + 1) % 3, ArrowLeft: (at + 2) % 3, Home: 0, End: 2 }[event.key];
+    const count = order.length;
+    const to = { ArrowRight: (at + 1) % count, ArrowLeft: (at + count - 1) % count, Home: 0, End: count - 1 }[event.key];
     if (to === undefined) return;
     event.preventDefault();
     state.tab = order[to]!;
@@ -335,9 +343,15 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     panel.setAttribute("aria-labelledby", `tab-${state.tab}`);
     // The preview is made again after each change, and stays where it was read.
     const read = panel.querySelector(".preview")?.scrollTop ?? 0;
-    panel.replaceChildren(...(state.tab === "problems" ? problems() : state.tab === "preview" ? preview() : exporter()));
-    const shown = panel.querySelector(".preview");
-    if (shown) shown.scrollTop = read;
+    if (state.tab === "style") {
+      // Not made again, so that the chosen card keeps the focus.
+      if (style.root.parentNode !== panel) panel.replaceChildren(style.root);
+      style.update();
+    } else {
+      panel.replaceChildren(...(state.tab === "problems" ? problems() : state.tab === "preview" ? preview() : exporter()));
+      const shown = panel.querySelector(".preview");
+      if (shown) shown.scrollTop = read;
+    }
     // A panel of text only is still a stop for the keyboard.
     if (panel.querySelector("button, select, [tabindex]")) panel.removeAttribute("tabindex");
     else panel.tabIndex = 0;
@@ -379,8 +393,9 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
 
   const template = h("select", {});
   template.append(h("option", { value: "" }, t("chooseTemplate")));
-  for (const path of Object.keys(samples)) {
-    template.append(h("option", { value: path }, path.split("/").pop()!.replace(".tegas", "")));
+  const titled = Object.keys(samples).map((path) => [templateTitle(path.split("/").pop()!, lang), path] as const);
+  for (const [title, path] of titled.sort((a, b) => a[0].localeCompare(b[0], lang))) {
+    template.append(h("option", { value: path }, title));
   }
   // A button, not the change of the list: arrow keys change a closed list.
   const load = button(t("loadTemplate"), "secondary", () => {

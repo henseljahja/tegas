@@ -651,8 +651,10 @@ function textView(file: File_): Node[] {
       toggle.setAttribute("aria-expanded", String(shown));
       if (!shown) return output.reset();
       void output.act(async (run) => {
-        const html = (await core()).text_view(file.bytes);
-        run.show(h("p", { class: "hint" }, t("textNote")), previewHost(html, t("textView")));
+        const module = await core();
+        const html = module.text_view(file.bytes);
+        const view = previewHost(html, t("textView"), module.text_view_left_out(file.bytes));
+        run.show(h("p", { class: "hint" }, t("textNote")), view);
       });
     },
     { "aria-expanded": "false" },
