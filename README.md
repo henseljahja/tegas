@@ -178,7 +178,8 @@ Not yet released:
 - Ten new styles: `bold`, `form`, `formal`, `grid`, `guide`, `ink-saver`, `large-print`, `paper`, `report` and `technical`, each at version 1.0.
 - These ten names are now names of released themes. If you have your own theme under one of them, give it another name. A sealed file with your own `report@1.0`, say, was checked as `custom` before and is now a changed copy of a released theme: `verify` fails it with S3004.
 - A program from before this change does not know the new styles. It answers S3004 for a file sealed with one of them. Update it to check such a file.
-- A document with `lang: id` shows a span in Indonesian, so `45 days` is shown as `45 hari` and `2 years` as `2 tahun`, in PDF, HTML, Word, Excel, Markdown and LaTeX. The source and CSV keep the written value.
+- A document shown in the Indonesian locale, which is also the default without `lang`, shows a span in Indonesian: `45 days` is shown as `45 hari` and `2 years` as `2 tahun`, in PDF, HTML, Word, Markdown and LaTeX. Excel keeps the written value in a `span` cell and in a text cell; only a cell with a list of spans shows them in Indonesian. The source and CSV keep the written value.
+- A Word file that an older program exported and that shows such a span, or an Excel file with such a list, is now reported by `tegas import` as different from its source, so `--use-source` does not write that source.
 
 ## Read more
 
