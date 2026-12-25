@@ -5,9 +5,13 @@ use tegas_render::{Attachments, SignaturePage, Stamp};
 use tegas_seal::{PageLine, RenderInput, Renderer};
 use tegas_theme::Theme;
 
+/// Every engine version that was released, oldest first. Only add to the end: a
+/// version that is not here counts as made up (S3008), not as older (S3007).
+const RELEASED: &[&str] = &["0.1.1"];
+
 /// The engine version written into sealed files. A test pins the render crate to
-/// it: raise it whenever `tegas_render::engine_version` changes.
-pub const VERSION: &str = "0.1.1";
+/// it: add a version to `RELEASED` whenever `tegas_render::engine_version` changes.
+pub const VERSION: &str = RELEASED[RELEASED.len() - 1];
 
 pub struct Engine;
 
@@ -37,7 +41,7 @@ impl Renderer for Engine {
     }
 
     fn released(&self) -> &[&str] {
-        &[VERSION]
+        RELEASED
     }
 
     fn render(&self, input: &RenderInput) -> Result<Vec<u8>, String> {
@@ -155,12 +159,21 @@ fn embed(pdf: Vec<u8>, sealed: &[u8]) -> Result<Vec<u8>, lopdf::Error> {
 
 #[cfg(test)]
 mod tests {
+    use tegas_seal::Renderer;
+
+    #[test]
+    fn earlier_engine_versions_stay_released() {
+        let released = super::Engine.released();
+        assert!(released.contains(&"0.1.1"), "{released:?}");
+        assert_eq!(released.last(), Some(&super::VERSION));
+    }
+
     #[test]
     fn the_engine_version_is_pinned_to_the_render_crate() {
         let made = tegas_render::engine_version();
         assert!(
             made.starts_with("tegas-render 0.1.0; typst 0.15.1; lopdf 0.48.0; layout 3 "),
-            "the render crate changed ({made}): raise engine::VERSION"
+            "the render crate changed ({made}): add a version to engine::RELEASED"
         );
     }
 }
