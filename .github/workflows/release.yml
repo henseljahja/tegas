@@ -40,6 +40,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # GitHub's arm image has a broken copy of this Rust version. Repairing it
+      # fails now and then, so take it away and let cargo install a whole one.
+      - if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        run: rustup toolchain uninstall "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
       - run: scripts/release-build.sh ${{ matrix.name }}
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
