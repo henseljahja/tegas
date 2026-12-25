@@ -306,3 +306,57 @@ fn lines_read_as_metadata_are_counted() {
         "the metadata at the top (6 lines, the first is `Price: USD 5.`)",
     );
 }
+
+#[test]
+fn a_lost_link_of_a_formula_is_said() {
+    let import = draft(
+        "## A\n\nSee [$x_1$](https://client.example/proof).\n\n| Name | Proof |\n|---|---|\n| a | [$y_1$](https://client.example/cell) |\n",
+    );
+    assert!(import.tegas.contains("[`x_1`]{math}"), "{}", import.tegas);
+    assert!(import.tegas.contains("[`y_1`]{math}"), "{}", import.tegas);
+    said(&import, "A link was left out: https://client.example/proof");
+    said(&import, "A link was left out: https://client.example/cell");
+}
+
+#[test]
+fn a_link_without_text_is_said() {
+    let import = draft(
+        "## A\n\nBuild [![](badge.png)](https://ci.example/run) and [](https://a.example).\n",
+    );
+    said(&import, "a link with no text: https://ci.example/run");
+    said(&import, "a link with no text: https://a.example");
+    // A linked picture alone is said once.
+    let import = draft("## A\n\n[![](a.png)](https://x.example)\n");
+    let dropped = import.report.dropped.join("\n");
+    assert!(!dropped.contains("no text"), "{dropped}");
+}
+
+#[test]
+fn titles_and_code_block_lines_are_said() {
+    let import = draft(
+        "## A\n\n[Offer](https://a.example \"valid until 1 May\")\n\n![A view](a.png \"taken in June\")\n\n```sh title=\"run me\"\nls\n```\n",
+    );
+    said(&import, "the title of a link: valid until 1 May");
+    said(&import, "the title of a picture: taken in June");
+    said(
+        &import,
+        "the rest of the line that opens a code block: title=\"run me\"",
+    );
+}
+
+#[test]
+fn a_formula_of_one_word_between_spaces_is_said() {
+    let import = draft("## A\n\nPay $5 or 6$.\n");
+    said(&import, "has words: 5 or 6");
+}
+
+#[test]
+fn a_lost_code_mark_of_a_title_is_said() {
+    let import = draft("# The `fmt` command\n\n## A\n");
+    assert!(
+        import.tegas.contains("title: The fmt command"),
+        "{}",
+        import.tegas
+    );
+    said(&import, "A code mark was left out");
+}

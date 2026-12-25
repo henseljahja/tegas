@@ -126,6 +126,10 @@ impl Draft {
                 continue;
             }
             if run.math.is_some() {
+                // The text of a link cannot hold a formula.
+                if let Some(link) = &run.link {
+                    self.drop_note(format!("A link was left out: {link}"));
+                }
                 // On its own line only when nothing else is in the paragraph.
                 let alone = !cell
                     && runs
@@ -410,6 +414,10 @@ fn flat(runs: &[Run], place: &str) -> (String, Vec<String>) {
         if run.struck {
             lost.push("Struck-out text was kept without the line through it".to_string());
         }
+        // A code block is all code.
+        if run.code && place != "a code block" {
+            lost.push("A code mark was left out".to_string());
+        }
         if let Some(link) = &run.link {
             lost.push(format!("A link was left out: {link}"));
         }
@@ -470,7 +478,8 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             Block::Paragraph(Kind::Code, runs) => {
                 in_list = false;
                 // A line break inside the paragraph starts a new line.
-                code.extend(plain(&runs).split(['\n', '\r']).map(|line| {
+                let text = draft.flat(&runs, "a code block");
+                code.extend(text.split(['\n', '\r']).map(|line| {
                     line.chars()
                         .filter(|&c| c == '\t' || !value::is_forbidden(c))
                         .collect::<String>()

@@ -138,3 +138,19 @@ fn the_request_limit_covers_verify() {
     let needed = files.div_ceil(3) * 4 + (16 << 20);
     assert!(tegas_api::MAX_REQUEST >= needed, "needs {needed}");
 }
+
+#[test]
+fn a_wide_formula_is_warned_at_latex_export() {
+    let formula = format!("[`\\text{{{}}}`]{{math:block}}", "i".repeat(80));
+    let request = format!(
+        r#"{{"op":"export","to":"latex","document":"{}","profiles":{{"blank@1.0":"{}"}}}}"#,
+        document(&formula),
+        blank()
+    );
+    let answer = ask(&request);
+    assert_eq!(code(&answer), "0", "{answer:?}");
+    let Some(Json::Array(warnings)) = answer.get("warnings") else {
+        panic!("no warnings: {answer:?}");
+    };
+    assert!(!warnings.is_empty(), "{answer:?}");
+}
