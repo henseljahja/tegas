@@ -187,3 +187,40 @@ fn short_words_of_a_latex_table_stay_whole() {
         assert!(tex.contains(word), "{word}\n{tex}");
     }
 }
+
+/// A table with `columns` plain columns, and the cell in each.
+fn text_table(columns: usize, cell: &str) -> Result<String, String> {
+    let head: String = (0..columns).map(|i| format!(" C{i} |")).collect();
+    let row = format!(" {cell} |").repeat(columns);
+    latex(&format!("|{head}\n|{}\n|{row}", "---|".repeat(columns)))
+}
+
+#[test]
+fn a_narrow_latex_cell_breaks_between_its_pieces() {
+    // Each piece fits its column; together they do not.
+    let tex = text_table(5, "`server.port`/`SERVER_PORT`").unwrap();
+    assert!(
+        tex.contains(r"\texttt{server.port}\allowbreak{}/\allowbreak{}\texttt{SERVER\_PORT}"),
+        "{tex}"
+    );
+    let tex = text_table(4, "[IDR 150000000]{money}/kilogram").unwrap();
+    assert!(tex.contains(r"}\allowbreak{}/kilogram"), "{tex}");
+    // Words that fit their column get no place to break.
+    let tex = text_table(2, "`a`/`b`").unwrap();
+    assert!(!tex.contains("allowbreak"), "{tex}");
+}
+
+#[test]
+fn text_before_a_kept_value_does_not_count_as_kept() {
+    // Five values fit the page, but not five values with the text joined to them.
+    text_table(5, "IDR 5").unwrap();
+    text_table(4, "kilogram/[IDR 150000000]{money}").unwrap();
+}
+
+/// docs/targets/latex.md: the width is only estimated, so no formula on its own
+/// line stops the export.
+#[test]
+fn a_wide_formula_does_not_stop_latex() {
+    let words = "i".repeat(80);
+    latex(&format!("[`\\text{{{words}}}`]{{math:block}}")).unwrap();
+}

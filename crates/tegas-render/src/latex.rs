@@ -316,29 +316,35 @@ fn advance(c: char, mono: bool) -> f64 {
 }
 
 /// The widest pieces of a cell: of any word, and of a value or a formula that
-/// must stay whole.
+/// must stay whole. A word can be made of several nodes.
 #[derive(Default)]
 struct Pieces {
     piece: f64,
     word: f64,
     whole: f64,
+    /// The width of each word that a space has ended.
+    words: Vec<f64>,
 }
 
 impl Pieces {
-    fn add(&mut self, width: f64, whole: bool) {
+    fn add(&mut self, width: f64) {
         self.piece += width;
         self.word = self.word.max(self.piece);
-        if whole {
-            self.whole = self.whole.max(self.piece);
-        }
+    }
+
+    /// Adds a value or a formula. A line may break before and after it.
+    fn stays(&mut self, width: f64) {
+        self.add(width);
+        self.whole = self.whole.max(width);
     }
 
     fn text(&mut self, text: &str, mono: bool, kept: bool) {
         for c in text.chars() {
             if c == ' ' && !kept {
+                self.words.push(self.piece);
                 self.piece = 0.0;
             } else {
-                self.add(advance(c, mono), kept);
+                self.add(advance(c, mono));
             }
         }
     }
@@ -349,12 +355,17 @@ impl Pieces {
                 Node::Text(t) => self.text(t, mono, kept),
                 Node::Code(t) => self.text(t, true, kept),
                 Node::Mono(c) => self.nodes(c, true, kept),
-                Node::Keep(c) => self.nodes(c, mono, true),
+                Node::Keep(c) if kept => self.nodes(c, mono, true),
+                Node::Keep(c) => {
+                    let mut value = Pieces::default();
+                    value.nodes(c, mono, true);
+                    self.stays(value.piece);
+                }
                 Node::Emph(c) | Node::Strong(c) | Node::Url(_, c) | Node::Jump(_, c) => {
                     self.nodes(c, mono, kept);
                 }
                 Node::Anchor(_) => {}
-                Node::Math(formula) => self.add(maths_width(&formula.tree), true),
+                Node::Math(formula) => self.stays(maths_width(&formula.tree)),
             }
         }
     }
@@ -376,22 +387,73 @@ fn breakable(text: &str, mono: bool, most: f64) -> String {
     words.join(" ")
 }
 
-/// The nodes of a cell of a narrow column. Values that stay whole are not touched.
-fn narrowed(nodes: &[Node], mono: bool, most: f64) -> Vec<Node> {
-    let inside = |c: &[Node], mono: bool| narrowed(c, mono, most);
-    nodes
-        .iter()
-        .map(|node| match node {
-            Node::Text(t) => Node::Text(breakable(t, mono, most)),
-            Node::Code(t) => Node::Code(breakable(t, true, most)),
-            Node::Mono(c) => Node::Mono(inside(c, true)),
-            Node::Emph(c) => Node::Emph(inside(c, mono)),
-            Node::Strong(c) => Node::Strong(inside(c, mono)),
-            Node::Url(url, c) => Node::Url(url.clone(), inside(c, mono)),
-            Node::Jump(n, c) => Node::Jump(*n, inside(c, mono)),
-            other => other.clone(),
-        })
-        .collect()
+/// Where the writer of a narrow cell is among its words.
+struct Narrow {
+    /// The widest word that stays unbroken.
+    most: f64,
+    /// The width of each word of the cell, across its nodes.
+    words: Vec<f64>,
+    word: usize,
+    /// The word already has something of an earlier node.
+    open: bool,
+}
+
+impl Narrow {
+    /// A place to break before a node that goes on with a word that is too wide.
+    fn border(&self, out: &mut Vec<Node>) {
+        if self.open && self.words.get(self.word).is_some_and(|&w| w > self.most) {
+            out.push(Node::Text("\u{200b}".into()));
+        }
+    }
+
+    fn text(&mut self, text: &str, mono: bool, out: &mut Vec<Node>) -> String {
+        if !text.starts_with(' ') {
+            self.border(out);
+        }
+        self.word += text.matches(' ').count();
+        if !text.is_empty() {
+            self.open = !text.ends_with(' ');
+        }
+        breakable(text, mono, self.most)
+    }
+
+    /// The nodes of a cell. Values that stay whole are not touched.
+    fn nodes(&mut self, nodes: &[Node], mono: bool) -> Vec<Node> {
+        let mut out = Vec::new();
+        for node in nodes {
+            let node = match node {
+                Node::Text(t) => Node::Text(self.text(t, mono, &mut out)),
+                Node::Code(t) => Node::Code(self.text(t, true, &mut out)),
+                Node::Mono(c) => Node::Mono(self.nodes(c, true)),
+                Node::Emph(c) => Node::Emph(self.nodes(c, mono)),
+                Node::Strong(c) => Node::Strong(self.nodes(c, mono)),
+                Node::Url(url, c) => Node::Url(url.clone(), self.nodes(c, mono)),
+                Node::Jump(n, c) => Node::Jump(*n, self.nodes(c, mono)),
+                Node::Keep(_) | Node::Math(_) => {
+                    self.border(&mut out);
+                    self.open = true;
+                    node.clone()
+                }
+                Node::Anchor(_) => node.clone(),
+            };
+            out.push(node);
+        }
+        out
+    }
+}
+
+/// The nodes of a cell of a narrow column, with places to break.
+fn narrowed(nodes: &[Node], most: f64) -> Vec<Node> {
+    let mut pieces = Pieces::default();
+    pieces.nodes(nodes, false, false);
+    pieces.words.push(pieces.piece);
+    Narrow {
+        most,
+        words: pieces.words,
+        word: 0,
+        open: false,
+    }
+    .nodes(nodes, false)
 }
 
 /// No less than the width of a formula on one line, in points at 10 pt.
@@ -569,7 +631,7 @@ fn table(columns: &[Head], rows: &[Line], out: &mut String) -> Result<(), Render
             }
             let mut text = String::new();
             match layout.narrow.get(i).copied().flatten() {
-                Some(most) => inline(&narrowed(body, false, most), &mut text),
+                Some(most) => inline(&narrowed(body, most), &mut text),
                 None => inline(body, &mut text),
             }
             if row.kind != RowKind::Data {

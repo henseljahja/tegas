@@ -152,17 +152,72 @@ fn a_formula_with_a_backtick_stays_text() {
 
 #[test]
 fn a_numbered_list_starts_again_at_one() {
+    let import = draft("## A\n\n1. one\n\n   ```\n   x\n   ```\n\n2. two\n");
+    assert!(!import.tegas.contains("2. two"), "{}", import.tegas);
+    let dropped = import.report.dropped.join("\n");
+    assert!(dropped.contains("numbered list"), "{dropped}");
+
+    let import = draft("## A\n\n5. one\n6. two\n");
+    for wanted in ["1. one", "2. two"] {
+        assert!(import.tegas.contains(wanted), "{wanted}\n{}", import.tegas);
+    }
+    let dropped = import.report.dropped.join("\n");
+    assert!(dropped.contains("numbered list"), "{dropped}");
+}
+
+#[test]
+fn dollar_amounts_are_not_formulas() {
     for text in [
-        "## A\n\n1. one\n\n   ```\n   x\n   ```\n\n2. two\n",
-        "## A\n\n5. one\n6. two\n",
+        "It costs $5-$10 now",
+        "$5/$10",
+        "It costs $5 (was $7)",
+        "US$5 and US$ 6",
+    ] {
+        for body in [
+            format!("## A\n\n{text}\n"),
+            format!("## A\n\n| N | P |\n|---|---|\n| Ink | {text} |\n"),
+        ] {
+            let import = draft(&body);
+            assert!(import.tegas.contains(text), "{text}\n{}", import.tegas);
+            assert!(!import.tegas.contains("{math}"), "{}", import.tegas);
+        }
+    }
+    // A formula beside punctuation or a space is still one.
+    let import = draft("## A\n\n($x$), $y$-axis and $z$ 1\n");
+    assert_eq!(
+        import.tegas.matches("{math}").count(),
+        3,
+        "{}",
+        import.tegas
+    );
+}
+
+#[test]
+fn a_rule_at_the_top_is_not_metadata() {
+    for text in [
+        "---\nThe price is USD 5.\n\n## Terms\n\nPay.\n\n---\n",
+        "---\n# Offer\n\nThe price is USD 5.\n\n## Terms\n\nPay.\n\n---\n",
     ] {
         let import = draft(text);
-        assert!(
-            !import.tegas.contains("2. two") || text.starts_with("## A\n\n5"),
-            "{}",
-            import.tegas
-        );
+        for wanted in ["USD 5", "## Terms", "Pay."] {
+            assert!(import.tegas.contains(wanted), "{wanted}\n{}", import.tegas);
+        }
         let dropped = import.report.dropped.join("\n");
-        assert!(dropped.contains("numbered list"), "{dropped}");
+        assert!(!dropped.contains("metadata"), "{dropped}");
     }
+    let import = draft("---\n# a comment\ntags:\n  - a\n---\n\n## A\n");
+    assert!(!import.tegas.contains("tags"), "{}", import.tegas);
+    let dropped = import.report.dropped.join("\n");
+    assert!(dropped.contains("metadata"), "{dropped}");
+}
+
+#[test]
+fn what_a_title_cannot_hold_is_said() {
+    let import = draft("# The $\\frac{1}{2}$ ~~old~~ rule\n\n## A\n");
+    let dropped = import.report.dropped.join("\n");
+    assert!(
+        dropped.contains("A formula in the title was kept as LaTeX source: \\frac{1}{2}"),
+        "{dropped}"
+    );
+    assert!(dropped.contains("Struck-out text"), "{dropped}");
 }

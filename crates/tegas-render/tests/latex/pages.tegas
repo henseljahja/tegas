@@ -28,6 +28,16 @@ Values that stay whole beside long words:
 |---|---|---|---|---|
 | XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX | Perpustakaankeliling Nusantara | https://client.example/a/very/long/path/without/any/space | IDR 150000000 | IDR 150000000 |
 
+Words of several pieces:
+
+| Setting | Variable | Alias | Old name | New name |
+|---|---|---|---|---|
+| `server.port`/`SERVER_PORT` | `server.port`/`SERVER_PORT` | `server.port`/`SERVER_PORT` | `server.port`/`SERVER_PORT` | `server.port`/`SERVER_PORT` |
+
+| Flour | Rice | Sugar | Salt |
+|---|---|---|---|
+| [IDR 150000000]{money}/kilogram | [IDR 150000000]{money}/kilogram | [IDR 150000000]{money}/kilogram | [IDR 150000000]{money}/kilogram |
+
 Many columns:
 
 | C0 {count} | C1 {count} | C2 {count} | C3 {count} | C4 {count} | C5 {count} | C6 {count} | C7 {count} | C8 {count} | C9 {count} | C10 {count} | C11 {count} | C12 {count} | C13 {count} |

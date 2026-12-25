@@ -360,6 +360,19 @@ fn after_metadata(text: &str) -> Option<&str> {
     if first.trim_end() != "---" || lines.clone().next()?.trim().is_empty() {
         return None;
     }
+    // A rule can also start a file, so the block must look like YAML: its first
+    // line that is not a comment is `key:`.
+    let key = lines
+        .clone()
+        .map(str::trim_end)
+        .find(|line| !line.is_empty() && !line.starts_with('#'))?;
+    let (key, value) = key.split_once(':')?;
+    if key.is_empty()
+        || key.contains(char::is_whitespace)
+        || !(value.is_empty() || value.starts_with(' '))
+    {
+        return None;
+    }
     let mut length = first.len();
     for line in lines {
         length += line.len();
@@ -389,7 +402,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
         }
         None => text,
     };
-    for event in Parser::new_ext(text, options) {
+    for (event, at) in Parser::new_ext(text, options).into_offset_iter() {
         match event {
             Event::Start(tag) => read.start(tag)?,
             Event::End(tag) => read.end(tag),
@@ -398,7 +411,18 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
                 None => read.run(&t, false, None),
             },
             Event::Code(t) => read.run(&t, true, None),
-            Event::InlineMath(t) => read.formula(&t, false),
+            // The parser takes `$5-$10` as a formula. As in Pandoc, a digit
+            // may not follow the closing `$`, and here also no letter or digit
+            // may be before the opening one.
+            Event::InlineMath(t) => {
+                if text[..at.start].ends_with(char::is_alphanumeric)
+                    || text[at.end..].starts_with(|c: char| c.is_ascii_digit())
+                {
+                    read.run(&format!("${t}$"), false, None);
+                } else {
+                    read.formula(&t, false);
+                }
+            }
             Event::DisplayMath(t) => read.formula(&t, true),
             Event::SoftBreak | Event::HardBreak => read.run(" ", false, None),
             Event::Html(_) => read.odd("HTML"),

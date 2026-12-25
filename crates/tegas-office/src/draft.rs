@@ -439,7 +439,21 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                         .collect::<String>()
                 }));
             }
-            Block::Paragraph(Kind::Title, runs) if title.is_empty() => title = plain(&runs),
+            Block::Paragraph(Kind::Title, runs) if title.is_empty() => {
+                // A title is plain text: it holds no formula and no line.
+                for run in runs.iter().filter(|r| !r.hidden) {
+                    if run.math.is_some() {
+                        draft.drop_note(format!(
+                            "A formula in the title was kept as LaTeX source: {}",
+                            run.text
+                        ));
+                    }
+                    if run.struck {
+                        draft.drop_note("Struck-out text was kept without the line through it");
+                    }
+                }
+                title = plain(&runs);
+            }
             Block::Paragraph(Kind::Title, runs) => {
                 in_list = false;
                 let text = draft.inline(&runs, false, false);
