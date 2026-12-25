@@ -748,3 +748,63 @@ fn what_a_word_code_block_cannot_hold_is_said() {
         assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
     }
 }
+
+/// The import of the file with content added to the last paragraph, and with a
+/// link added to the relationships.
+fn linked(added: &str) -> String {
+    let word = export_docx(&source(), &embedded()).unwrap();
+    let word = change(
+        &word,
+        "word/document.xml",
+        NONE_RUN,
+        &format!("{NONE_RUN}{added}"),
+    );
+    let rel = "<Relationship Id=\"rIdX\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"https://client.example/offer\" TargetMode=\"External\"/></Relationships>";
+    let word = change(
+        &word,
+        "word/_rels/document.xml.rels",
+        "</Relationships>",
+        rel,
+    );
+    let import = import_docx(&word, &ImportOptions::default()).unwrap();
+    import.report.dropped.join("\n")
+}
+
+#[test]
+fn a_lost_link_of_a_word_picture_or_formula_is_said() {
+    let picture = |inside: &str| {
+        format!("<w:r><w:drawing><wp:inline xmlns:wp=\"urn:wp\" xmlns:a=\"urn:a\"><wp:docPr id=\"1\" name=\"p\" descr=\"logo\">{inside}</wp:docPr></wp:inline></w:drawing></w:r>")
+    };
+    let around = |inside: &str| format!("<w:hyperlink r:id=\"rIdX\">{inside}</w:hyperlink>");
+    let wanted = "the link of a picture: https://client.example/offer";
+    for added in [
+        around(&picture("")),
+        picture("<a:hlinkClick r:id=\"rIdX\"/>"),
+    ] {
+        let dropped = linked(&added);
+        assert!(dropped.contains(wanted), "{added}\n{dropped}");
+    }
+    let formula = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>";
+    let dropped = linked(&around(formula));
+    assert!(
+        dropped.contains("A link was left out: https://client.example/offer"),
+        "{dropped}"
+    );
+    for (added, wanted) in [
+        (
+            "<w:hyperlink r:id=\"rIdNone\"><w:r><w:t>y</w:t></w:r></w:hyperlink>",
+            "a link whose address is missing",
+        ),
+        (
+            "<w:hyperlink r:id=\"rIdX\" w:tooltip=\"until May\"><w:r><w:t>y</w:t></w:r></w:hyperlink>",
+            "the title of a link: until May",
+        ),
+        (
+            "<w:hyperlink r:id=\"rIdX\" w:anchor=\"price\"><w:r><w:t>y</w:t></w:r></w:hyperlink>",
+            "the place inside a linked page: price",
+        ),
+    ] {
+        let dropped = linked(added);
+        assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
+    }
+}

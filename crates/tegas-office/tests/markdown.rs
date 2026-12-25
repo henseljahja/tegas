@@ -360,3 +360,88 @@ fn a_lost_code_mark_of_a_title_is_said() {
     );
     said(&import, "A code mark was left out");
 }
+
+#[test]
+fn a_dollar_amount_read_as_a_formula_is_said() {
+    for (text, wanted) in [
+        ("Range $5 - US$ 10", "has words: 5 - US"),
+        ("$5/US$ 10", "has words: 5/US"),
+        ("$5 - A$ 10", "money or a name: $5 - A$"),
+        ("$5/$ each", "money or a name: $5/$"),
+        ("$HOME/$USER", "has words: HOME/"),
+        ("$AAPL/$TSLA", "has words: AAPL/"),
+        ("Price range: $$-$$$", "double dollar signs: $$-$$"),
+        ("From $$ to $$$ today", "double dollar signs: $$to$$"),
+    ] {
+        said(&draft(&format!("## A\n\n{text}\n")), wanted);
+        let table = format!("## A\n\n| N | P |\n|---|---|\n| Ink | {text} |\n");
+        said(&draft(&table), wanted);
+    }
+    said(&draft("## A\n\n$$-$$\n"), "double dollar signs: $$-$$");
+}
+
+#[test]
+fn a_cell_after_the_last_column_is_said() {
+    let import = draft("## A\n\n| Item | Price |\n|---|---|\n| Ink | 5 | paid in cash |\n");
+    said(
+        &import,
+        "text after the last column of a table row: paid in cash",
+    );
+    let import = draft("## A\n\n| N | P |\n|---|---|\n| a | x | y |\n");
+    said(&import, "text after the last column of a table row: y");
+    // Rows that fit, with and without the outer pipes, say nothing.
+    let import = draft("# T\n\n## A\n\n| N | P |\n|---|---|\n| a | x |\nb | y\n| c |\n| d \\| |\n");
+    assert!(
+        import.report.dropped.is_empty(),
+        "{:?}",
+        import.report.dropped
+    );
+}
+
+#[test]
+fn lost_bold_and_code_marks_are_said() {
+    for text in [
+        "# The **only** rule\n\n## A\n",
+        "## The *only* rule\n",
+        "## A\n\n| **N** |\n|---|\n| a |\n",
+        "## A\n\n| N |\n|---|\n| **5** |\n| 6 |\n",
+    ] {
+        said(&draft(text), "Bold or italic was left out");
+    }
+    for text in [
+        "## A\n\n| `N` |\n|---|\n| a |\n",
+        "## A\n\n| N |\n|---|\n| `5` |\n| 6 |\n",
+    ] {
+        said(&draft(text), "A code mark was left out");
+    }
+}
+
+#[test]
+fn a_definition_that_no_link_uses_is_said() {
+    let import = draft("## A\n\n[terms]: https://client.example/terms\n");
+    said(
+        &import,
+        "nothing uses: [terms]: https://client.example/terms",
+    );
+    // The second definition of a label is not used either.
+    let import = draft("## A\n\n[a]\n\n[a]: https://a.example\n[a]: https://b.example\n");
+    said(&import, "nothing uses: [a]: https://b.example");
+    let import = draft("# T\n\n## A\n\n[x][a]\n\n[a]: https://a.example\n");
+    assert!(
+        import.report.dropped.is_empty(),
+        "{:?}",
+        import.report.dropped
+    );
+}
+
+#[test]
+fn what_is_left_out_is_quoted() {
+    said(&draft("<div>\nPay 5\n</div>\n"), "HTML: Pay 5");
+    said(&draft("a <!-- pay 6 --> b\n"), "HTML: <!-- pay 6 -->");
+    said(&draft("---\nk: v\nfee: 7\n---\n"), "metadata: fee: 7");
+    said(
+        &draft("![a ![b](in.png) c](out.png)\n"),
+        "description of a picture: in.png",
+    );
+    said(&draft("5. a\n"), "5 became 1");
+}

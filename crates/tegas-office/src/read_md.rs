@@ -1,6 +1,7 @@
 //! Reading what a Markdown file (GFM) shows, as the blocks of a draft. Nothing
 //! is run or fetched: HTML, pictures and addresses are only text.
 
+use std::ops::Range;
 use std::rc::Rc;
 
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
@@ -39,6 +40,12 @@ struct Read {
     cells: usize,
     /// The bytes of link addresses, each use counted.
     linked: usize,
+    /// The `$$` formulas of the open paragraph or cell.
+    display: Vec<String>,
+    /// The open pictures inside the description of a picture.
+    inner_pictures: usize,
+    /// The labels of the links and pictures, to find unused definitions.
+    labels: Vec<String>,
 }
 
 /// `%20` and its kind, as they are in the address of a picture.
@@ -139,7 +146,7 @@ impl Read {
     /// A tag inside a line. The text on both sides must not become one word.
     fn inline_html(&mut self, tag: &str) {
         if tag.starts_with("<!--") {
-            self.odd("HTML");
+            self.html(tag);
             return;
         }
         let name: String = tag
@@ -148,6 +155,9 @@ impl Read {
             .take_while(char::is_ascii_alphanumeric)
             .collect();
         if name.eq_ignore_ascii_case("br") {
+            if tag.contains('=') {
+                self.html(tag);
+            }
             self.run(" ", false, None);
         } else {
             self.odd("an HTML tag inside a line is kept as text");
@@ -155,8 +165,33 @@ impl Read {
         }
     }
 
+    /// HTML that is left out, quoted so that no word of it is lost.
+    fn html(&mut self, html: &str) {
+        let html = html.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !html.is_empty() {
+            self.odd(&format!("HTML: {html}"));
+        }
+    }
+
+    /// Asks for a check of each `$$` formula that could be money or a name.
+    /// Called when the whole paragraph or cell has been read.
+    fn check_display(&mut self) {
+        let texts = self.runs.iter().filter(|r| !r.text.trim().is_empty());
+        let alone = texts.count() <= 1;
+        for latex in std::mem::take(&mut self.display) {
+            let unsure = !latex.contains(char::is_alphanumeric)
+                || two_letters(&latex)
+                || !alone && !latex.starts_with(char::is_alphabetic);
+            if unsure && !command(&latex) {
+                let check = format!("Check a formula between double dollar signs: $${latex}$$");
+                note(&mut self.out.checks, &check);
+            }
+        }
+    }
+
     /// Ends the runs that are open as a paragraph, heading or nothing.
     fn flush(&mut self) {
+        self.check_display();
         let runs = std::mem::take(&mut self.runs);
         if let Some((path, alt)) = self.alone.take() {
             self.out.blocks.push(Block::Picture { alt, path });
@@ -202,7 +237,9 @@ impl Read {
         let language = if fits {
             language
         } else {
-            self.odd("the name of the language of a code block");
+            self.odd(&format!(
+                "the name of the language of a code block: {language}"
+            ));
             String::new()
         };
         self.out.blocks.push(Block::Code { language, text });
@@ -219,8 +256,12 @@ impl Read {
             Tag::Strong => self.bold += 1,
             Tag::Strikethrough => self.struck += 1,
             Tag::Link {
-                dest_url, title, ..
+                dest_url,
+                title,
+                id,
+                ..
             } => {
+                self.labels.push(id.to_string());
                 self.linked += dest_url.len() + title.len();
                 if self.linked > MAX_TEXT_BYTES {
                     return Err(too_much("much link text"));
@@ -232,8 +273,12 @@ impl Read {
                 self.link_used = false;
             }
             Tag::Image {
-                dest_url, title, ..
+                dest_url,
+                title,
+                id,
+                ..
             } => {
+                self.labels.push(id.to_string());
                 self.linked += dest_url.len() + title.len();
                 if self.linked > MAX_TEXT_BYTES {
                     return Err(too_much("much link text"));
@@ -241,7 +286,14 @@ impl Read {
                 if !title.is_empty() {
                     self.odd(&format!("the title of a picture: {title}"));
                 }
-                self.picture = Some((dest_url.to_string(), String::new()));
+                if self.picture.is_some() {
+                    self.inner_pictures += 1;
+                    self.odd(&format!(
+                        "a picture in the description of a picture: {dest_url}"
+                    ));
+                } else {
+                    self.picture = Some((dest_url.to_string(), String::new()));
+                }
             }
             Tag::List(number) => {
                 self.flush();
@@ -286,10 +338,7 @@ impl Read {
                 self.flush();
                 self.odd("the marks of a quote");
             }
-            Tag::HtmlBlock => {
-                self.flush();
-                self.odd("HTML");
-            }
+            Tag::HtmlBlock => self.flush(),
             // Not turned on.
             _ => {}
         }
@@ -314,6 +363,10 @@ impl Read {
                 }
             }
             TagEnd::Image => {
+                if self.inner_pictures > 0 {
+                    self.inner_pictures -= 1;
+                    return;
+                }
                 let Some((dest, alt)) = self.picture.take() else {
                     return;
                 };
@@ -358,6 +411,7 @@ impl Read {
                     self.odd(&format!("a picture in a table: {path}"));
                     self.run(&alt, false, None);
                 }
+                self.check_display();
                 let runs = std::mem::take(&mut self.runs);
                 if let Some(row) = self.rows.last_mut() {
                     row.push(Cell {
@@ -379,16 +433,79 @@ impl Read {
     }
 }
 
-/// Whether a formula looks like words: two or more of two letters or more, or
-/// one small-letter word between spaces.
-fn has_words(latex: &str) -> bool {
-    let word = |w: &&str| w.len() > 1 && w.chars().all(char::is_alphabetic);
-    let words = latex.split_whitespace();
-    let words = words.map(|w| w.trim_matches(|c: char| c.is_ascii_punctuation()));
-    let words: Vec<&str> = words.filter(word).collect();
-    let spaced = latex.split_whitespace().count() > 1;
-    let small = |w: &&str| w.chars().all(char::is_lowercase);
-    !latex.contains('\\') && (words.len() > 1 || spaced && words.iter().any(small))
+/// Whether the text has a LaTeX command, such as `\sin`.
+fn command(latex: &str) -> bool {
+    let after = latex.split('\\').skip(1);
+    after
+        .into_iter()
+        .any(|p| p.starts_with(char::is_alphabetic))
+}
+
+/// Whether two letters stand side by side, as in a word.
+fn two_letters(latex: &str) -> bool {
+    let next = latex.chars().skip(1);
+    latex
+        .chars()
+        .zip(next)
+        .any(|(a, b)| a.is_alphabetic() && b.is_alphabetic())
+}
+
+/// The note for a `$…$` that could be money or a name. It is surely a formula
+/// only in the form $`x`$, with a command, or when it starts with a letter, has
+/// no two letters side by side and no letter right after it.
+fn dollar_check(latex: &str, letter_after: bool) -> Option<String> {
+    let github = latex.len() > 1 && latex.starts_with('`') && latex.ends_with('`');
+    let words = two_letters(latex);
+    let surely = latex.starts_with(char::is_alphabetic) && !words && !letter_after;
+    if github || command(latex) || surely {
+        None
+    } else if words {
+        Some(format!(
+            "Check a formula between dollar signs that has words: {latex} (the file has ${latex}$)"
+        ))
+    } else {
+        Some(format!(
+            "Check a formula between dollar signs, it may be money or a name: ${latex}$"
+        ))
+    }
+}
+
+/// Notes the link definitions that no link uses, which show nothing. `spans`
+/// are those of the parser, `used` those a link took, and `code` is the text
+/// that is not read as Markdown.
+fn unused_definitions(
+    read: &mut Read,
+    text: &str,
+    mut spans: Vec<Range<usize>>,
+    used: &[Range<usize>],
+    code: &[Range<usize>],
+) {
+    let quote = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let what = "a link definition that nothing uses";
+    spans.sort_by_key(|s| s.start);
+    for span in spans.iter().filter(|s| !used.contains(s)) {
+        read.odd(&format!("{what}: {}", quote(&text[span.clone()])));
+    }
+    // The parser keeps only the first definition of a label.
+    let mut start = 0;
+    let mut lines = text.split_inclusive('\n').peekable();
+    while let Some(line) = lines.next() {
+        let at = start..start + line.len();
+        start = at.end;
+        let marks = |c: char| c.is_ascii_digit() || " \t>-*+.)".contains(c);
+        let line = line.trim_start_matches(marks).trim_end();
+        let meets = |s: &Range<usize>| s.start < at.end && s.end > at.start;
+        if line.starts_with('[')
+            && line.contains("]:")
+            && !spans.iter().any(meets)
+            && !code.iter().any(meets)
+        {
+            // The address can be on the next line.
+            let next = lines.peek().filter(|_| line.ends_with("]:"));
+            let next = next.map_or("", |l| l.trim());
+            read.odd(&format!("{what}: {}", quote(&format!("{line} {next}"))));
+        }
+    }
 }
 
 /// The text after the metadata at the very top, if it has some. The parser
@@ -445,14 +562,42 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
                 "the metadata at the top ({} lines, the first is `{first}`)",
                 lines.len()
             ));
+            for line in lines.iter().filter(|line| !line.trim().is_empty()) {
+                read.odd(&format!("a line of the metadata: {}", line.trim()));
+            }
             body
         }
         None => text,
     };
-    for (event, at) in Parser::new_ext(text, options).into_offset_iter() {
+    let mut events = Parser::new_ext(text, options).into_offset_iter();
+    let mut code = Vec::new();
+    // Where the last cell of the open table row ends.
+    let mut cell_end = 0;
+    for (event, at) in events.by_ref() {
         match event {
-            Event::Start(tag) => read.start(tag)?,
-            Event::End(tag) => read.end(tag),
+            Event::Start(tag) => {
+                if matches!(tag, Tag::CodeBlock(_) | Tag::HtmlBlock) {
+                    code.push(at);
+                }
+                read.start(tag)?;
+            }
+            Event::End(tag) => {
+                match tag {
+                    TagEnd::TableCell => cell_end = at.end,
+                    // The parser drops the cells after the last column.
+                    TagEnd::TableHead | TagEnd::TableRow => {
+                        let rest = text.get(cell_end..at.end).unwrap_or("");
+                        let rest = rest.trim_matches(|c: char| c == '|' || c.is_whitespace());
+                        if !rest.is_empty() {
+                            read.odd(&format!(
+                                "text after the last column of a table row: {rest}"
+                            ));
+                        }
+                    }
+                    _ => {}
+                }
+                read.end(tag);
+            }
             Event::Text(t) => match &mut read.code {
                 Some((_, code)) => code.push_str(&t),
                 None => read.run(&t, false, None),
@@ -470,17 +615,19 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
                     let kept = format!("Text between dollar signs was kept as text: ${t}$");
                     note(&mut read.out.checks, &kept);
                 } else {
-                    if has_words(&t) {
-                        let words =
-                            format!("Check a formula between dollar signs that has words: {t}");
-                        note(&mut read.out.checks, &words);
+                    let after = text[at.end..].starts_with(char::is_alphabetic);
+                    if let Some(check) = dollar_check(&t, after) {
+                        note(&mut read.out.checks, &check);
                     }
                     read.formula(&t, false);
                 }
             }
-            Event::DisplayMath(t) => read.formula(&t, true),
+            Event::DisplayMath(t) => {
+                read.formula(&t, true);
+                read.display.push(t.trim().to_string());
+            }
             Event::SoftBreak | Event::HardBreak => read.run(" ", false, None),
-            Event::Html(_) => read.odd("HTML"),
+            Event::Html(html) => read.html(&html),
             Event::InlineHtml(tag) => read.inline_html(&tag),
             Event::Rule => {
                 read.flush();
@@ -495,5 +642,13 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
         }
     }
     read.flush();
+    let definitions = events.reference_definitions();
+    let used: Vec<_> = read
+        .labels
+        .iter()
+        .filter_map(|label| definitions.get(label).map(|d| d.span.clone()))
+        .collect();
+    let spans = definitions.iter().map(|d| d.1.span.clone()).collect();
+    unused_definitions(&mut read, text, spans, &used, &code);
     Ok(read.out)
 }
