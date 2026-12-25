@@ -168,18 +168,19 @@ test("the status is written once for each choice, and undo and preview stay in v
 });
 
 test("the preview follows a check that comes after the tab is opened", async ({ page }) => {
-  await page.goto("/editor.html");
-  await source(page).fill("---\nformat: 1\nprofile: none@1.0\n---\n\n## Part\n");
+  await open(page, "sprint-shop-en");
+  const text = await source(page).inputValue();
+  await source(page).fill(text.replace(/^title:.*\n/m, ""));
   await page.getByRole("tab", { name: "Preview" }).click();
   await expect(page.getByText("Fix the errors to see the preview.")).toBeVisible();
   // The last error is fixed and the tab opened before the check runs.
-  await page.evaluate(() => {
+  await page.evaluate((fixed) => {
     const area = document.querySelector("textarea")!;
-    area.value = "---\nformat: 1\n---\n\n## Part\n";
+    area.value = fixed;
     area.dispatchEvent(new Event("input"));
     document.getElementById("tab-style")!.click();
-  });
-  await expect(preview(page).locator("h2")).toHaveText("Part");
+  }, text);
+  await expect(preview(page).locator("h1")).toBeVisible();
 });
 
 test("a broken or unknown style is said, and a sealed file only shows the cards", async ({ page }) => {
@@ -212,14 +213,29 @@ test("a font that cannot be loaded is said, not replaced in silence", async ({ p
   await expect(page.getByText("The font STIX Two Text could not be loaded")).toBeVisible();
 });
 
-test("the cards stand two in a row on a phone, and the app leads to the project site", async ({ page }) => {
+test("the cards stand two in a row on a phone, the preview beside them on a wide screen, and the app leads to the project site", async ({ page }) => {
   await open(page, "sprint-shop-en");
   await page.getByRole("tab", { name: "Style" }).click();
   const cards = page.locator(".style-card");
   await expect(cards).toHaveCount(11);
-  const left = await cards.evaluateAll((all) => all.slice(0, 3).map((c) => c.getBoundingClientRect().left));
-  if (page.viewportSize()!.width < 560) expect([left[1]! > left[0]!, left[2]]).toEqual([true, left[0]]);
-  else expect(left[1]!).toBeGreaterThan(left[0]!);
+  const lefts = () => cards.evaluateAll((all) => all.slice(0, 3).map((c) => c.getBoundingClientRect().left));
+  const width = page.viewportSize()!.width;
+  const left = await lefts();
+  if (width < 560) expect([left[1]! > left[0]!, left[2]]).toEqual([true, left[0]]);
+  else if (width < 960) expect(left[1]!).toBeGreaterThan(left[0]!);
+  else {
+    // The panel is narrow beside the text: one column of cards, then the preview.
+    expect(left).toEqual([left[0], left[0], left[0]]);
+    const card = (await cards.first().boundingBox())!;
+    expect((await preview(page).boundingBox())!.x).toBeGreaterThan(card.x + card.width);
+    // With the whole width the cards stand side by side again.
+    const full = page.viewportSize()!;
+    await page.setViewportSize({ width: 900, height: full.height });
+    const wide = await lefts();
+    expect(wide[1]!).toBeGreaterThan(wide[0]!);
+    await fits(page);
+    await page.setViewportSize(full);
+  }
   // No name takes three lines.
   for (const name of await page.locator(".style-name b").all()) {
     expect(await name.evaluate((b) => b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight))).toBeLessThan(2.5);

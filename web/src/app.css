@@ -168,7 +168,9 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 @media (min-width: 560px) { .style-cards { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); } }
 .style-card { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid var(--hair-2); border-radius: var(--r-md); cursor: pointer; }
 .style-card img { display: block; width: 100%; height: auto; background: white; border: 1px solid var(--hair); }
-.style-name { display: flex; gap: 8px; align-items: flex-start; }
+.style-name { display: flex; gap: 6px; align-items: flex-start; }
+/* Small enough that no name takes three lines on a card. */
+.style-name b { font-size: 14px; line-height: 1.4; }
 .style-name input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--signal); }
 .style-name input:not(:checked) { appearance: none; border: 2px solid var(--ink-3); border-radius: 50%; background: transparent; }
 .style-card .hint { margin: 0; }
