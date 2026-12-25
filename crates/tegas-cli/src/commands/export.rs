@@ -237,6 +237,9 @@ pub fn run(args: &Args, global: &Global) -> Result<Outcome, String> {
             let made = tegas_render::render_latex(&report, &theme(global, &report)?, &files)
                 .map_err(|e| e.to_string())?;
             write_beside(args.output.as_deref(), &made.files, args.force)?;
+            for warning in &made.warnings {
+                eprintln!("warning: {warning}");
+            }
             made.tex.into_bytes()
         }
         _ => {

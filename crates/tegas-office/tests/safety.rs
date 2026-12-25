@@ -720,3 +720,31 @@ fn a_line_break_in_word_code_stays_a_line_break() {
         import.tegas
     );
 }
+
+#[test]
+fn what_a_word_code_block_cannot_hold_is_said() {
+    let mut parts = word_parts();
+    let code = "<w:p><w:pPr><w:pStyle w:val=\"TegasCode\"/></w:pPr><w:r><w:t xml:space=\"preserve\">pay 5 </w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>secret</w:t></w:r><w:hyperlink w:anchor=\"terms\"><w:r><w:rPr><w:strike/></w:rPr><w:t>now</w:t></w:r></w:hyperlink></w:p></w:body>";
+    let part = parts
+        .iter_mut()
+        .find(|p| p.0 == "word/document.xml")
+        .unwrap();
+    part.1 = String::from_utf8(part.1.clone())
+        .unwrap()
+        .replace("</w:body>", code)
+        .into_bytes();
+    let import = import_docx(&zip::write(&parts).unwrap(), &ImportOptions::default()).unwrap();
+    assert!(
+        import.tegas.contains("```\npay 5 now\n```"),
+        "{}",
+        import.tegas
+    );
+    let dropped = import.report.dropped.join("\n");
+    for wanted in [
+        "Hidden text was left out",
+        "A link was left out: #terms",
+        "Struck-out text",
+    ] {
+        assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
+    }
+}

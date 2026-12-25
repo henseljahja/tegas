@@ -16,7 +16,7 @@ have at most 700 MiB, which holds the largest files that `tegas verify` reads.
 | `check` | `document`, `attachments`, `baseline`, `profiles`; or with `against`: `name`, `data` | `errors`, `warnings`, `profile`, `diagnostics`, `note`; with `against`: `diagnostics`, `schema-diagnostics` |
 | `fmt` | `document` | `changed`, `refused`, `diagnostics`, `text` |
 | `tree` | `document`, `positions`, `profiles` | `tree`, `diagnostics` |
-| `export` | `document`, `to`, `attachments`, `baseline`, `profiles`, `themes`, `section`, `record`, `allow`, `tables-only`, `embed-source` | `output`, `diagnostics`, `files` |
+| `export` | `document`, `to`, `attachments`, `baseline`, `profiles`, `themes`, `section`, `record`, `allow`, `tables-only`, `embed-source` | `output`, `diagnostics`, `files`, `warnings` |
 | `import` | `file`, `name`, `title`, `use-source`, `themes` | `draft`, `guesses`, `dropped`, `source`, `notes`, `files` |
 | `verify` | `sealed`, `final-pdf`, `trusted`, `keys`, `newer`, `expect-author`, `require-profile`, `roots`, `now` | as `tegas verify --format json` |
 

@@ -18,6 +18,8 @@ pub struct Latex {
     pub tex: String,
     /// The names that the file uses, and the bytes.
     pub files: Vec<(String, Vec<u8>)>,
+    /// What the user should look at in the compiled PDF.
+    pub warnings: Vec<String>,
 }
 
 const PREAMBLE: &str = r"% Made by Tegas. A PDF compiled from this file is not the signed PDF.
@@ -678,7 +680,15 @@ fn blocks(
                 inline(content, &mut out.tex);
                 out.tex.push_str("\n\n");
             }
-            Block::Math(formula) => display(formula, &mut out.tex),
+            Block::Math(formula) => {
+                if maths_width(&formula.tree) > TEXT_WIDTH && out.warnings.is_empty() {
+                    out.warnings.push(
+                        "A formula may be wider than the page and be cut off there. Check the compiled PDF"
+                            .into(),
+                    );
+                }
+                display(formula, &mut out.tex);
+            }
             Block::List { ordered, items, .. } => {
                 // `list` nests as deep as a document can; `itemize` does not.
                 let level = depth + 1;
@@ -767,6 +777,7 @@ pub fn render_latex(
     let mut out = Latex {
         tex: format!("{PREAMBLE}{maths}\\begin{{document}}\n"),
         files: Vec::new(),
+        warnings: Vec::new(),
     };
     out.tex.push_str("{\\LARGE\\bfseries ");
     escape(&model.title, &mut out.tex);

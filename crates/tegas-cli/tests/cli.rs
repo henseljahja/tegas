@@ -280,3 +280,22 @@ fn themes_as_text_and_json() {
         );
     }
 }
+
+#[test]
+fn a_wide_formula_is_said_at_latex_export() {
+    let dir = folder("latex-wide");
+    let formula = |words: usize| {
+        let formula = format!("[`\\text{{{}}}`]{{math:block}}", "i".repeat(words));
+        GOOD.replace("Why.", &formula)
+    };
+    for (words, said) in [(80, true), (3, false)] {
+        std::fs::write(dir.join("a.tegas"), formula(words)).unwrap();
+        let made = tegas(
+            &["export", "latex", "a.tegas", "--force", "-o", "a.tex"],
+            &dir,
+        );
+        assert_eq!(status(&made), 0, "{}", out(&made));
+        let err = String::from_utf8_lossy(&made.stderr);
+        assert_eq!(err.contains("warning: "), said, "{err}");
+    }
+}

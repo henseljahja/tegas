@@ -22,6 +22,8 @@ struct Read {
     italic: usize,
     struck: usize,
     link: Option<Rc<str>>,
+    /// The open link has text, or what it loses is already said.
+    link_used: bool,
     /// The number of the next item of each open list, for numbered ones.
     lists: Vec<Option<u64>>,
     /// The open item has not had its first paragraph.
@@ -73,6 +75,7 @@ impl Read {
             alt.push_str(text);
             return;
         }
+        self.link_used |= !text.trim().is_empty();
         self.text_beside_picture(text);
         let run = Run {
             text: String::new(),
@@ -215,17 +218,28 @@ impl Read {
             Tag::Emphasis => self.italic += 1,
             Tag::Strong => self.bold += 1,
             Tag::Strikethrough => self.struck += 1,
-            Tag::Link { dest_url, .. } => {
-                self.linked += dest_url.len();
+            Tag::Link {
+                dest_url, title, ..
+            } => {
+                self.linked += dest_url.len() + title.len();
                 if self.linked > MAX_TEXT_BYTES {
                     return Err(too_much("much link text"));
                 }
+                if !title.is_empty() {
+                    self.odd(&format!("the title of a link: {title}"));
+                }
                 self.link = Some(Rc::from(&*dest_url));
+                self.link_used = false;
             }
-            Tag::Image { dest_url, .. } => {
-                self.linked += dest_url.len();
+            Tag::Image {
+                dest_url, title, ..
+            } => {
+                self.linked += dest_url.len() + title.len();
                 if self.linked > MAX_TEXT_BYTES {
                     return Err(too_much("much link text"));
+                }
+                if !title.is_empty() {
+                    self.odd(&format!("the title of a picture: {title}"));
                 }
                 self.picture = Some((dest_url.to_string(), String::new()));
             }
@@ -238,11 +252,17 @@ impl Read {
             Tag::CodeBlock(kind) => {
                 self.flush();
                 let language = match kind {
-                    CodeBlockKind::Fenced(info) => info
-                        .split_whitespace()
-                        .next()
-                        .unwrap_or_default()
-                        .to_string(),
+                    CodeBlockKind::Fenced(info) => {
+                        let mut words = info.split_whitespace();
+                        let language = words.next().unwrap_or_default().to_string();
+                        let rest = words.collect::<Vec<_>>().join(" ");
+                        if !rest.is_empty() {
+                            self.odd(&format!(
+                                "the rest of the line that opens a code block: {rest}"
+                            ));
+                        }
+                        language
+                    }
                     CodeBlockKind::Indented => String::new(),
                 };
                 self.code = Some((language, String::new()));
@@ -286,7 +306,13 @@ impl Read {
             TagEnd::Emphasis => self.italic = self.italic.saturating_sub(1),
             TagEnd::Strong => self.bold = self.bold.saturating_sub(1),
             TagEnd::Strikethrough => self.struck = self.struck.saturating_sub(1),
-            TagEnd::Link => self.link = None,
+            TagEnd::Link => {
+                if let Some(link) = self.link.take() {
+                    if !self.link_used {
+                        self.odd(&format!("a link with no text: {link}"));
+                    }
+                }
+            }
             TagEnd::Image => {
                 let Some((dest, alt)) = self.picture.take() else {
                     return;
@@ -299,6 +325,7 @@ impl Read {
                 if usable && !beside_text && self.alone.is_none() {
                     if let Some(link) = self.link.clone() {
                         self.odd(&format!("the link of a picture: {link}"));
+                        self.link_used = true;
                     }
                     self.alone = Some((path, alt));
                 } else {
@@ -352,6 +379,18 @@ impl Read {
     }
 }
 
+/// Whether a formula looks like words: two or more of two letters or more, or
+/// one small-letter word between spaces.
+fn has_words(latex: &str) -> bool {
+    let word = |w: &&str| w.len() > 1 && w.chars().all(char::is_alphabetic);
+    let words = latex.split_whitespace();
+    let words = words.map(|w| w.trim_matches(|c: char| c.is_ascii_punctuation()));
+    let words: Vec<&str> = words.filter(word).collect();
+    let spaced = latex.split_whitespace().count() > 1;
+    let small = |w: &&str| w.chars().all(char::is_lowercase);
+    !latex.contains('\\') && (words.len() > 1 || spaced && words.iter().any(small))
+}
+
 /// The text after the metadata at the very top, if it has some. The parser
 /// would also take two rules in the body for metadata, and drop what is between.
 fn after_metadata(text: &str) -> Option<&str> {
@@ -397,7 +436,15 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
     let mut read = Read::default();
     let text = match after_metadata(text) {
         Some(body) => {
-            read.odd("the metadata at the top");
+            // Without the two fences.
+            let lines: Vec<&str> = text[..text.len() - body.len()].lines().collect();
+            let lines = &lines[1..lines.len() - 1];
+            let first = lines.iter().find(|line| !line.trim().is_empty());
+            let first: String = first.map_or("", |l| l.trim()).chars().take(80).collect();
+            read.odd(&format!(
+                "the metadata at the top ({} lines, the first is `{first}`)",
+                lines.len()
+            ));
             body
         }
         None => text,
@@ -419,7 +466,15 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Docx, OfficeError> {
                     || text[at.end..].starts_with(|c: char| c.is_ascii_digit())
                 {
                     read.run(&format!("${t}$"), false, None);
+                    // Marks inside it were not read.
+                    let kept = format!("Text between dollar signs was kept as text: ${t}$");
+                    note(&mut read.out.checks, &kept);
                 } else {
+                    if has_words(&t) {
+                        let words =
+                            format!("Check a formula between dollar signs that has words: {t}");
+                        note(&mut read.out.checks, &words);
+                    }
                     read.formula(&t, false);
                 }
             }

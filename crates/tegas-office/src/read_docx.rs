@@ -79,6 +79,8 @@ pub(crate) struct Docx {
     /// Things that have no place in a draft. They also count as content when
     /// a source is compared.
     pub odd: Vec<String>,
+    /// Things that were changed and need a look, said as they are.
+    pub checks: Vec<String>,
 }
 
 /// What is set for the look of text. A closer setting wins.

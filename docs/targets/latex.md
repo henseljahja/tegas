@@ -10,6 +10,6 @@
 - The theme is not used. Column types and tags are not kept.
 - A GIF picture stops the export: LaTeX cannot show it. No file that is there is replaced without `--force`; a picture that is there with the same bytes is left as it is.
 - Wide code lines, long words outside tables and wide formulas can run past the margin. LaTeX reports them as overfull boxes.
-- A formula wider than the page is cut off there in the compiled PDF. The PDF export stops in that case; this export does not, because it can only estimate the width of a formula, and the estimate is much more than the real width. Stopping on it would refuse formulas that fit.
+- A formula wider than the page is cut off there in the compiled PDF. The PDF export stops in that case; this export does not, because it can only estimate the width of a formula, and the estimate is much more than the real width. Stopping on it would refuse formulas that fit. It warns when the estimate of a formula on its own line is more than the width of the text.
 
 All document text is escaped, and formulas are written from the parsed formula, so a document cannot add LaTeX commands. Still, compile files from people you do not trust without shell escape, which is the default of most installations.

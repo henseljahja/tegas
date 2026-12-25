@@ -221,3 +221,142 @@ fn what_a_title_cannot_hold_is_said() {
     );
     assert!(dropped.contains("Struck-out text"), "{dropped}");
 }
+
+fn said(import: &Import, wanted: &str) {
+    let dropped = import.report.dropped.join("\n");
+    assert!(dropped.contains(wanted), "{wanted}\n{dropped}");
+}
+
+#[test]
+fn a_lost_link_of_a_title_is_said() {
+    let import = draft("# [Offer](https://client.example/offer)\n\n## A\n");
+    assert!(import.tegas.contains("title: Offer"), "{}", import.tegas);
+    said(&import, "A link was left out: https://client.example/offer");
+}
+
+#[test]
+fn what_a_header_cell_cannot_hold_is_said() {
+    let import = draft(
+        "## A\n\n| [Price](https://client.example/list) | $x_1$ | ~~Old~~ |\n|---|---|---|\n| a | b | c |\n",
+    );
+    said(&import, "A link was left out: https://client.example/list");
+    said(
+        &import,
+        "A formula in a header cell was kept as LaTeX source: x_1",
+    );
+    said(&import, "Struck-out text");
+}
+
+#[test]
+fn a_lost_link_of_a_typed_column_is_said() {
+    let import = draft(
+        "## A\n\n| Amount | Issue |\n|---|---|\n| [Rp 5.000.000](https://client.example/inv/1) | [123](https://client.example/issues/123) |\n",
+    );
+    assert!(import.tegas.contains("{money}"), "{}", import.tegas);
+    assert!(import.tegas.contains("{count}"), "{}", import.tegas);
+    said(&import, "A link was left out: https://client.example/inv/1");
+    said(
+        &import,
+        "A link was left out: https://client.example/issues/123",
+    );
+    // A link that stays is not said to be left out.
+    let import = draft("# T\n\n## A\n\n| Name |\n|---|\n| [Ink](https://client.example/ink) |\n");
+    assert!(
+        import.tegas.contains("[Ink](https://client.example/ink)"),
+        "{}",
+        import.tegas
+    );
+    assert!(
+        import.report.dropped.is_empty(),
+        "{:?}",
+        import.report.dropped
+    );
+}
+
+#[test]
+fn dollar_text_that_is_kept_is_said() {
+    let import = draft("## A\n\n**$5**-**$10** and 10$\\mu$m\n");
+    said(
+        &import,
+        "Text between dollar signs was kept as text: $5**-**$",
+    );
+    said(
+        &import,
+        "Text between dollar signs was kept as text: $\\mu$",
+    );
+}
+
+#[test]
+fn a_formula_of_words_is_said() {
+    let import = draft("## A\n\nIt costs $5. Prices are in US$.\n");
+    said(&import, "has words: 5. Prices are in US");
+    let import = draft("# T\n\n## A\n\n$a + b = c$, $\\sin x$ and $$x$$\n");
+    assert!(
+        import.report.dropped.is_empty(),
+        "{:?}",
+        import.report.dropped
+    );
+}
+
+#[test]
+fn lines_read_as_metadata_are_counted() {
+    let import = draft("---\nPrice: USD 5.\n\n## Terms\n\nPay.\n\n---\n\n## A\n");
+    said(
+        &import,
+        "the metadata at the top (6 lines, the first is `Price: USD 5.`)",
+    );
+}
+
+#[test]
+fn a_lost_link_of_a_formula_is_said() {
+    let import = draft(
+        "## A\n\nSee [$x_1$](https://client.example/proof).\n\n| Name | Proof |\n|---|---|\n| a | [$y_1$](https://client.example/cell) |\n",
+    );
+    assert!(import.tegas.contains("[`x_1`]{math}"), "{}", import.tegas);
+    assert!(import.tegas.contains("[`y_1`]{math}"), "{}", import.tegas);
+    said(&import, "A link was left out: https://client.example/proof");
+    said(&import, "A link was left out: https://client.example/cell");
+}
+
+#[test]
+fn a_link_without_text_is_said() {
+    let import = draft(
+        "## A\n\nBuild [![](badge.png)](https://ci.example/run) and [](https://a.example).\n",
+    );
+    said(&import, "a link with no text: https://ci.example/run");
+    said(&import, "a link with no text: https://a.example");
+    // A linked picture alone is said once.
+    let import = draft("## A\n\n[![](a.png)](https://x.example)\n");
+    let dropped = import.report.dropped.join("\n");
+    assert!(!dropped.contains("no text"), "{dropped}");
+}
+
+#[test]
+fn titles_and_code_block_lines_are_said() {
+    let import = draft(
+        "## A\n\n[Offer](https://a.example \"valid until 1 May\")\n\n![A view](a.png \"taken in June\")\n\n```sh title=\"run me\"\nls\n```\n",
+    );
+    said(&import, "the title of a link: valid until 1 May");
+    said(&import, "the title of a picture: taken in June");
+    said(
+        &import,
+        "the rest of the line that opens a code block: title=\"run me\"",
+    );
+}
+
+#[test]
+fn a_formula_of_one_word_between_spaces_is_said() {
+    let import = draft("## A\n\nPay $5 or 6$.\n");
+    said(&import, "has words: 5 or 6");
+}
+
+#[test]
+fn a_lost_code_mark_of_a_title_is_said() {
+    let import = draft("# The `fmt` command\n\n## A\n");
+    assert!(
+        import.tegas.contains("title: The fmt command"),
+        "{}",
+        import.tegas
+    );
+    said(&import, "A code mark was left out");
+}

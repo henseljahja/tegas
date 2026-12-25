@@ -247,6 +247,7 @@ fn export(request: &Request) -> Result<Json, String> {
     };
     // The pictures of a LaTeX file, which must be beside it.
     let mut beside = Vec::new();
+    let mut warnings = Vec::new();
     let made: Vec<u8> = match (target, to) {
         (Some(target), _) => {
             let request = tegas_data::Request {
@@ -266,6 +267,7 @@ fn export(request: &Request) -> Result<Json, String> {
             let latex =
                 tegas_render::render_latex(&report, &look()?, &files).map_err(|e| e.to_string())?;
             beside = latex.files;
+            warnings = latex.warnings;
             latex.tex.into_bytes()
         }
         (None, "html") => tegas_render::render_html(&report, &look()?, &files)
@@ -304,6 +306,7 @@ fn export(request: &Request) -> Result<Json, String> {
             ("output", Json::String(encode(&made))),
             ("diagnostics", Json::Array(Vec::new())),
             ("files", named_files(beside)),
+            ("warnings", strings(&warnings)),
         ],
     ))
 }
