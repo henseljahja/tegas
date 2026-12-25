@@ -310,7 +310,8 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     return [field(t("block"), block), field(t("format"), format), button(t("export"), "secondary", () => run(""), { id: "export-run" }), output];
   }
 
-  const style = styleView(tegas, { text: () => area.value, replace, readOnly: state.readOnly, preview });
+  // Made when the tab is first opened, so that the pictures are loaded only then.
+  let style: ReturnType<typeof styleView> | undefined;
 
   const order = ["problems", "preview", "style", "export"] as const;
   const labels = { problems: "tabProblems", preview: "tabPreview", style: "tabStyle", export: "tabExport" } as const;
@@ -344,6 +345,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     // The preview is made again after each change, and stays where it was read.
     const read = panel.querySelector(".preview")?.scrollTop ?? 0;
     if (state.tab === "style") {
+      style ??= styleView(tegas, { text: () => area.value, replace, readOnly: state.readOnly, preview });
       // Not made again, so that the chosen card keeps the focus.
       if (style.root.parentNode !== panel) panel.replaceChildren(style.root);
       style.update();
@@ -375,7 +377,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     fix.classList.toggle("primary", !fix.disabled);
     fix.classList.toggle("secondary", fix.disabled);
     lines();
-    style.checked();
+    style?.checked();
     show();
     const again = held ? panel.querySelector<HTMLElement>(`#${held}`) : null;
     if (fixed || inPanel) (again ?? panel.querySelector<HTMLElement>(".jump") ?? area).focus();

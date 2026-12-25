@@ -177,25 +177,34 @@ dl.facts dd { margin: 0; font-weight: 600; text-align: right; }
 .style-chosen { display: none; font-size: 13px; font-weight: 600; }
 .style-card:has(input:checked) { border-color: var(--signal); }
 .style-card:has(input:checked) .style-chosen { display: block; }
-.style-card:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.style-card.keyed, .style-card:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .style-card input:focus-visible { outline: none; }
 fieldset:disabled .style-card { opacity: .55; cursor: default; }
 .style-view fieldset { margin: 0 0 8px; min-width: 0; }
 /* In view after a choice near the foot of the cards, too. */
-.style-view .row { min-height: 44px; position: sticky; top: 0; z-index: 1; background: var(--card); }
+.style-view .row { position: sticky; top: 0; z-index: 1; background: var(--card); }
+/* Room for the outline of a button, and no height before there is a status. */
+.style-view .row:has(.style-status:not(:empty)) { min-height: 52px; padding-block: 4px; row-gap: 4px; }
 .style-card input { scroll-margin-top: 56px; }
-.style-status { margin: 0; }
+/* A line of its own, so that the buttons under it stand side by side. */
+.style-status { margin: 0; flex-basis: 100%; }
 .style-view .preview, #panel .style-view .preview { height: 60vh; }
-/* Side by side with the text, the preview stands beside the cards and stays
- * there, so that the effect of a choice is in view. */
+/* Side by side with the text, the cards scroll in a column of their own and the
+ * preview beside them has the height of the panel. */
 @media (min-width: 960px) {
-  .style-view { display: grid; grid-template-columns: 10rem minmax(0, 1fr); column-gap: 12px; align-content: start; }
-  .style-view > * { grid-column: 1 / -1; }
-  .style-view > fieldset { grid-column: 1; }
+  .style-view { display: grid; grid-template-columns: clamp(9.5rem, 36%, 10rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: 8px; height: 100%; }
+  /* The column scrolls, and would cut off an outline at its edge. */
+  .style-pick { overflow: auto; padding: 0 4px 4px; }
+  .style-pick > p:first-child { margin-top: 0; }
   .style-view .style-cards { grid-template-columns: minmax(0, 1fr); }
-  .style-view > .style-beside { grid-column: 2; position: sticky; top: 52px; align-self: start; }
-  .style-beside > .hint { margin-top: 0; }
-  #panel .style-view .preview { height: calc(max(60vh, 480px) - 15rem); }
+  /* Small enough that a whole card fits under the status: the page is beside it. */
+  .style-view .style-card { padding-block: 4px; }
+  .style-view .style-card img { width: 4.5rem; align-self: center; }
+  .style-view .style-status { font-size: 14px; }
+  .style-to-preview { display: none; }
+  .style-beside, .style-shown { display: flex; flex-direction: column; min-height: 0; }
+  .style-shown { flex: 1; }
+  .style-view .style-shown > .preview, #panel .style-view .style-shown > .preview { flex: 1; min-height: 0; height: auto; }
 }
 footer p { margin: 0; }
 footer .site { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }

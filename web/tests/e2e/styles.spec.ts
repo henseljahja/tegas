@@ -116,6 +116,7 @@ test("a style is chosen with its card, previewed and undone", async ({ page }, i
 
 test("the styles work with the keyboard alone, and focus stays", async ({ page, browserName }) => {
   await open(page, "sprint-shop-en");
+  const before = await source(page).inputValue();
   await page.getByRole("tab", { name: "Style" }).click();
   await card(page, "Straventa").focus();
   // The default first, the others in the order of their names.
@@ -141,12 +142,13 @@ test("the styles work with the keyboard alone, and focus stays", async ({ page, 
   // Shift and Tab leave the group. Safari moves past buttons only with Option.
   await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
   await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
-  // Undo goes back one choice, and the focus goes to the card of that style.
+  // Undo goes back to the text before the first of the choices, and the focus
+  // goes to the card of that style.
   await page.keyboard.press("Enter");
-  await expect(source(page)).toHaveValue(/theme: bold@1\.0/);
-  await expect(second).toBeChecked();
-  await expect(second).toBeFocused();
-  await expect(page.locator(".style-status")).toHaveText("Style: Bold colour");
+  await expect(source(page)).toHaveValue(before);
+  await expect(card(page, "Straventa")).toBeChecked();
+  await expect(card(page, "Straventa")).toBeFocused();
+  await expect(page.locator(".style-status")).toHaveText("Style: Straventa");
 });
 
 test("the status is written once for each choice, and undo and preview stay in view", async ({ page }) => {
@@ -248,4 +250,102 @@ test("the cards stand two in a row on a phone, the preview beside them on a wide
     "href",
     "https://straventa.github.io/tegas/id/",
   );
+});
+
+test("the pictures are loaded only when the Style tab is opened", async ({ page }) => {
+  const pictures: string[] = [];
+  page.on("request", (r) => r.url().includes("/styles/") && pictures.push(r.url()));
+  await open(page, "sprint-shop-en");
+  await page.waitForLoadState("networkidle");
+  expect(pictures).toEqual([]);
+  await expect(page.locator(".style-card")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Style" }).click();
+  await expect.poll(() => pictures.length).toBeGreaterThan(0);
+});
+
+test("undo never throws away what was typed just before it", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await card(page, "Bold colour").check();
+  // Typed and undone before the editor has checked the text.
+  await page.evaluate(() => {
+    const area = document.querySelector("textarea")!;
+    area.value += "\nTyped.\n";
+    area.dispatchEvent(new Event("input"));
+    [...document.querySelectorAll<HTMLButtonElement>(".style-view button")].find((b) => b.textContent === "Undo")!.click();
+  });
+  await expect(source(page)).toHaveValue(/theme: bold@1\.0[\s\S]*\nTyped\.\n$/);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeHidden();
+});
+
+test("no empty band before the first choice, and no outline is cut off", async ({ page }, info) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await expect(page.locator(".style-status")).toHaveText("Style: Straventa");
+  const words = (await page.getByText("Choose how the document looks.").boundingBox())!;
+  const first = (await page.locator(".style-card").first().boundingBox())!;
+  const row = (await page.locator(".style-view .row").boundingBox())!;
+  // The row holds the status, and the cards follow it.
+  expect(first.y - (row.y + row.height)).toBeLessThan(12);
+  expect(row.y - (words.y + words.height)).toBeLessThan(24);
+
+  // With the keyboard, to a card and back: the whole outline is in view, also
+  // in the smallest window that has the preview beside the cards.
+  await card(page, "Straventa").focus();
+  const desktop = page.viewportSize()!.width >= 960;
+  for (const size of desktop ? [{ width: 960, height: 700 }, page.viewportSize()!] : []) {
+    await page.setViewportSize(size);
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft"]) await page.keyboard.press(key);
+    await page.waitForTimeout(600);
+    await expect(page.locator(".style-card:has(input:focus)")).toHaveCSS("outline-style", "solid");
+    const cut = await page.evaluate(() => {
+      const label = document.activeElement!.closest(".style-card")!.getBoundingClientRect();
+      const column = document.querySelector(".style-pick")!.getBoundingClientRect();
+      const under = document.querySelector(".style-view .row")!.getBoundingClientRect();
+      // The outline is 2 px wide, 2 px from the card.
+      return {
+        left: column.left - (label.left - 4),
+        right: label.right + 4 - column.right,
+        top: Math.max(column.top, under.bottom) - (label.top - 4),
+        bottom: label.bottom + 4 - column.bottom,
+      };
+    });
+    for (const [side, by] of Object.entries(cut)) expect(by, `${size.width}: ${side}`).toBeLessThan(1);
+  }
+  if (!desktop) for (const key of ["ArrowRight", "ArrowRight"]) await page.keyboard.press(key);
+  await expect(page.locator(".style-card input:focus")).toBeChecked();
+  await shot(page, info, "style-focus");
+});
+
+test("beside the text the preview has the height of the panel and shows the whole first page", async ({ page }) => {
+  await open(page, "uat-payment-page-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await expect(preview(page).locator("h1")).toBeVisible();
+  const note = page.getByText("The PDF can also have a frame");
+  if (page.viewportSize()!.width < 960) return;
+  const panel = (await page.locator("#panel").boundingBox())!;
+  const box = (await preview(page).boundingBox())!;
+  const under = (await note.boundingBox())!;
+  expect(under.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+  expect(box.height + under.height).toBeGreaterThan(panel.height - 16);
+  // A4 is 1.414 times as tall as it is wide.
+  await expect
+    .poll(async () => (await preview(page).locator("main").boundingBox())!.width * 1.414)
+    .toBeLessThan(box.height + 2);
+  // Still text for a screen reader.
+  await expect(preview(page).getByRole("heading", { name: "Payment page UAT" })).toBeAttached();
+  await expect(page.getByRole("region", { name: "Preview" })).toContainText("Five tests ran on the payment page.");
+});
+
+test("on a narrow screen a button by the status goes to the preview", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  const go = page.getByRole("button", { name: "See preview" });
+  if (page.viewportSize()!.width >= 960) return expect(go).toBeHidden();
+  await page.locator(".style-card").filter({ hasText: "Technical sheet" }).click();
+  await expect(go).toBeInViewport({ ratio: 1 });
+  await expect(preview(page)).not.toBeInViewport({ ratio: 0.5 });
+  await go.click();
+  await expect(preview(page)).toBeInViewport({ ratio: 0.9 });
+  await expect(preview(page)).toBeFocused();
 });

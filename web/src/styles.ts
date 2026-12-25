@@ -34,8 +34,8 @@ export function styleView(tegas: Tegas, source: StyleSource) {
         Number(b.startsWith("straventa@")) - Number(a.startsWith("straventa@")) ||
         styleWords(a, lang).name.localeCompare(styleWords(b, lang).name, lang),
     );
-  /** The style that the status line names, the text it is true of, and the text
-   * to go back to, if there is one. */
+  /** The style of the last choice, the text it made, and the text before the
+   * first of a row of choices, if it can be gone back to. */
   let said: { id: string; after: string; before: string | null } | null = null;
   const radios = ids.map((id) => {
     const slug = id.split("@")[0]!;
@@ -49,12 +49,14 @@ export function styleView(tegas: Tegas, source: StyleSource) {
       "aria-describedby": `style-${slug}-for`,
     });
     input.addEventListener("change", () => {
-      const before = source.text();
+      const text = source.text();
+      // Arrow keys choose each card that they pass, so undo goes past them all.
+      const before = said?.after === text && said.before !== null ? said.before : text;
       try {
-        const after = tegas.set_theme(before, id);
+        const after = tegas.set_theme(text, id);
         said = { id, after, before };
         source.replace(after);
-        say();
+        say(id);
       } catch {
         // The front matter broke since the cards were drawn.
         update();
@@ -68,6 +70,15 @@ export function styleView(tegas: Tegas, source: StyleSource) {
       h("span", { class: "hint", id: `style-${slug}-for` }, about),
       h("span", { class: "style-chosen", "aria-hidden": "true" }, `✓ ${t("styleChosen")}`),
     );
+    // For the keyboard: an outline, and the whole card in view and not under the
+    // status. A key is let go after the browser has scrolled to the radio, and
+    // WebKit does not call the focus of an arrow key visible.
+    input.addEventListener("keyup", () => {
+      card.classList.add("keyed");
+      card.style.scrollMargin = `${row.offsetHeight + 4}px 0 4px`;
+      card.scrollIntoView({ block: "nearest" });
+    });
+    input.addEventListener("blur", () => card.classList.remove("keyed"));
     return { id, input, card };
   });
   const note = h("p", { class: "hint", id: "style-note" });
@@ -75,30 +86,51 @@ export function styleView(tegas: Tegas, source: StyleSource) {
   const status = h("p", { role: "status", class: "style-status" });
   const undo = button(t("styleUndo"), "secondary", () => {
     if (!said?.before) return;
-    const { id: chosen, before } = said;
-    said = { id: tegas.style_of(before), after: before, before: null };
-    source.replace(before);
+    const { id: chosen, after, before } = said;
+    // Text typed just now, before the next update, is never thrown away.
+    if (source.text() === after) {
+      said = { id: tegas.style_of(before), after: before, before: null };
+      source.replace(before);
+    }
     update();
     // The button is gone, so the focus goes to the card of the style that is back.
     (radios.find((r) => r.input.checked) ?? radios.find((r) => r.id === chosen))?.input.focus();
   });
-  const shown = h("div", {});
+  const shown = h("div", { class: "style-shown" });
+  // Below the cards on a narrow screen.
+  const toPreview = button(t("styleSeePreview"), "secondary", () => {
+    const host = shown.querySelector<HTMLElement>(".preview") ?? shown;
+    host.scrollIntoView();
+    host.focus({ preventScroll: true });
+  });
+  toPreview.classList.add("style-to-preview");
+  const row = h("div", { class: "row" }, status, toPreview, undo);
   const root = h(
     "div",
     { class: "style-view" },
-    h("p", {}, t("styleChoose")),
-    note,
-    h("div", { class: "row" }, status, undo),
-    set,
-    h("div", { class: "style-beside" }, h("p", { class: "hint" }, t("stylePdfNote")), shown),
+    h("div", { class: "style-pick" }, h("p", {}, t("styleChoose")), note, row, set),
+    h("div", { class: "style-beside" }, shown, h("p", { class: "hint" }, t("stylePdfNote"))),
   );
 
-  function say(): void {
-    const name = said && (ids.includes(said.id) ? styleWords(said.id, lang).name : said.id);
+  /** Side by side with the cards, the whole first page is in view, made small.
+   * It stays text, so a screen reader reads it as before. */
+  const wide = matchMedia("(min-width: 960px)");
+  const fit = new ResizeObserver(([entry]) => {
+    const host = entry!.target as HTMLElement;
+    const page = host.shadowRoot?.querySelector("main");
+    if (!page || !host.clientWidth) return;
+    // The page of the HTML is 872 px wide with its padding, and A4 is 1.414 times as tall.
+    page.style.zoom = wide.matches ? String(Math.min(1, host.clientWidth / 872, host.clientHeight / 1233)) : "";
+  });
+
+  /** `named` is the style of the text, shown when nothing was chosen here. */
+  function say(named: string | null): void {
+    const id = said?.id ?? (named !== null && ids.includes(named) ? named : null);
+    const name = id && (ids.includes(id) ? styleWords(id, lang).name : id);
     const text = name ? t("styleSet", { name }) : "";
     // Writing the same text again would be read aloud again.
     if (status.textContent !== text) status.textContent = text;
-    undo.hidden = !said?.before;
+    undo.hidden = !said?.before || said.before === said.after;
   }
 
   /** What was last drawn, so that the preview is made only after a change. */
@@ -107,13 +139,13 @@ export function styleView(tegas: Tegas, source: StyleSource) {
     const text = source.text();
     // Another edit ends the undo: it would throw that edit away.
     if (said && said.after !== text) said = null;
-    say();
     let named: string | null = null;
     try {
       named = tegas.style_of(text);
     } catch {
       named = null;
     }
+    say(named);
     set.disabled = source.readOnly || named === null;
     for (const r of radios) r.input.checked = r.id === named;
     const why = source.readOnly ? t("styleReadOnly") : named === null ? t("styleBroken") : "";
@@ -125,7 +157,10 @@ export function styleView(tegas: Tegas, source: StyleSource) {
     const read = shown.querySelector(".preview")?.scrollTop ?? 0;
     shown.replaceChildren(...source.preview());
     const host = shown.querySelector(".preview");
-    if (host) host.scrollTop = read;
+    fit.disconnect();
+    if (!host) return;
+    host.scrollTop = read;
+    fit.observe(host);
   }
 
   /** The text was checked again. The preview depends on the result, so the next
