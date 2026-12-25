@@ -375,6 +375,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
     fix.classList.toggle("primary", !fix.disabled);
     fix.classList.toggle("secondary", fix.disabled);
     lines();
+    style.checked();
     show();
     const again = held ? panel.querySelector<HTMLElement>(`#${held}`) : null;
     if (fixed || inPanel) (again ?? panel.querySelector<HTMLElement>(".jump") ?? area).focus();

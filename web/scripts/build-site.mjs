@@ -235,6 +235,7 @@ ${alternates}<link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg
 <nav aria-label="${w.main}">
 ${link("docs/", w.docs)}
 ${link("types/", w.types)}
+${link(lang === "id" ? "id/styles/" : "styles/", w.styles)}
 ${link("status/", w.status)}
 ${link("app/editor.html", w.editor)}
 ${link("app/", w.sign)}
@@ -568,8 +569,9 @@ async function stylesPage(lang) {
     },
   }[lang];
   const ids = read("themes/SHA256SUMS").trim().split("\n").map((line) => line.split("  ")[1].replace(".json", ""));
-  // The default style first, as in the editor.
-  ids.sort((a, b) => Number(b.startsWith("straventa@")) - Number(a.startsWith("straventa@")) || a.localeCompare(b));
+  // The default style first, the others by name, as in the editor.
+  const named = (id) => translate(lang, `styleName_${id.split("@")[0]}`);
+  ids.sort((a, b) => Number(b.startsWith("straventa@")) - Number(a.startsWith("straventa@")) || named(a).localeCompare(named(b), lang));
   const cards = ids.map((id) => {
     const slug = id.split("@")[0];
     const name = escape(translate(lang, `styleName_${slug}`));

@@ -95,7 +95,8 @@ test("a style is chosen with its card, previewed and undone", async ({ page }, i
   await expect(source(page)).toHaveValue(before);
   await expect(card(page, "Straventa")).toBeChecked();
   await expect(page.getByRole("button", { name: "Undo" })).toBeHidden();
-  await expect(page.locator(".style-status")).toHaveText("");
+  await expect(card(page, "Straventa")).toBeFocused();
+  await expect(page.locator(".style-status")).toHaveText("Style: Straventa");
 
   // Another edit ends the undo, which would throw it away.
   await card(page, "Bold colour").check();
@@ -117,6 +118,15 @@ test("the styles work with the keyboard alone, and focus stays", async ({ page, 
   await open(page, "sprint-shop-en");
   await page.getByRole("tab", { name: "Style" }).click();
   await card(page, "Straventa").focus();
+  // The default first, the others in the order of their names.
+  expect(await page.locator(".style-name b").allInnerTexts()).toEqual([
+    "Straventa", "Academic paper", "Asymmetric grid", "Bold colour", "Formal letter and contract", "Friendly guide",
+    "Ink saver", "Large print", "Record form", "Report with cover", "Technical sheet",
+  ]);
+  for (const name of ["Academic paper", "Asymmetric grid"]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(card(page, name)).toBeChecked();
+  }
   await page.keyboard.press("ArrowRight");
   const second = card(page, "Bold colour");
   await expect(second).toBeChecked();
@@ -125,23 +135,64 @@ test("the styles work with the keyboard alone, and focus stays", async ({ page, 
   await expect(preview(page).locator("th").first()).toHaveCSS("background-color", "rgb(163, 25, 91)");
   await expect(second).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(card(page, "Record form")).toBeChecked();
-  await expect(card(page, "Record form")).toBeFocused();
-  // Tab leaves the group. Safari moves past buttons only with Option.
-  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  const next = card(page, "Formal letter and contract");
+  await expect(next).toBeChecked();
+  await expect(next).toBeFocused();
+  // Shift and Tab leave the group. Safari moves past buttons only with Option.
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
   await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
+  // Undo goes back one choice, and the focus goes to the card of that style.
+  await page.keyboard.press("Enter");
+  await expect(source(page)).toHaveValue(/theme: bold@1\.0/);
+  await expect(second).toBeChecked();
+  await expect(second).toBeFocused();
+  await expect(page.locator(".style-status")).toHaveText("Style: Bold colour");
+});
+
+test("the status is written once for each choice, and undo and preview stay in view", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await page.locator(".style-status").evaluate((status) => {
+    Object.assign(window, { said: 0 });
+    new MutationObserver(() => ((window as unknown as { said: number }).said += 1)).observe(status, { childList: true });
+  });
+  // The last card, far from the top.
+  await page.locator(".style-card").filter({ hasText: "Technical sheet" }).click();
+  await expect(preview(page).locator("th").first()).toBeAttached();
+  await expect.poll(() => families(page)).toContain("Archivo Narrow");
+  // The check runs after 250 ms and updates the panel again.
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => (window as unknown as { said: number }).said)).toBe(1);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeInViewport({ ratio: 1 });
+  if (page.viewportSize()!.width >= 960) await expect(preview(page)).toBeInViewport({ ratio: 0.9 });
+});
+
+test("the preview follows a check that comes after the tab is opened", async ({ page }) => {
+  await page.goto("/editor.html");
+  await source(page).fill("---\nformat: 1\nprofile: none@1.0\n---\n\n## Part\n");
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await expect(page.getByText("Fix the errors to see the preview.")).toBeVisible();
+  // The last error is fixed and the tab opened before the check runs.
+  await page.evaluate(() => {
+    const area = document.querySelector("textarea")!;
+    area.value = "---\nformat: 1\n---\n\n## Part\n";
+    area.dispatchEvent(new Event("input"));
+    document.getElementById("tab-style")!.click();
+  });
+  await expect(preview(page).locator("h2")).toHaveText("Part");
 });
 
 test("a broken or unknown style is said, and a sealed file only shows the cards", async ({ page }) => {
   await page.goto("/editor.html");
   await source(page).fill("---\nformat: 1\ntheme: office@1.0\n---\n");
   await page.getByRole("tab", { name: "Style" }).click();
-  await expect(page.getByText("This document names office@1.0, which is not on this page.")).toBeVisible();
+  await expect(page.getByText("This document names office@1.0, which this editor does not have.")).toBeVisible();
   await expect(page.locator(".style-card input:checked")).toHaveCount(0);
   await expect(source(page)).toHaveValue(/office@1\.0/);
 
   await source(page).fill("---\nformat: 1\nbroken\n---\n");
-  await expect(page.getByText("Fix the lines between the two `---` first.")).toBeVisible();
+  await expect(page.getByText("Fix the lines between the two --- first.")).toBeVisible();
+  await expect(page.locator(".style-view fieldset")).toHaveAccessibleDescription("Fix the lines between the two --- first.");
   await expect(card(page, "Straventa")).toBeDisabled();
 
   page.once("dialog", (dialog) => void dialog.accept());
@@ -150,6 +201,7 @@ test("a broken or unknown style is said, and a sealed file only shows the cards"
   await page.getByRole("tab", { name: "Style" }).click();
   await expect(card(page, "Straventa")).toBeDisabled();
   await expect(card(page, "Straventa")).toBeChecked();
+  await expect(page.locator(".style-view fieldset")).toHaveAccessibleDescription("This file is read-only, so its style cannot be changed.");
 });
 
 test("a font that cannot be loaded is said, not replaced in silence", async ({ page }) => {
@@ -168,6 +220,10 @@ test("the cards stand two in a row on a phone, and the app leads to the project 
   const left = await cards.evaluateAll((all) => all.slice(0, 3).map((c) => c.getBoundingClientRect().left));
   if (page.viewportSize()!.width < 560) expect([left[1]! > left[0]!, left[2]]).toEqual([true, left[0]]);
   else expect(left[1]!).toBeGreaterThan(left[0]!);
+  // No name takes three lines.
+  for (const name of await page.locator(".style-name b").all()) {
+    expect(await name.evaluate((b) => b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight))).toBeLessThan(2.5);
+  }
   await fits(page);
   const site = page.getByRole("contentinfo").getByRole("link", { name: "Project website" });
   await expect(site).toHaveAttribute("href", "https://straventa.github.io/tegas/");

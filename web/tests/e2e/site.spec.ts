@@ -135,6 +135,13 @@ test("the home page leads to the styles, in both languages", async ({ page }) =>
       await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(240);
     }
     await fits(page);
+    // The navigation leads here too, and marks the page.
+    const nav = page.locator("header nav").getByRole("link", { name: heading, exact: true });
+    await expect(nav).toHaveAttribute("aria-current", "page");
+    await expect(nav).toHaveAttribute("href", /styles\/$/);
+    await expect(page.locator(".gallery h2").first()).toHaveText("Straventa");
+    const names = await page.locator(".gallery h2").allInnerTexts();
+    expect(names.slice(1)).toEqual([...names.slice(1)].sort((a, b) => a.localeCompare(b, path.startsWith("id/") ? "id" : "en")));
   }
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(`${SITE}/tegas/styles/`);
