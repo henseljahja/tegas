@@ -6,7 +6,7 @@
 
 mod common;
 
-use common::certs::{Authority, Use};
+use common::certs::{der, oid, Authority, OtherKey, Use};
 use common::engine::FakeEngine;
 use common::*;
 use std::collections::BTreeMap;
@@ -1491,6 +1491,27 @@ fn stamp_cases(out: &mut Vec<Case>) {
     ));
 }
 
+/// An RSA key that signs with SHA-512, over a message digest with SHA-256.
+fn rsa_sha512() -> OtherKey {
+    use rsa::traits::PublicKeyParts;
+    use sha2::{Digest, Sha512};
+    let SecretKey::Rsa(key) = SecretKey::rsa("Fake e-Meterai RSA") else {
+        unreachable!()
+    };
+    // A zero byte keeps the number positive.
+    let n = key.n().to_be_bytes_trimmed_vartime();
+    let numbers = der(0x30, &[&der(0x02, &[&[0], &n]), &der(0x02, &[&[1, 0, 1]])]);
+    let id = der(0x30, &[&oid("1.2.840.113549.1.1.1"), &[5, 0]]);
+    OtherKey {
+        info: der(0x30, &[&id, &der(0x03, &[&[0], &numbers])]),
+        algorithm: "1.2.840.113549.1.1.13",
+        sign: Box::new(move |signed| {
+            key.sign(rsa::Pkcs1v15Sign::new::<Sha512>(), &Sha512::digest(signed))
+                .unwrap()
+        }),
+    }
+}
+
 fn final_cases(out: &mut Vec<Case>) {
     let files = signed();
     let mut cut = files.zip();
@@ -1748,7 +1769,7 @@ fn final_cases(out: &mut Vec<Case>) {
         chained(&signer, &[], false),
         false,
     );
-    let signer = Authority::new(service, Use::RsaDocument, Some(&stamp_root));
+    let signer = Authority::with_key(service, Use::Document, Some(&stamp_root), rsa_sha512());
     stamp_case(
         "final-stamp-two-hashes",
         "An RSA signature with SHA-512 over a message digest with SHA-256",

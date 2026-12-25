@@ -1,9 +1,8 @@
 //! Certificates, time stamps and PDF signatures from made-up authorities.
 
-use super::{engine, hex, sha, SecretKey};
+use super::{engine, hex, sha};
 use p256::ecdsa::signature::Signer as _;
 use p256::ecdsa::SigningKey;
-use sha2::{Digest as _, Sha512};
 
 pub fn der(tag: u8, parts: &[&[u8]]) -> Vec<u8> {
     let body = parts.concat();
@@ -17,7 +16,7 @@ pub fn der(tag: u8, parts: &[&[u8]]) -> Vec<u8> {
     out
 }
 
-fn oid(text: &str) -> Vec<u8> {
+pub fn oid(text: &str) -> Vec<u8> {
     let mut numbers = text.split('.').map(|n| n.parse::<u32>().unwrap());
     let first = numbers.next().unwrap() * 40 + numbers.next().unwrap();
     let mut body = Vec::new();
@@ -53,13 +52,26 @@ fn name(text: &str) -> Vec<u8> {
 const SHA256: &str = "2.16.840.1.101.3.4.2.1";
 const ECDSA_SHA256: &str = "1.2.840.10045.4.3.2";
 
+/// Threads of the tests take an authority with them.
+pub type Sign = Box<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>;
+
+/// A key of another kind. This file is shared with tests that have no crate to
+/// make one, so the caller makes it.
+pub struct OtherKey {
+    /// The `SubjectPublicKeyInfo` of the certificate.
+    pub info: Vec<u8>,
+    /// The object identifier of `signatureAlgorithm` in a signature.
+    pub algorithm: &'static str,
+    pub sign: Sign,
+}
+
 pub struct Authority {
     pub name: &'static str,
     pub key: SigningKey,
     pub cert: Vec<u8>,
     issuer: &'static str,
-    /// Signs PDFs in place of `key`: RSA with SHA-512, over a SHA-256 digest.
-    rsa: Option<SecretKey>,
+    /// Takes the place of `key`.
+    other: Option<OtherKey>,
 }
 
 pub enum Use {
@@ -75,8 +87,6 @@ pub enum Use {
     CaBelow(u8),
     /// A certificate whose key usage does not allow signing.
     Encipher,
-    /// As `Document`, with an RSA key.
-    RsaDocument,
 }
 
 /// The verifier's roots for one use.
@@ -103,26 +113,39 @@ impl Authority {
         from: i64,
         until: i64,
     ) -> Authority {
+        Authority::build(name_text, usage, issuer, from, until, None)
+    }
+
+    /// A certificate for `other`, which also makes its signatures.
+    pub fn with_key(
+        name_text: &'static str,
+        usage: Use,
+        issuer: Option<&Authority>,
+        other: OtherKey,
+    ) -> Authority {
+        Authority::build(name_text, usage, issuer, FROM, UNTIL, Some(other))
+    }
+
+    fn build(
+        name_text: &'static str,
+        usage: Use,
+        issuer: Option<&Authority>,
+        from: i64,
+        until: i64,
+        other: Option<OtherKey>,
+    ) -> Authority {
         let key = SigningKey::from_slice(&sha(name_text.as_bytes())).unwrap();
         let algorithm = seq(&[&oid(ECDSA_SHA256)]);
         let point = key.verifying_key().to_sec1_point(false);
-        let rsa = matches!(usage, Use::RsaDocument).then(|| SecretKey::rsa(name_text));
-        let info = match &rsa {
-            Some(SecretKey::Rsa(key)) => {
-                use rsa::traits::PublicKeyParts;
-                // A zero byte keeps the number positive.
-                let n = key.n().to_be_bytes_trimmed_vartime();
-                let numbers = seq(&[&der(0x02, &[&[0], &n]), &der(0x02, &[&[1, 0, 1]])]);
+        let info = other.as_ref().map_or_else(
+            || {
                 seq(&[
-                    &seq(&[&oid("1.2.840.113549.1.1.1"), &[5, 0]]),
-                    &der(0x03, &[&[0], &numbers]),
+                    &seq(&[&oid("1.2.840.10045.2.1"), &oid("1.2.840.10045.3.1.7")]),
+                    &der(0x03, &[&[0], point.as_bytes()]),
                 ])
-            }
-            _ => seq(&[
-                &seq(&[&oid("1.2.840.10045.2.1"), &oid("1.2.840.10045.3.1.7")]),
-                &der(0x03, &[&[0], point.as_bytes()]),
-            ]),
-        };
+            },
+            |other| other.info.clone(),
+        );
         let critical = der(0x01, &[&[0xFF]]);
         let extension = |id: &str, value: &[u8]| seq(&[&oid(id), &critical, &der(0x04, &[value])]);
         let stamping = oid("1.3.6.1.5.5.7.3.8");
@@ -143,7 +166,7 @@ impl Authority {
                 [digital, extension("2.5.29.37", &both)].concat()
             }
             Use::StampNoUsage => digital,
-            Use::Document | Use::RsaDocument => extension("2.5.29.15", &der(0x03, &[&[6, 0xC0]])),
+            Use::Document => extension("2.5.29.15", &der(0x03, &[&[6, 0xC0]])),
             Use::CaBelow(limit) => [
                 extension(
                     "2.5.29.19",
@@ -177,7 +200,7 @@ impl Authority {
             key,
             cert,
             issuer: issuer_name,
-            rsa,
+            other,
         }
     }
 
@@ -200,13 +223,12 @@ impl Authority {
         attributes.sort();
         let attributes = attributes.concat();
         let signed = der(0x31, &[&attributes]);
-        let (algorithm, signature) = match &self.rsa {
-            Some(SecretKey::Rsa(key)) => (
-                seq(&[&oid("1.2.840.113549.1.1.13"), &[5, 0]]),
-                key.sign(rsa::Pkcs1v15Sign::new::<Sha512>(), &Sha512::digest(&signed))
-                    .unwrap(),
+        let (algorithm, signature) = match &self.other {
+            Some(other) => (
+                seq(&[&oid(other.algorithm), &[5, 0]]),
+                (other.sign)(&signed),
             ),
-            _ => {
+            None => {
                 let signature: p256::ecdsa::Signature = self.key.sign(&signed);
                 let bytes = signature.to_der().as_bytes().to_vec();
                 (seq(&[&oid(ECDSA_SHA256)]), bytes)
