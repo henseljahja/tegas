@@ -14,6 +14,7 @@ export default defineConfig({
   webServer: { command: "npm run build && npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox-desktop", use: { ...devices["Desktop Firefox"] } },
     { name: "chromium-phone", use: { ...devices["Pixel 7"], ...phone } },
     { name: "webkit-desktop", use: { ...devices["Desktop Safari"] } },
     { name: "webkit-phone", use: { ...devices["iPhone 13"], ...phone } },
