@@ -77,6 +77,7 @@ pub const SAMPLES: &[(&str, &str, &[&str])] = &[
 
 /// Every construct of the maths subset. It is not a sample: it only has to give
 /// the same bytes everywhere.
+#[allow(dead_code)]
 const FORMULAS: &[&str] = &[
     r"E = mc^2 - 3.5*x/2",
     r"\alpha \varepsilon \Gamma \infty \partial \to \le \Vert \{ \} \% \# \_ \& \$ a|b",
@@ -94,6 +95,7 @@ const FORMULAS: &[&str] = &[
     r"\begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}",
 ];
 
+#[allow(dead_code)]
 pub fn maths_document() -> String {
     let formulas: String = FORMULAS
         .iter()
