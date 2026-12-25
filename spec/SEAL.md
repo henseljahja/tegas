@@ -557,7 +557,7 @@ Separate answers, never one green tick. JSON:
 | `status` | `preview` |
 | `exit-code` | see 12.5 |
 | `complete` | true or false |
-| `content-unchanged` | `yes`, `no` |
+| `content-unchanged` | `yes`, `no`. `no` when a code from S1001 to S1011 is there |
 | `pdf-matches-source` | `yes`, `no`, `not-checked`. S3009 is `not-checked` and still a failure |
 | `final-pdf` | `matches`, `does-not-match`, `not-confirmed`, `not-checked`, `none-supplied` |
 | `statement` | its SHA-256. `null` if the container is broken |
@@ -578,7 +578,7 @@ Separate answers, never one green tick. JSON:
 | `problems` | for each: `code`, `name`, `result` (`failed`, `not-checked`), `file` or `null`, `message` |
 | `note` | `Facts and legal terms were not checked.` |
 
-A person: `email`, `name`, `provider`, `user-id`, `state` (section 10), `reason`, `time`, `login` (`confirmed`, `not-confirmed` if there are only unconfirmed signatures, or `null` if there is no signature). With `not-confirmed` the state is `missing`, and `reason`, `time` and `timestamp` are `null`, `login-code` (why it is not confirmed), `registration`, `vouched-by`, `source` (the source of the entry), `key-source` (the `source` of the key), `timestamp` (`null`, or `state` and `time`).
+A person: `email`, `name`, `provider`, `user-id`, `state` (section 10), `reason`, `time`, `login` (`confirmed`, `not-confirmed` if there are only unconfirmed signatures, or `null` if there is no signature), `login-code` (why it is not confirmed, else `null`), `registration`, `vouched-by`, `source` (the source of the entry), `key-source` (the `source` of the key), `timestamp` (`null`, or `state` and `time`). With `not-confirmed` the state is `missing`, and `reason`, `time`, `registration`, `vouched-by`, `source`, `key-source` and `timestamp` are `null`.
 
 **Text from the file is not trusted.** In every message and every line of text output, a character of the hidden list of SPEC section 3, a line feed and every other control character is escaped, such as `\n` or `\u{1b}`. Otherwise a file could write its own report. The text output also gives for each person the provider address, the source of the entry and of the key, whether there is a time stamp and whether it is confirmed, and the full reason of a rejection.
 
