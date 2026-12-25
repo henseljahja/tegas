@@ -75,6 +75,33 @@ pub const SAMPLES: &[(&str, &str, &[&str])] = &[
     sample!("config-aplikasi-id", []),
 ];
 
+/// Every construct of the maths subset. It is not a sample: it only has to give
+/// the same bytes everywhere.
+const FORMULAS: &[&str] = &[
+    r"E = mc^2 - 3.5*x/2",
+    r"\alpha \varepsilon \Gamma \infty \partial \to \le \Vert \{ \} \% \# \_ \& \$ a|b",
+    r"\frac{a+1}{2} + \sqrt{x} + \sqrt[3]{8} + \binom{n}{k}",
+    r"\sum_{i=1}^{n} i^2 \prod_k \int_0^1 x\,dx \oint_C \bigcup_i \bigcap^n",
+    r"\lim_{n \to \infty} a_n \max_x f \sin x \operatorname{rank} A",
+    r"f'(x) + y''^2_0 + {}^{14}C + x_{i_j}",
+    r"\left( \frac{a}{b} \right] \left\{ x \right. \left. x \right| \left\langle y \right\rangle \left\Vert z \right\Vert",
+    r"\mathbb{R2} \mathcal{AB} \mathbf{v1} \mathrm{d} \mathrm{AB} \text{if café 100\%} x",
+    r"\hat{x} \bar{y} \vec{v} \tilde{n} \dot{q} \ddot{q} \overline{AB} \underline{x+y}",
+    r"a \, b \; c \quad d \qquad e",
+    r"\begin{matrix} a & b \\ c & d \end{matrix} \begin{pmatrix} 1 \end{pmatrix} \begin{bmatrix} & 1 \end{bmatrix}",
+    r"\begin{Bmatrix} 1 \end{Bmatrix} \begin{vmatrix} 1 \end{vmatrix} \begin{Vmatrix} 1 \end{Vmatrix}",
+    r"|x| = \begin{cases} x & x \ge 0 \\ -x & \text{otherwise} \end{cases}",
+    r"\begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}",
+];
+
+pub fn maths_document() -> String {
+    let formulas: String = FORMULAS
+        .iter()
+        .map(|f| format!("[`{f}`]{{math:block}}\n\n"))
+        .collect();
+    format!("---\nformat: 1\nprofile: blank@1.0\ntitle: Maths\n---\n\n{formulas}")
+}
+
 fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     let mut crc = !0u32;
     for &b in kind.iter().chain(data) {
