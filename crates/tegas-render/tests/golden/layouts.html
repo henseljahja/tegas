@@ -1,0 +1,59 @@
+== title band
++h1{background:#3b4a5a;color:#ffffff;margin:-2rem -1.25rem 1rem;padding:2rem 1.25rem 1.25rem}
++@media print{h1{margin:0 0 1rem}}
+== title centered
++h1{text-align:center;border-bottom:4px double #3b4a5a;padding-bottom:.5em}
++dl{border-bottom:0}
+== title side
++@media (min-width:44rem){header:has(dl){display:grid;grid-template-columns:1fr 34%;gap:2rem;align-items:start}}
++header dl{display:block;border-bottom:0;border-left:3px solid #3b4a5a;padding:0 0 0 1rem}
++header dd{margin-bottom:.6em}
++<header>
++</header>
+== title cover
++h1{background:#3b4a5a;color:#ffffff;margin:-2rem -1.25rem 1.5rem;padding:9rem 1.25rem 1.5rem}
++dl{border-bottom:0}
++@media print{header{break-after:page}h1{margin:0 0 1.5rem;padding-top:40vh}}
++<header>
++</header>
+== facts form
++dl{grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:0;border:1px solid #d5dae0;border-bottom:0;padding:0}
++dt,dd{border-bottom:1px solid #d5dae0;padding:.4em .6em;overflow-wrap:anywhere}
++dt{background:#f3f5f7;border-right:1px solid #d5dae0}
+== facts columns
+-<dt>Profile</dt><dd>blank@1.0</dd>
++dl{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.9em 1.2em;border-bottom:0}
++dl div{min-width:0}dt{overflow-wrap:anywhere}dd{font-weight:700}
++<div><dt>Profile</dt><dd>blank@1.0</dd></div>
+== headings ruled
++h2{border-top:2px solid #3b4a5a;padding-top:.4em}
+== headings marker
++h2{border-left:5px solid #3b4a5a;padding-left:.6em}
+== headings band
++h2{background:#3b4a5a;color:#ffffff;padding:.3em .5em}
++h2 a{color:inherit}
+== headings centered
++h2,h3{text-align:center}
+== headings hanging
++h2{color:#3b4a5a}
++@media (min-width:44rem),print{main>p,main>ul,main>ol,main>h3,main>h4,main>h5,main>h6{margin-left:20%}}
+== tables grid
++th,td{border:1px solid #d5dae0}
++pre{border:1px solid #d5dae0;border-radius:0}
+== tables open
++table{border-top:2px solid #1f2429;border-bottom:2px solid #1f2429}
++th{background:none;border-bottom:1px solid #1f2429}td{border-bottom:0}tr.total td{background:none}
++pre{border:1px solid #d5dae0;border-radius:0}
+== tables stripes
++th{background:#3b4a5a;color:#ffffff}td{border-bottom:0}
++tbody tr:nth-child(even) td{background:#f3f5f7}
++tbody tr.total td{background:none}
+== edge top
++body{border-top:8px solid #3b4a5a}
+== edge side
++body{border-left:10px solid #3b4a5a}
+== edge frame
++main{border:1px solid #3b4a5a;margin:1rem auto}
+== footer ruled
+== footer centered
+== wide turn

@@ -444,6 +444,47 @@ fn golden_html() {
     assert_eq!(html, include_str!("golden/page.html"));
 }
 
+/// For each value of each layout choice, the lines that it adds to the HTML of
+/// the default values, and takes from it.
+#[test]
+fn golden_html_of_each_layout_choice() {
+    use tegas_theme::{Edge, Facts, Footer, Headings, Tables, Title, Wide};
+    let files = Attachments::from([("shot.png".to_string(), cases::png(4, 4))]);
+    let report = cases::report(include_str!("golden/page.tegas"), &files);
+    let plain = theme();
+    let html =
+        |theme: &tegas_theme::Theme| without_fonts(&render_html(&report, theme, &files).unwrap());
+    let base = html(&plain);
+    let mut found = String::new();
+    macro_rules! each {
+        ($member:ident, $type:ident) => {
+            for value in &$type::ALL[1..] {
+                let mut theme = plain.clone();
+                theme.layout.$member = *value;
+                let now = html(&theme);
+                found += &format!("== {} {}\n", stringify!($member), value.name());
+                for (sign, one, other) in [("-", &base, &now), ("+", &now, &base)] {
+                    for line in one.lines().filter(|l| !other.lines().any(|o| o == *l)) {
+                        found += &format!("{sign}{line}\n");
+                    }
+                }
+            }
+        };
+    }
+    each!(title, Title);
+    each!(facts, Facts);
+    each!(headings, Headings);
+    each!(tables, Tables);
+    each!(edge, Edge);
+    each!(footer, Footer);
+    each!(wide, Wide);
+    if std::env::var_os("TEGAS_BLESS").is_some() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/layouts.html");
+        std::fs::write(path, &found).unwrap();
+    }
+    assert_eq!(found, include_str!("golden/layouts.html"));
+}
+
 #[test]
 fn a_long_table_repeats_its_header() {
     let rows: String = (1..=120).map(|i| format!("| {i} | IDR 1000 |\n")).collect();

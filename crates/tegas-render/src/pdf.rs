@@ -943,3 +943,7 @@ fn append(base: &[u8], extra: &[u8]) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 #[path = "pdf_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "style_tests.rs"]
+mod style_tests;

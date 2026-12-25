@@ -19,7 +19,7 @@ fn line(bytes: &[u8], name: &str) -> String {
 
 #[test]
 fn the_default_style_gives_the_recorded_bytes() {
-    let mut found: String = (0..outputs::COUNT)
+    let mut found: String = (0..outputs::DEFAULT)
         .map(|i| line(&outputs::output(i).unwrap(), &outputs::name(i)))
         .collect();
     let theme = outputs::theme();
