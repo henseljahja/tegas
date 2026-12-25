@@ -1,8 +1,9 @@
 //! Certificates, time stamps and PDF signatures from made-up authorities.
 
-use super::{engine, hex, sha};
+use super::{engine, hex, sha, SecretKey};
 use p256::ecdsa::signature::Signer as _;
 use p256::ecdsa::SigningKey;
+use sha2::{Digest as _, Sha512};
 
 pub fn der(tag: u8, parts: &[&[u8]]) -> Vec<u8> {
     let body = parts.concat();
@@ -57,6 +58,8 @@ pub struct Authority {
     pub key: SigningKey,
     pub cert: Vec<u8>,
     issuer: &'static str,
+    /// Signs PDFs in place of `key`: RSA with SHA-512, over a SHA-256 digest.
+    rsa: Option<SecretKey>,
 }
 
 pub enum Use {
@@ -68,6 +71,12 @@ pub enum Use {
     StampWider,
     StampNoUsage,
     Document,
+    /// A CA with a path length limit.
+    CaBelow(u8),
+    /// A certificate whose key usage does not allow signing.
+    Encipher,
+    /// As `Document`, with an RSA key.
+    RsaDocument,
 }
 
 /// The verifier's roots for one use.
@@ -97,10 +106,23 @@ impl Authority {
         let key = SigningKey::from_slice(&sha(name_text.as_bytes())).unwrap();
         let algorithm = seq(&[&oid(ECDSA_SHA256)]);
         let point = key.verifying_key().to_sec1_point(false);
-        let info = seq(&[
-            &seq(&[&oid("1.2.840.10045.2.1"), &oid("1.2.840.10045.3.1.7")]),
-            &der(0x03, &[&[0], point.as_bytes()]),
-        ]);
+        let rsa = matches!(usage, Use::RsaDocument).then(|| SecretKey::rsa(name_text));
+        let info = match &rsa {
+            Some(SecretKey::Rsa(key)) => {
+                use rsa::traits::PublicKeyParts;
+                // A zero byte keeps the number positive.
+                let n = key.n().to_be_bytes_trimmed_vartime();
+                let numbers = seq(&[&der(0x02, &[&[0], &n]), &der(0x02, &[&[1, 0, 1]])]);
+                seq(&[
+                    &seq(&[&oid("1.2.840.113549.1.1.1"), &[5, 0]]),
+                    &der(0x03, &[&[0], &numbers]),
+                ])
+            }
+            _ => seq(&[
+                &seq(&[&oid("1.2.840.10045.2.1"), &oid("1.2.840.10045.3.1.7")]),
+                &der(0x03, &[&[0], point.as_bytes()]),
+            ]),
+        };
         let critical = der(0x01, &[&[0xFF]]);
         let extension = |id: &str, value: &[u8]| seq(&[&oid(id), &critical, &der(0x04, &[value])]);
         let stamping = oid("1.3.6.1.5.5.7.3.8");
@@ -121,7 +143,16 @@ impl Authority {
                 [digital, extension("2.5.29.37", &both)].concat()
             }
             Use::StampNoUsage => digital,
-            Use::Document => extension("2.5.29.15", &der(0x03, &[&[6, 0xC0]])),
+            Use::Document | Use::RsaDocument => extension("2.5.29.15", &der(0x03, &[&[6, 0xC0]])),
+            Use::CaBelow(limit) => [
+                extension(
+                    "2.5.29.19",
+                    &seq(&[&der(0x01, &[&[0xFF]]), &der(0x02, &[&[limit]])]),
+                ),
+                extension("2.5.29.15", &der(0x03, &[&[2, 0x04]])),
+            ]
+            .concat(),
+            Use::Encipher => extension("2.5.29.15", &der(0x03, &[&[5, 0x20]])),
         };
         let issuer_name = issuer.map_or(name_text, |i| i.name);
         let signed = seq(&[
@@ -146,11 +177,20 @@ impl Authority {
             key,
             cert,
             issuer: issuer_name,
+            rsa,
         }
     }
 
-    /// A CMS SignedData. `inside` says whether the content is part of it.
-    fn cms(&self, kind: &str, content: &[u8], inside: bool, extra: &[Vec<u8>]) -> Vec<u8> {
+    /// A CMS SignedData. `inside` says whether the content is part of it, and
+    /// `chain` holds the certificates besides the one of the signer.
+    fn cms(
+        &self,
+        kind: &str,
+        content: &[u8],
+        inside: bool,
+        extra: &[Vec<u8>],
+        chain: &[&Authority],
+    ) -> Vec<u8> {
         let attribute = |id: &str, value: &[u8]| seq(&[&oid(id), &der(0x31, &[value])]);
         let mut attributes = vec![
             attribute("1.2.840.113549.1.9.3", &oid(kind)),
@@ -159,15 +199,27 @@ impl Authority {
         attributes.extend(extra.iter().cloned());
         attributes.sort();
         let attributes = attributes.concat();
-        let signature: p256::ecdsa::Signature = self.key.sign(&der(0x31, &[&attributes]));
+        let signed = der(0x31, &[&attributes]);
+        let (algorithm, signature) = match &self.rsa {
+            Some(SecretKey::Rsa(key)) => (
+                seq(&[&oid("1.2.840.113549.1.1.13"), &[5, 0]]),
+                key.sign(rsa::Pkcs1v15Sign::new::<Sha512>(), &Sha512::digest(&signed))
+                    .unwrap(),
+            ),
+            _ => {
+                let signature: p256::ecdsa::Signature = self.key.sign(&signed);
+                let bytes = signature.to_der().as_bytes().to_vec();
+                (seq(&[&oid(ECDSA_SHA256)]), bytes)
+            }
+        };
         let digest = seq(&[&oid(SHA256)]);
         let info = seq(&[
             &der(0x02, &[&[1]]),
             &seq(&[&name(self.issuer), &der(0x02, &[&[7]])]),
             &digest,
             &der(0xA0, &[&attributes]),
-            &seq(&[&oid(ECDSA_SHA256)]),
-            &der(0x04, &[signature.to_der().as_bytes()]),
+            &algorithm,
+            &der(0x04, &[&signature]),
         ]);
         let body = if inside {
             der(0xA0, &[&der(0x04, &[content])])
@@ -178,7 +230,16 @@ impl Authority {
             &der(0x02, &[&[if inside { 3 } else { 1 }]]),
             &der(0x31, &[&digest]),
             &seq(&[&oid(kind), &body]),
-            &der(0xA0, &[&self.cert]),
+            &der(
+                0xA0,
+                &[
+                    &self.cert,
+                    &chain
+                        .iter()
+                        .flat_map(|a| a.cert.clone())
+                        .collect::<Vec<_>>(),
+                ],
+            ),
             &der(0x31, &[&info]),
         ]);
         seq(&[&oid("1.2.840.113549.1.7.2"), &der(0xA0, &[&data])])
@@ -195,7 +256,7 @@ impl Authority {
         ]);
         let id = seq(&[&seq(&[&seq(&[&der(0x04, &[&sha(&self.cert)])])])]);
         let names = seq(&[&oid("1.2.840.113549.1.9.16.2.47"), &der(0x31, &[&id])]);
-        self.cms("1.2.840.113549.1.9.16.1.4", &info, true, &[names])
+        self.cms("1.2.840.113549.1.9.16.1.4", &info, true, &[names], &[])
     }
 
     /// The answer of a time stamp authority that holds the token.
@@ -210,11 +271,29 @@ impl Authority {
 
     /// The same, with another spelling of the name `/ByteRange`.
     pub fn sign_pdf_as(&self, pdf: &[u8], at: i64, name: &str) -> Vec<u8> {
-        const HOLE: usize = 4096;
+        self.sign_pdf_with(pdf, at, name, &[], false)
+    }
+
+    /// The same, with the certificates of a chain, or with the signed bytes
+    /// inside the signature, which makes it not detached.
+    pub fn sign_pdf_with(
+        &self,
+        pdf: &[u8],
+        at: i64,
+        name: &str,
+        chain: &[&Authority],
+        inside: bool,
+    ) -> Vec<u8> {
+        // Larger only where needed, so that the other files stay as they are.
+        let hole = if chain.is_empty() && !inside {
+            4096
+        } else {
+            16384
+        };
         let numbers = "[0 0000000000 0000000000 0000000000]";
         let body = format!(
             "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached {name} {numbers} /Contents <{}> >>",
-            "0".repeat(HOLE)
+            "0".repeat(hole)
         );
         let trailer = format!("/Size 21 /Root 1 0 R /Prev {}", engine::last_table(pdf));
         let mut out = engine::append(pdf, &[(20, body.into_bytes())], &trailer);
@@ -224,14 +303,20 @@ impl Authority {
                 .unwrap()
         };
         let b = find(&out, b"/Contents <") + 10;
-        let c = b + HOLE + 2;
+        let c = b + hole + 2;
         let range = format!("[0 {b:010} {c:010} {:010}]", out.len() - c);
         let at_range = find(&out, numbers.as_bytes());
         out[at_range..at_range + range.len()].copy_from_slice(range.as_bytes());
         let signing_time = seq(&[&oid("1.2.840.113549.1.9.5"), &der(0x31, &[&time(at)])]);
         let covered = [&out[..b], &out[c..]].concat();
-        let cms = hex(&self.cms("1.2.840.113549.1.7.1", &covered, false, &[signing_time]));
-        assert!(cms.len() <= HOLE);
+        let cms = hex(&self.cms(
+            "1.2.840.113549.1.7.1",
+            &covered,
+            inside,
+            &[signing_time],
+            chain,
+        ));
+        assert!(cms.len() <= hole);
         out[b + 1..b + 1 + cms.len()].copy_from_slice(cms.as_bytes());
         out
     }

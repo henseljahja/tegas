@@ -149,7 +149,7 @@ RSA_SHA512, RSA_PSS = "1.2.840.113549.1.1.13", "1.2.840.113549.1.1.10"
 
 
 def cms(signer, content, algorithm=ECDSA_SHA256, signed_with=hashes.SHA256, parameters=b"", kind=DATA,
-        named=None, inside=False, more=()):
+        named=None, inside=False, more=(), extra_certificates=b""):
     """A SignedData with a SHA-256 message digest. `named` is the contentType attribute."""
     cert, key = signer
     attribute = lambda name, value: seq_of(oid_of(name), wrap(0x31, value))
@@ -165,11 +165,11 @@ def cms(signer, content, algorithm=ECDSA_SHA256, signed_with=hashes.SHA256, para
                   seq_of(oid_of(algorithm), parameters), wrap(0x04, signature))
     body = wrap(0xA0, wrap(0x04, content)) if inside else b""
     data = seq_of(wrap(0x02, b"\1"), wrap(0x31, digest), seq_of(oid_of(kind), body),
-                  wrap(0xA0, cert.public_bytes(serialization.Encoding.DER)), wrap(0x31, info))
+                  wrap(0xA0, extra_certificates + cert.public_bytes(serialization.Encoding.DER)), wrap(0x31, info))
     return seq_of(oid_of("1.2.840.113549.1.7.2"), wrap(0xA0, data))
 
 
-def pdf_state(root, signer, hole_first=False, **options):
+def pdf_state(root, signer, hole_first=False, changed=False, **options):
     """The state that pdf_signature gives for one signature made with cms()."""
     size = 8192
     spot = b"<" + b"0" * size + b">"
@@ -180,7 +180,7 @@ def pdf_state(root, signer, hole_first=False, **options):
     d = length if hole_first else 1
     line = between % (b, c, d)
     final = head + spot + line if hole_first else head + line + spot + b"\n"
-    blob = cms(signer, final[:b] + final[c:c + d], **options).hex().encode()
+    blob = cms(signer, final[:b] + final[c:c + d] + b"x" * changed, **options).hex().encode()
     final = final[:b + 1] + blob.ljust(size, b"0") + final[c - 1:]
     start = c if hole_first else 0
     match = re.search(rb"/ByteRange", final[start:])
@@ -209,6 +209,14 @@ def pdf_faults():
         ("a contentType attribute that does not fit", "broken", plain, {"named": "1.2.840.113549.1.7.3"}),
         ("a key usage without signing", "not-confirmed", keyed(key_encipherment=True), {}),
         ("the key usage nonRepudiation", "confirmed", keyed(content_commitment=True), {}),
+        ("a contentType attribute that is there twice", "broken", plain,
+         {"more": [("1.2.840.113549.1.9.3", oid_of(DATA))]}),
+        ("a signingTime that cannot be read", "confirmed", plain,
+         {"more": [("1.2.840.113549.1.9.5", wrap(0x18, b"soon"))]}),
+        ("a wrong digest and a signingTime that cannot be read", "broken", plain,
+         {"more": [("1.2.840.113549.1.9.5", wrap(0x18, b"soon"))], "changed": True}),
+        ("a certificate that cannot be read beside the signer's", "confirmed", plain,
+         {"extra_certificates": seq_of()}),
     ]
     for about, want, signer, options in rows:
         state = pdf_state(root[0], signer, **options)
@@ -232,24 +240,93 @@ def path_faults():
 
 
 def stamp_faults():
-    """What follows the time in TSTInfo is not read."""
+    """The form of a time stamp token and its TSTInfo (section 9)."""
     root = issue("root", ec.generate_private_key(ec.SECP256R1()), None, ca())
     usage = x509.ExtendedKeyUsage([x509.ObjectIdentifier("1.3.6.1.5.5.7.3.8")])
     tsa = issue("stamps", ec.generate_private_key(ec.SECP256R1()), root, usage)
     stamped = hashlib.sha256(b"".join(len(x).to_bytes(8) + x
                                       for x in (b"tegas-timestamp-v1-preview", b"s", b"t"))).digest()
-    info = seq_of(wrap(0x02, b"\1"), oid_of("1.2.3.4"), seq_of(seq_of(oid_of(SHA256)), wrap(0x04, stamped)),
-                  wrap(0x02, b"\x2a"), wrap(0x18, b"20270115080000Z"), b"\x30\x81\x01\x00")
     named = seq_of(seq_of(seq_of(wrap(0x04, tsa[0].fingerprint(hashes.SHA256())))))
-    token = cms(tsa, info, kind="1.2.840.113549.1.9.16.1.4", inside=True,
-                more=[("1.2.840.113549.1.9.16.2.47", named)])
-    s = {"claims": {"iat": 1_800_000_000}, "signature": b"s", "token": b"t", "stamp": token}
+
+    def state(version=b"\1", parameters=b"", time=(0x18, b"20270115080000Z"), behind_info=b"",
+              behind_token=b"", extra=b""):
+        imprint = seq_of(seq_of(oid_of(SHA256), parameters), wrap(0x04, stamped))
+        # What follows the time is not read, even if it is not DER.
+        info = seq_of(wrap(0x02, version), oid_of("1.2.3.4"), imprint, wrap(0x02, b"\x2a"), wrap(*time),
+                      b"\x30\x81\x01\x00")
+        token = cms(tsa, info + behind_info, kind="1.2.840.113549.1.9.16.1.4", inside=True,
+                    more=[("1.2.840.113549.1.9.16.2.47", named)], extra_certificates=extra)
+        s = {"claims": {"iat": 1_800_000_000}, "signature": b"s", "token": b"t", "stamp": token + behind_token}
+        try:
+            return verify.check_timestamp(s, [root[0]])[1]
+        except verify.Fail as fail:
+            return fail.code
+
+    for about, want, options in (
+        ("bytes behind the time", True, {}),
+        ("NULL as hash parameters", True, {"parameters": wrap(0x05, b"")}),
+        ("a certificate that cannot be read", True, {"extra": seq_of()}),
+        ("another TSTInfo version", "S4008", {"version": b"\2"}),
+        ("hash parameters", "S4008", {"parameters": seq_of()}),
+        ("a UTCTime", "S4008", {"time": (0x17, b"270115080000Z")}),
+        ("a value behind TSTInfo", "S4008", {"behind_info": seq_of()}),
+        ("a value behind the token", "S4008", {"behind_token": seq_of()}),
+    ):
+        got = state(**options)
+        if got != want:
+            yield f"time stamp, {about}: {got}, expected {want}"
+
+
+def resigned(cert, key, algorithm):
+    """The certificate of an RSA issuer, signed again with another hash."""
+    number = {hashes.SHA1: "1.2.840.113549.1.1.5", hashes.MD5: "1.2.840.113549.1.1.4"}[algorithm]
+    old, new = oid_of("1.2.840.113549.1.1.11"), oid_of(number)
+    tbs = cert.tbs_certificate_bytes.replace(old, new)
+    signature = key.sign(tbs, padding.PKCS1v15(), algorithm())
+    der = seq_of(tbs, seq_of(new, wrap(0x05, b"")), wrap(0x03, b"\0" + signature))
+    return x509.load_der_x509_certificate(der)
+
+
+def chain_faults():
+    """Which certificates and links of a chain are taken (section 12.3)."""
+    at = 1_800_000_000
+    key = lambda: ec.generate_private_key(ec.SECP256R1())
+    for exponent, hash_name, want in ((65537, None, True), (65537, hashes.SHA1, False),
+                                      (65537, hashes.MD5, False), (3, None, False)):
+        root = issue("root", rsa.generate_private_key(exponent, 2048), None, ca())
+        leaf = issue("leaf", key(), root)[0]
+        if hash_name:
+            leaf = resigned(leaf, root[1], hash_name)
+        if verify.chains(leaf, [], [root[0]], at) != want:
+            yield f"an RSA link, exponent {exponent}, {hash_name}: expected trusted {want}"
+
+    root = issue("root", key(), None, ca())
+    for length, want in ((4, True), (5, False)):
+        cas = [root]
+        for n in range(length):
+            cas.append(issue(f"ca {n}", key(), cas[-1], ca()))
+        leaf = issue("leaf", key(), cas[-1])[0]
+        if verify.chains(leaf, [c[0] for c in cas[1:]], [root[0]], at) != want:
+            yield f"a chain of {length + 2} certificates: expected trusted {want}"
+
+    # Many CAs with one name and key: each step takes one, and none twice.
+    same = key()
+    loop = [issue("loop", same, None, ca())]
+    others = [loop[0][0]] + [issue("loop", same, loop[0], ca(n))[0] for n in range(19)]
+    leaf = issue("leaf", key(), loop[0])[0]
+    checked, check_with = [], verify.check_with
+    verify.check_with = lambda *args: (checked.append(1), check_with(*args))
     try:
-        confirmed = verify.check_timestamp(s, [root[0]])[1]
-    except verify.Fail:
-        confirmed = None
-    if not confirmed:
-        yield f"bytes behind the time of a time stamp: confirmed is {confirmed}"
+        trusted = verify.chains(leaf, others, [root[0]], at)
+    finally:
+        verify.check_with = check_with
+    if trusted or len(checked) > 6 * len(others):
+        yield f"certificates of one name: trusted {trusted} after {len(checked)} checks"
+
+    one = root[0].public_bytes(serialization.Encoding.DER)
+    read = len(verify.read_certificates([seq_of()] + [one] * 25))
+    if read != 20:
+        yield f"{read} certificates are read, expected 20"
 
 
 def large_final_faults():
@@ -363,7 +440,7 @@ def main():
             print(f"{folder.name}: {text}")
         faults += bool(found)
     for text in [*list_faults(), *rule_faults(), *pdf_faults(), *path_faults(), *stamp_faults(),
-                 *large_final_faults()]:
+                 *chain_faults(), *large_final_faults()]:
         print(text)
         faults += 1
     print(f"{len(folders)} cases, {faults} differ, {adjusted} with other codes for lack of a document engine.")

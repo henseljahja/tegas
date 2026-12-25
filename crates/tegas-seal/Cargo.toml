@@ -24,5 +24,7 @@ p256 = { version = "0.14", default-features = false, features = ["ecdsa", "arith
 p384 = { version = "0.14", default-features = false, features = ["ecdsa", "arithmetic"] }
 
 [dev-dependencies]
+# Only to build an Ed25519 signature that the rules refuse.
+curve25519-dalek = { version = "5", default-features = false }
 proptest.workspace = true
 rand_core = "0.10"

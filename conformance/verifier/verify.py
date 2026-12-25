@@ -489,7 +489,7 @@ def check_signature_file(name, data, statement, statement_hash):
     kind = PAYLOAD_TYPE.encode()
     pae = b"DSSEv1 %d %s %d %s" % (len(kind), kind, len(record_bytes), record_bytes)
     order = 2**252 + 27742317777372353535851937790883648493
-    need(not small_order(key) and int.from_bytes(signature[32:], "little") < order, "S4005")
+    need(not small_order(key) and not small_order(signature[:32]) and int.from_bytes(signature[32:], "little") < order, "S4005")
     try:
         ed25519.Ed25519PublicKey.from_public_bytes(key).verify(signature, pae)
     except (InvalidSignature, ValueError) as error:
@@ -659,7 +659,10 @@ class Signed:
     """One CMS SignedData with one signer."""
 
     def __init__(self, data):
-        kind, content = seq(der(data)[0])[:2]
+        outer = der(data)
+        if len(outer) != 1:
+            raise ValueError("bytes behind the value")
+        kind, content = seq(outer[0])[:2]
         if oid(kind) != "1.2.840.113549.1.7.2":
             raise ValueError("not SignedData")
         fields = seq(seq(content)[0])
@@ -669,7 +672,7 @@ class Signed:
         self.certificates = []
         for field in fields[3:-1]:
             if field[0] == 0xA0:
-                self.certificates = [x509.load_der_x509_certificate(c[2]) for c in der(field[1])]
+                self.certificates = read_certificates([c[2] for c in der(field[1])])
         infos = seq(fields[-1])
         if len(infos) != 1:
             raise ValueError("not one signer")
@@ -706,6 +709,31 @@ class Signed:
         check_with(self.signer.public_key(), self.signature, self.to_sign, algorithm)
 
 
+def read_certificates(items):
+    """At most 20. One that cannot be read is left out (section 12.3)."""
+    out = []
+    for item in items:
+        try:
+            cert = x509.load_der_x509_certificate(item)
+            # These are read only when asked for.
+            _ = cert.subject, cert.issuer, cert.serial_number, cert.extensions
+            _ = cert.not_valid_before_utc, cert.not_valid_after_utc
+            if cert.version != x509.Version.v3:
+                continue
+        except Exception:
+            continue
+        if len(out) < 20:
+            out.append(cert)
+    return out
+
+
+def usable_key(key):
+    """The keys of section 12.3."""
+    if isinstance(key, rsa.RSAPublicKey):
+        return 2048 <= key.key_size <= 4096 and key.public_numbers().e == 65537
+    return isinstance(key, ec.EllipticCurvePublicKey) and key.curve.name in CURVES
+
+
 def uncompressed(cert):
     """False for an EC key written as a compressed point, which is refused."""
     if not isinstance(cert.public_key(), ec.EllipticCurvePublicKey):
@@ -719,7 +747,9 @@ CURVES = {"secp256r1": ("sha256",), "secp384r1": ("sha384", "sha512")}
 
 
 def check_with(key, signature, data, algorithm):
-    if isinstance(key, rsa.RSAPublicKey) and 2048 <= key.key_size <= 4096:
+    if not usable_key(key):
+        raise ValueError("key not listed")
+    if isinstance(key, rsa.RSAPublicKey) and getattr(algorithm, "name", None) in ("sha256", "sha384", "sha512"):
         key.verify(signature, data, padding.PKCS1v15(), algorithm)
     elif isinstance(key, ec.EllipticCurvePublicKey) and algorithm.name in CURVES.get(key.curve.name, ()):
         key.verify(signature, data, ec.ECDSA(algorithm))
@@ -736,38 +766,44 @@ def chains(leaf, others, roots, at):
     """True if the chain from leaf ends at a supplied root (section 12.3)."""
     moment = datetime.datetime.fromtimestamp(at, datetime.UTC)
 
-    def usable(cert, below):
-        """`below` counts the CAs between it and the signer. It is -1 for the signer."""
-        if not uncompressed(cert) or not cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc:
+    def valid(cert):
+        try:
+            return (uncompressed(cert) and cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc
+                    and not any(e.critical and not isinstance(e.value, KNOWN_EXTENSIONS) for e in cert.extensions))
+        except Exception:
             return False
-        if any(e.critical and not isinstance(e.value, KNOWN_EXTENSIONS) for e in cert.extensions):
-            return False
-        if below < 0:
-            return True
-        found = {type(e.value): e.value for e in cert.extensions}
-        usage = found.get(x509.KeyUsage)
-        basic = found.get(x509.BasicConstraints)
-        return bool(basic and basic.ca and (basic.path_length is None or basic.path_length >= below)
-                    and (usage is None or usage.key_cert_sign))
 
-    def walk(cert, length):
-        if not usable(cert, length - 2):
+    def issued(issuer, cert, below):
+        """Whether `issuer` is a CA for `cert`, with `below` CAs between it and the signer."""
+        try:
+            found = {type(e.value): e.value for e in issuer.extensions}
+            usage = found.get(x509.KeyUsage)
+            basic = found.get(x509.BasicConstraints)
+            if not (issuer.subject == cert.issuer and basic and basic.ca
+                    and (basic.path_length is None or basic.path_length >= below)
+                    and (usage is None or usage.key_cert_sign) and uncompressed(issuer)):
+                return False
+            check_with(issuer.public_key(), cert.signature, cert.tbs_certificate_bytes,
+                       cert.signature_hash_algorithm)
+        except Exception:  # a key or an algorithm that cannot be used issued nothing
             return False
-        if cert in roots:
-            return True
-        for issuer in [*roots, *others]:
-            if length >= 6 or issuer == cert or issuer.subject != cert.issuer:
-                continue
-            try:
-                check_with(issuer.public_key(), cert.signature, cert.tbs_certificate_bytes,
-                           cert.signature_hash_algorithm)
-            except (InvalidSignature, ValueError):
-                continue
-            if walk(issuer, length + 1):
-                return True
-        return False
+        return True
 
-    return walk(leaf, 1)
+    # The first that fits is taken, and there is no going back.
+    current, used = leaf, [leaf]
+    for below in range(6):
+        if not valid(current):
+            return False
+        if current in roots:
+            return True
+        root = next((r for r in roots if issued(r, current, below)), None)
+        if root:
+            return below < 5 and valid(root)
+        current = next((c for c in others if c not in used and valid(c) and issued(c, current, below)), None)
+        if current is None:
+            return False
+        used.append(current)
+    return False
 
 
 def check_timestamp(s, roots):
@@ -775,12 +811,16 @@ def check_timestamp(s, roots):
     iat = s["claims"].get("iat")
     try:
         signed = Signed(s["stamp"])
-        info = der(der(signed.content)[0][1], 5)  # what follows the time is not read
+        whole = der(signed.content)
+        need(len(whole) == 1 and whole[0][0] == 0x30, "S4008")
+        info = der(whole[0][1], 5)  # what follows the time is not read
+        need([part[0] for part in info] == [0x02, 0x06, 0x30, 0x02, 0x18] and info[0][1] == b"\1", "S4008", "form")
         imprint = seq(info[2])
         parts = (b"tegas-timestamp-v1-preview", s["signature"], s["token"])
         stamped = hashlib.sha256(b"".join(len(x).to_bytes(8) + x for x in parts)).digest()
         need(signed.content_type == "1.2.840.113549.1.9.16.1.4", "S4008")
-        need(oid(seq(imprint[0])[0]) == "2.16.840.1.101.3.4.2.1" and imprint[1][1] == stamped, "S4008", "hash")
+        need(algorithm_of(imprint[0]) == "2.16.840.1.101.3.4.2.1" and imprint[1][0] == 0x04
+             and imprint[1][1] == stamped, "S4008", "hash")
         at = read_time(info[4])
         need(type(iat) is int and iat - CLOCK <= at <= iat + 86400, "S4008", "time")
         need(oid(signed.attributes["1.2.840.113549.1.9.3"][0]) == signed.content_type, "S4008")
@@ -832,9 +872,11 @@ def pdf_signature(match, final, start, roots, now):
     out["subject"], out["issuer"] = map(subject_text, (signed.signer.subject, signed.signer.issuer))
     try:
         at = now
-        if "1.2.840.113549.1.9.5" in signed.attributes:
+        try:  # one that is missing or cannot be read gives the present time
             at = read_time(signed.attributes["1.2.840.113549.1.9.5"][0])
             out["time"] = stamp_text(at)
+        except Exception:
+            at = now
         if signed.content_type != "1.2.840.113549.1.7.1" or signed.content is not None:
             raise ValueError("not a detached signature of data")
         signed.verify(final[:b] + final[c:c + d])
@@ -1134,11 +1176,8 @@ def main():
             try:
                 roots[kind] = [x509.load_der_x509_certificate(read(path)) for path in paths]
                 for cert in roots[kind]:
-                    key = cert.public_key()
-                    need(cert.version == x509.Version.v3 and (
-                        (isinstance(key, rsa.RSAPublicKey) and 2048 <= key.key_size <= 4096)
-                        or (isinstance(key, ec.EllipticCurvePublicKey) and key.curve.name in CURVES
-                            and uncompressed(cert))), "S6011")
+                    need(cert.version == x509.Version.v3 and usable_key(cert.public_key())
+                         and uncompressed(cert), "S6011")
             except ValueError as error:
                 raise Fail("S6011", "a root certificate cannot be read") from error
         def listed(reader, path, code):

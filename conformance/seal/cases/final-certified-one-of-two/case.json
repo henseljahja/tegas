@@ -1,0 +1,14 @@
+{
+  "about": "Two signatures that call themselves certified, one confirmed and one not",
+  "spec": "12.4",
+  "now": "2026-12-24T10:00:00Z",
+  "sealed": "cases/final-certified-one-of-two/sealed.tegasx",
+  "trusted": "common/trusted.json",
+  "keys": "common/keys.json",
+  "engine": {"version": "0.3.0", "released": ["0.2.0", "0.3.0"], "pdf": "common/engine.pdf", "final": "cases/final-certified-one-of-two/engine-final.pdf"},
+  "roots": {"timestamp": [], "e-meterai": [], "certified": ["cases/final-certified-one-of-two/certified-root.der"]},
+  "final": "cases/final-certified-one-of-two/final.pdf",
+  "others": [],
+  "expect-author": null,
+  "require-profile": null
+}

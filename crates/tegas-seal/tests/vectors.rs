@@ -939,6 +939,28 @@ fn signature_cases(out: &mut Vec<Case>) {
         "S4005",
     );
     broken(
+        "signature-small-order-r",
+        "The signer built a signature whose `R` is of small order. The plain Ed25519 equation holds",
+        "4.2",
+        &|_, mut s| {
+            use curve25519_dalek::scalar::{clamp_integer, Scalar};
+            use sha2::{Digest, Sha512};
+            let pae = format!("DSSEv1 {} {TYPE} {} {}", TYPE.len(), s.record.len(), s.record);
+            let mut r = [0; 32];
+            r[0] = 1; // the identity
+            let secret: [u8; 64] = Sha512::digest(s.key.to_bytes()).into();
+            let a = Scalar::from_bytes_mod_order(clamp_integer(secret[..32].try_into().unwrap()));
+            let k = Sha512::new()
+                .chain_update(r)
+                .chain_update(s.key.verifying_key().as_bytes())
+                .chain_update(pae);
+            let k = Scalar::from_bytes_mod_order_wide(&k.finalize().into());
+            s.signature = [r, (k * a).to_bytes()].concat();
+            s.bytes()
+        },
+        "S4005",
+    );
+    broken(
         "nonce-of-another-login",
         "A normal login of the signer, but for something else. This is how a copied token looks",
         "4.4",
@@ -1668,6 +1690,91 @@ fn final_cases(out: &mut Vec<Case>) {
     c.roots[1] = vec![stamp_root.cert.clone()];
     c.fields = open;
     out.push(c);
+
+    // The rules of section 12.3 for stamps, each with a root of the verifier.
+    let mut stamp_case = |name: &str, about, pdf: Vec<u8>, confirmed: bool| {
+        let codes: &[&str] = if confirmed {
+            &["S7005"]
+        } else {
+            &["S7005", "S7007"]
+        };
+        let mut c = case(name, about, "12.3", &files, 3, codes);
+        c.engine.as_mut().unwrap().2 = Some(good.clone());
+        c.final_pdf = Some(pdf);
+        c.roots[1] = vec![stamp_root.cert.clone()];
+        c.fields = open;
+        asked.push(c);
+    };
+    let chained = |signer: &Authority, chain: &[&Authority], inside| {
+        signer.sign_pdf_with(&good, NOW + DAY, "/ByteRange", chain, inside)
+    };
+    let service = "Fake e-Meterai Service";
+    // CAs under the root, the one that signs the signer's certificate last.
+    let chain = |names: &[&'static str]| {
+        let mut cas: Vec<Authority> = Vec::new();
+        for name in names {
+            let issuer = cas.last().unwrap_or(&stamp_root);
+            let next = Authority::new(name, Use::Root, Some(issuer));
+            cas.push(next);
+        }
+        let signer = Authority::new(service, Use::Document, cas.last());
+        chained(&signer, &cas.iter().collect::<Vec<_>>(), false)
+    };
+    stamp_case(
+        "final-stamp-chain-of-six",
+        "A stamp with a chain of 6 certificates, the most that is allowed",
+        chain(&["CA 1", "CA 2", "CA 3", "CA 4"]),
+        true,
+    );
+    stamp_case(
+        "final-stamp-chain-of-seven",
+        "A stamp with a chain of 7 certificates",
+        chain(&["CA 1", "CA 2", "CA 3", "CA 4", "CA 5"]),
+        false,
+    );
+    let limited = Authority::new("Limited CA", Use::CaBelow(0), Some(&stamp_root));
+    let below = Authority::new("CA below", Use::Root, Some(&limited));
+    let signer = Authority::new(service, Use::Document, Some(&below));
+    stamp_case(
+        "final-stamp-path-length",
+        "A CA with a path length limit of 0 has another CA below it",
+        chained(&signer, &[&below, &limited], false),
+        false,
+    );
+    let signer = Authority::new(service, Use::Encipher, Some(&stamp_root));
+    stamp_case(
+        "final-stamp-key-usage",
+        "The key usage of the signing certificate does not allow signing",
+        chained(&signer, &[], false),
+        false,
+    );
+    let signer = Authority::new(service, Use::RsaDocument, Some(&stamp_root));
+    stamp_case(
+        "final-stamp-two-hashes",
+        "An RSA signature with SHA-512 over a message digest with SHA-256",
+        chained(&signer, &[], false),
+        true,
+    );
+    stamp_case(
+        "final-stamp-content-inside",
+        "A signature that holds the content, so it is not detached",
+        chained(&stamp, &[], true),
+        false,
+    );
+    let second = Authority::new("Fake PSrE Signer 2", Use::Document, None);
+    let mut c = case(
+        "final-certified-one-of-two",
+        "Two signatures that call themselves certified, one confirmed and one not",
+        "12.4",
+        &files,
+        1,
+        &["S7005", "S7006", "S7006"],
+    );
+    c.engine.as_mut().unwrap().2 = Some(good.clone());
+    c.final_pdf = Some(second.sign_pdf(&certified.sign_pdf(&good, NOW + DAY), NOW + DAY));
+    c.roots[2] = vec![certified_root.cert.clone()];
+    c.fields = r#"{"final-pdf":"not-confirmed","certified":"not-confirmed"}"#;
+    asked.push(c);
 
     // Other engines, and another sealed file.
     for (name, about, version, exit, code) in [

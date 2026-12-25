@@ -492,7 +492,8 @@ impl<'a> Signed<'a> {
             }
             let fits = |c: &&Certificate| c.is_ca(below) && c.issued(current);
             if let Some(root) = roots.iter().find(fits) {
-                return root.valid_at(time);
+                // The root counts too.
+                return below + 1 < MAX_CHAIN && root.valid_at(time);
             }
             let next = self
                 .certificates
