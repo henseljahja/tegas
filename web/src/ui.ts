@@ -1,8 +1,5 @@
 /** The frame of both pages and small helpers. No HTML text is ever built from
  * data: elements are made one by one, and text goes in as text. */
-import "@fontsource-variable/newsreader";
-import "@fontsource-variable/hanken-grotesk";
-import "@fontsource-variable/jetbrains-mono";
 import "./tokens.css";
 import "./app.css";
 import { codeId, codeOf } from "./codes.ts";
@@ -252,8 +249,8 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
     // The header is made again, so the focus is given back.
     const focused = header.querySelector<HTMLElement>("select:focus")?.dataset.pref;
     header.replaceChildren(
-      h("span", { class: "brand" }, "Tegas"),
-      h("nav", {}, link("sign", "./index.html", "navSign"), link("editor", "./editor.html", "navEdit")),
+      h("span", { class: "brand" }, h("span", { class: "sr" }, "Tegas")),
+      h("nav", {}, link("sign", "./", "navSign"), link("editor", "./editor.html", "navEdit")),
       h(
         "div",
         { class: "prefs" },

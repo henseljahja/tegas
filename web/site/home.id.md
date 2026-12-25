@@ -1,0 +1,99 @@
+---
+source-hash: b8c8f9a6599483b6
+title: Tegas: format dokumen yang diperiksa dan bisa ditandatangani
+description: Tegas adalah format dokumen bertipe yang ketat dan terbaca seperti Markdown. Diperiksa sekali, diekspor ke banyak format, dan ditandatangani dengan login Anda sendiri.
+headline: Satu sumber yang diperiksa untuk semua keluaran, dan bisa ditandatangani.
+lead: Tegas (artinya jelas dan pasti) adalah format dokumen bertipe yang ketat. Berkas .tegas terbaca seperti Markdown, tetapi setiap nilai punya tipe dan diperiksa. Sumber terbuka, Apache 2.0, ditulis dengan Rust.
+try: Coba editor
+install: Pasang
+open: Buka berkas tersegel
+status: Masih tahap awal, dibangun secara terbuka. Tanda tangan masih pratinjau. Jangan dipakai untuk persetujuan sungguhan.
+status-link: Apa yang belum terbukti
+demo: Total yang salah adalah kesalahan. Coba sendiri.
+demo-amount: Total yang tertulis di berkas, IDR
+demo-break: Tulis total yang salah
+demo-fix: Kembalikan total yang benar
+demo-source: Sumbernya: tabel di quote.tegas
+demo-document: Dokumennya
+demo-ok: Tidak ada kesalahan. Jumlah barisnya cocok. Fakta, nama, dan istilah hukum tidak diperiksa.
+demo-bad: Pemeriksaan menolak berkas ini.
+demo-wait: Memeriksa
+demo-old: Peramban ini tidak bisa membuka program pemeriksa. Pakai versi terbaru Safari, Chrome, Edge, atau Firefox.
+demo-failed: Program pemeriksa tidak bisa dimuat.
+demo-noscript: Contoh ini butuh JavaScript untuk menjalankan pemeriksa. Kalau totalnya diubah menjadi IDR 1600000, pesannya:
+word-title: Pekerjaan situs web, Desember
+word-costs: Harga
+word-decision: Keputusan
+word-decision-text: Kami menerima penawaran ini.
+word-after: Akibat
+word-after-text: Pekerjaan mulai bulan Januari.
+word-item: Uraian
+word-amount: Jumlah
+word-setup: Pemasangan
+word-testing: Pengujian
+word-total: Jumlah
+---
+
+## Satu sumber, banyak keluaran
+
+Berkas yang sama menghasilkan dokumen, berkas data, dan berkas API.
+
+| Hasilnya | Format |
+|---|---|
+| Dokumen | PDF, HTML, Word, Excel (tabel) |
+| Data dan pengaturan | JSON, YAML, TOML, env, properties, Compose, Kubernetes |
+| Deskripsi API | OpenAPI, JSON Schema, proto |
+
+```sh
+tegas export pdf report.tegas -o report.pdf
+tegas export docx report.tegas -o report.docx
+tegas export xlsx report.tegas --tables-only -o report.xlsx
+tegas export k8s config.tegas
+tegas export openapi api.tegas
+```
+
+Kalau sebuah format tidak bisa menyatakan sesuatu di dokumen Anda, ekspor berhenti dengan pesan kesalahan. Berkas data dan API butuh bagian data atau API. Yang diperiksa adalah tipe, total, dan bagian wajib, bukan benar tidaknya sebuah pernyataan.
+
+[Lihat jenis dokumen](../../profiles)
+
+## Tanda tangan dengan login sendiri
+
+Beberapa orang bisa menandatangani dengan login mereka di Google, Microsoft, atau penyedia OpenID Connect lain. Tidak ada server kami yang terlibat dalam penandatanganan.
+
+| Orang | Peran | Keadaan |
+|---|---|---|
+| `hana@vendor.example` | pembuat | **sudah tanda tangan** |
+| `budi@client.example` | penanda tangan | **sudah tanda tangan** |
+| `rina@client.example` | penanda tangan | *menunggu* |
+
+Ini contoh dengan orang rekaan. Tidak ada pendaftaran login bawaan: seseorang harus mendaftarkannya di penyedia. Login baru diuji dengan penyedia tiruan.
+
+[Cara kerja tanda tangan](../../README.md#sign)
+
+## Di peramban
+
+Halaman tanda tangan membuka, membaca, menandatangani, menggabungkan, memeriksa, dan memfinalkan berkas tersegel. Editor memeriksa teks `.tegas` saat Anda mengetik, menampilkan pratinjau, dan mengekspor satu blok. Tidak ada berkas yang diunggah dan tidak ada analitik. Demo di sini belum punya login, jadi jangan menandatangani di situ.
+
+## Yang tidak diklaim Tegas
+
+- Tegas tidak mengklaim membuat AI lebih akurat. Dalam [uji kami sendiri](../../bench/RESULTS.md), dokumen yang ditulis dengan Tegas punya lebih banyak kesalahan daripada Markdown biasa atau JSON yang diperiksa.
+- Tidak ada klaim hukum. Belum ada ahli hukum yang meninjaunya.
+- Belum ada tinjauan keamanan dari pihak luar.
+
+[Daftar lengkap yang belum terbukti](../../README.md#not-proven-yet)
+
+## Pasang
+
+```sh
+git clone https://github.com/straventa/tegas
+cd tegas
+cargo install --path crates/tegas-cli
+```
+
+Binding Python, Node, dan C belum diterbitkan ke indeks paket. Dokumentasinya dalam bahasa Inggris.
+
+[Bangun dan pakai](../../README.md#build)
+
+## Ikut membangun
+
+Baca [cara berkontribusi](../../CONTRIBUTING.md), tanda tangani commit Anda (DCO), dan laporkan masalah keamanan [secara pribadi](../../SECURITY.md).

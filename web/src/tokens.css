@@ -1,125 +1,96 @@
-/* Straventa design tokens, the part that these pages use. Copied from the
-   generated tokens of the Straventa design system. Do not edit values here. */
+/* The colours and type of Tegas, for the app and for the web site. One accent.
+   Colour is never the only signal. The fonts are the ones of the built-in PDF
+   theme (SIL OFL 1.1, licences beside them in themes/fonts). */
+@font-face { font-family: "Host Grotesk"; font-weight: 300 800; font-display: swap; src: url("../../themes/fonts/HostGrotesk.ttf") format("truetype"); }
+@font-face { font-family: "Host Grotesk"; font-style: italic; font-weight: 300 800; font-display: swap; src: url("../../themes/fonts/HostGrotesk-Italic.ttf") format("truetype"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("../../themes/fonts/JetBrainsMono.ttf") format("truetype"); }
+
 :root {
-  --paper: #FBFCFD;
-  --paper-2: #EDEDF3;
-  --surface: #F8F9FC;
-  --surface-2: #E8EBF2;
+  --paper: #F6F8F8;
   --card: #FFFFFF;
-  --ink: #272735;
-  --ink-2: #535461;
-  --ink-3: #5A5B69;
-  --hair: #C3C3CC;
-  --hair-2: #E6E7ED;
-  --navy: #1B1D26;
-  --navy-2: #131319;
-  --on-navy: #F3F3F9;
-  --on-navy-mute: #C9CEE4;
-  --signal: #0D238B;
-  --signal-700: #081A6B;
-  --signal-100: #E8EBF8;
-  --focus-ring: #0D238B;
-  --success: #2E7D5B;
-  --warning: #A9761B;
-  --danger: #B0463C;
-  --success-50: #E4F0EA;
+  --surface: #EEF2F3;
+  --surface-2: #E5ECED;
+  --ink: #132024;
+  --ink-2: #33474C;
+  --ink-3: #4C5E63;
+  --hair: #C9D5D7;
+  --hair-2: #DDE5E6;
+  --accent: #0B5C66;
+  --accent-hover: #084750;
+  --on-accent: #FFFFFF;
+  --signal: #0B5C66;
+  --signal-100: #E3F0F1;
+  --focus-ring: #0B5C66;
+  --link: #0B5C66;
+  --success: #1F6B49;
+  --success-50: #E6F2EC;
   --success-ink: #1F6B49;
-  --warning-50: #F3EAD5;
-  --warning-ink: #845B10;
-  --danger-50: #F4E2DF;
-  --danger-ink: #A23C33;
-  --accent: #0D238B;
-  --accent-hover: #081A6B;
-  --on-accent: #FFFFFF;
-  --shadow-1: 0 1px 2px rgba(21,24,30,.05);
-  --shadow-2: 0 4px 12px -4px rgba(21,24,30,.12);
-  --shadow-3: 0 18px 40px -24px rgba(21,24,30,.30);
-  --ease: cubic-bezier(.2,.7,.2,1);
-  --dur-1: 120ms;
-  --dur-2: 200ms;
-  --dur-3: 320ms;
-  --stroke-1: 1px;
-  --stroke-2: 1.5px;
-  --icon-stroke: 1.6;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 18px;
-  --r-xl: 24px;
-  --pill: 999px;
-  --serif: Newsreader, Georgia, 'Times New Roman', serif;
-  --sans: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
-  --numeric: tabular-nums;
+  --warning: #7F5A0E;
+  --warning-50: #FBF1DC;
+  --warning-ink: #7F5A0E;
+  --danger: #B02A20;
+  --danger-50: #FCEBE9;
+  --danger-ink: #B02A20;
+  --radius: 4px;
+  --sans: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
 }
-:root[data-theme="dark"]  {
-  --paper: #131319;
-  --paper-2: #0C0C11;
-  --surface: #1B1D26;
-  --surface-2: #262533;
-  --card: #1B1D26;
-  --ink: #F1EEE8;
-  --ink-2: #DBD7D1;
-  --ink-3: #BDB9B3;
-  --hair: #353546;
-  --hair-2: #262634;
-  --navy: #1B1D26;
-  --navy-2: #131319;
-  --on-navy: #F3F3F9;
-  --on-navy-mute: #C9CEE4;
-  --signal: #8FA4F5;
-  --signal-700: #B3C1F9;
-  --signal-100: #1B2250;
-  --focus-ring: #8FA4F5;
-  --success: #54B98C;
-  --warning: #D6A857;
-  --danger: #E47D72;
-  --success-50: #16312A;
-  --success-ink: #73D4A8;
-  --warning-50: #332A12;
-  --warning-ink: #E6BE72;
-  --danger-50: #3A1F1B;
-  --danger-ink: #F0978C;
-  --accent: #0D238B;
-  --accent-hover: #1A35B0;
-  --on-accent: #FFFFFF;
-  --shadow-1: 0 1px 2px rgba(0,0,0,.4);
-  --shadow-2: 0 6px 16px -6px rgba(0,0,0,.55);
-  --shadow-3: 0 18px 40px -24px rgba(0,0,0,.7);
+:root[data-theme="dark"] {
+  --paper: #0F1719;
+  --card: #172225;
+  --surface: #1C292D;
+  --surface-2: #223236;
+  --ink: #E8F0F1;
+  --ink-2: #C6D4D7;
+  --ink-3: #A3B5B9;
+  --hair: #2C3C40;
+  --hair-2: #243337;
+  --accent: #62C3CF;
+  --accent-hover: #8AD3DC;
+  --on-accent: #0F1719;
+  --signal: #62C3CF;
+  --signal-100: #14343A;
+  --focus-ring: #62C3CF;
+  --link: #62C3CF;
+  --success: #6FCB9F;
+  --success-50: #132F23;
+  --success-ink: #6FCB9F;
+  --warning: #E0B65C;
+  --warning-50: #322812;
+  --warning-ink: #E0B65C;
+  --danger: #FF9187;
+  --danger-50: #3A1E1C;
+  --danger-ink: #FF9187;
+  color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-:root:not([data-theme])  {
-  --paper: #131319;
-  --paper-2: #0C0C11;
-  --surface: #1B1D26;
-  --surface-2: #262533;
-  --card: #1B1D26;
-  --ink: #F1EEE8;
-  --ink-2: #DBD7D1;
-  --ink-3: #BDB9B3;
-  --hair: #353546;
-  --hair-2: #262634;
-  --navy: #1B1D26;
-  --navy-2: #131319;
-  --on-navy: #F3F3F9;
-  --on-navy-mute: #C9CEE4;
-  --signal: #8FA4F5;
-  --signal-700: #B3C1F9;
-  --signal-100: #1B2250;
-  --focus-ring: #8FA4F5;
-  --success: #54B98C;
-  --warning: #D6A857;
-  --danger: #E47D72;
-  --success-50: #16312A;
-  --success-ink: #73D4A8;
-  --warning-50: #332A12;
-  --warning-ink: #E6BE72;
-  --danger-50: #3A1F1B;
-  --danger-ink: #F0978C;
-  --accent: #0D238B;
-  --accent-hover: #1A35B0;
-  --on-accent: #FFFFFF;
-  --shadow-1: 0 1px 2px rgba(0,0,0,.4);
-  --shadow-2: 0 6px 16px -6px rgba(0,0,0,.55);
-  --shadow-3: 0 18px 40px -24px rgba(0,0,0,.7);
-}
+  :root:not([data-theme]) {
+    --paper: #0F1719;
+    --card: #172225;
+    --surface: #1C292D;
+    --surface-2: #223236;
+    --ink: #E8F0F1;
+    --ink-2: #C6D4D7;
+    --ink-3: #A3B5B9;
+    --hair: #2C3C40;
+    --hair-2: #243337;
+    --accent: #62C3CF;
+    --accent-hover: #8AD3DC;
+    --on-accent: #0F1719;
+    --signal: #62C3CF;
+    --signal-100: #14343A;
+    --focus-ring: #62C3CF;
+    --link: #62C3CF;
+    --success: #6FCB9F;
+    --success-50: #132F23;
+    --success-ink: #6FCB9F;
+    --warning: #E0B65C;
+    --warning-50: #322812;
+    --warning-ink: #E0B65C;
+    --danger: #FF9187;
+    --danger-50: #3A1E1C;
+    --danger-ink: #FF9187;
+    color-scheme: dark;
+  }
 }

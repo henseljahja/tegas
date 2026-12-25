@@ -11,7 +11,12 @@ export default defineConfig({
   workers: 2,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:4173", ignoreHTTPSErrors: true, locale: "en-US", trace: "retain-on-failure" },
-  webServer: { command: "npm run build && npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
+  // The app alone, as a host serves it, and then the whole site, as GitHub Pages
+  // serves it. The second one needs the build of the first.
+  webServer: [
+    { command: "npm run build && npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
+    { command: "npx vite preview --outDir dist --base /tegas/ --port 4174 --strictPort --bypass-lock", url: "http://localhost:4174/tegas/", reuseExistingServer: false },
+  ],
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "chromium-phone", use: { ...devices["Pixel 7"], ...phone } },
