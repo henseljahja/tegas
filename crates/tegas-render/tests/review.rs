@@ -172,6 +172,44 @@ fn html_body_text_has_no_contextual_forms() {
     assert!(body.contains("font-variant-ligatures:none"), "{body}");
 }
 
+#[test]
+fn formulas_are_mathml_with_their_source_and_the_font() {
+    let files = Attachments::new();
+    let body = "Small [`a<b & c`]{math}.\n";
+    let wrong = cases::report(&source(body), &files);
+    assert!(wrong.has_errors(), "`&` is only for environments");
+    let body = "[`\\text{a<b \\& c} - \\mathbb{R}`]{math:block}\n";
+    let html = render_html(&cases::report(&source(body), &files), &theme(), &files).unwrap();
+    assert!(
+        html.contains(
+            "<math display=\"block\"><semantics><mrow><mtext>a&lt;b &amp; c</mtext><mo>−</mo><mrow><mi mathvariant=\"normal\">ℝ</mi></mrow></mrow>\
+             <annotation encoding=\"application/x-tex\">\\text{a&lt;b \\&amp; c} - \\mathbb{R}</annotation></semantics></math>"
+        ),
+        "{html}"
+    );
+    assert!(html.contains("font-family:\"Libertinus Math\";font-style"));
+    let plain = render_html(&cases::report(&source("Text.\n"), &files), &theme(), &files).unwrap();
+    assert!(!plain.contains("Libertinus"), "no font without a formula");
+}
+
+#[test]
+fn a_formula_wider_than_the_page_is_refused() {
+    let files = Attachments::new();
+    let long = "x+".repeat(200);
+    for body in [
+        format!("[`{long}x`]{{math:block}}\n"),
+        format!("See [`{long}x`]{{math}}.\n"),
+        format!("- [`{long}x`]{{math:block}}\n"),
+    ] {
+        let report = cases::report(&source(&body), &files);
+        let error = render_pdf(&report, &theme(), &files, &cases::stamp()).unwrap_err();
+        assert!(
+            matches!(&error, RenderError::DoesNotFit(why) if why.contains("formula")),
+            "{error}"
+        );
+    }
+}
+
 /// The outputs that stand for the page layout: every sample, a signature page,
 /// a wide table, a long title and a long comment.
 fn layout_hash() -> String {

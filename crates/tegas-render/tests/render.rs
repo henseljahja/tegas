@@ -46,6 +46,8 @@ fn packed(text: &str) -> String {
 struct Expected<'a> {
     locale: &'a Locale,
     words: Vec<String>,
+    /// A formula is set as maths, not as its source. HTML keeps the source.
+    formulas: Vec<String>,
 }
 
 impl Expected<'_> {
@@ -55,6 +57,7 @@ impl Expected<'_> {
 
     fn value(&mut self, ty: &str, raw: &str, data: bool) {
         match TypeName::from_name(ty) {
+            Some(TypeName::Math) if !data => self.formulas.push(raw.to_string()),
             Some(ty) if !data => {
                 let shown = self.locale.display(ty, raw).unwrap();
                 self.text(&shown);
@@ -136,6 +139,7 @@ fn every_sample_shows_all_its_text() {
         let mut expected = Expected {
             locale: theme.locale(document.front_value("lang")),
             words: Vec::new(),
+            formulas: Vec::new(),
         };
         expected.text(document.front_value("title").unwrap());
         for field in &document.front {
@@ -171,6 +175,15 @@ fn every_sample_shows_all_its_text() {
         }
         let html = render_html(&report, &theme, &files).unwrap();
         assert!(!html.contains("<script"), "{name}");
+        for formula in expected.formulas {
+            let escaped = formula
+                .replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;");
+            let annotation =
+                format!("<annotation encoding=\"application/x-tex\">{escaped}</annotation>");
+            assert!(html.contains(&annotation), "{name}: {formula}");
+        }
     }
 }
 

@@ -1,0 +1,48 @@
+---
+format: 1
+profile: record@1.0
+title: Calibrate the tank temperature sensor with a straight line
+lang: en
+date: 2026-07-20
+owner: Budi Contoh
+status: accepted
+---
+
+## Context
+
+The sensor in the rinse tank gives a voltage. We read it against a reference thermometer at [5]{count} temperatures, after [10m]{duration} at each one. Its data sheet promises a line of about [`V \approx 0.5 + 0.01 T`]{math}, with [`T`]{math} in degrees Celsius.
+
+| Point {count} | Reference {math}  | Reading {math}      | Error of the line {math} |
+|---------------|-------------------|---------------------|--------------------------|
+| 1             | `0\,\mathrm{C}`   | `0.501\,\mathrm{V}` | `+0.2\,\mathrm{mV}`      |
+| 2             | `25\,\mathrm{C}`  | `0.749\,\mathrm{V}` | `-1.5\,\mathrm{mV}`      |
+| 3             | `50\,\mathrm{C}`  | `1.002\,\mathrm{V}` | `+1.8\,\mathrm{mV}`      |
+| 4             | `75\,\mathrm{C}`  | `1.250\,\mathrm{V}` | `+0.1\,\mathrm{mV}`      |
+| 5             | `100\,\mathrm{C}` | `1.499\,\mathrm{V}` | `-0.6\,\mathrm{mV}`      |
+
+## Decision
+
+We fit [`V = a + bT`]{math} by least squares. With [`n = 5`]{math} points the slope is:
+
+[`b = \frac{n \sum_{i=1}^{n} T_i V_i - \sum_{i=1}^{n} T_i \sum_{i=1}^{n} V_i}{n \sum_{i=1}^{n} T_i^2 - \left( \sum_{i=1}^{n} T_i \right)^2} = 0.009988`]{math:block}
+
+The intercept follows from the means:
+
+[`\begin{aligned} a &= \bar{V} - b \bar{T} \\ &= 1.0002 - 0.009988 \times 50 \\ &= 0.5008 \end{aligned}`]{math:block}
+
+The same two numbers solve the normal equations:
+
+[`\begin{pmatrix} 5 & 250 \\ 250 & 18750 \end{pmatrix} \begin{bmatrix} a \\ b \end{bmatrix} = \begin{bmatrix} 5.001 \\ 312.475 \end{bmatrix}`]{math:block}
+
+The spread of the readings around the line, with residuals [`r_i = V_i - a - b T_i`]{math}, is:
+
+[`s = \sqrt{\frac{1}{n-2} \sum_{i=1}^{n} r_i^2} = 0.0014\,\mathrm{V}`]{math:block}
+
+The program turns a reading into a temperature, and refuses a reading outside the range that we measured:
+
+[`T(V) = \begin{cases} \frac{V - a}{b} & \text{if } 0.50 \le V \le 1.50 \\ \text{no value} & \text{otherwise} \end{cases}`]{math:block}
+
+## Consequences
+
+- One spread of the readings is [`\pm \frac{s}{b} \approx \pm 0.14\,\mathrm{C}`]{math}. The process needs [`\pm 0.5\,\mathrm{C}`]{math}.
+- We measure again each year, and when the sensor is moved.

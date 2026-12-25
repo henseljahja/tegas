@@ -72,6 +72,10 @@ fn money_table(columns: usize, amount: &str) -> String {
     ))
 }
 
+fn in_formula(run: &Run) -> bool {
+    run.item.font.info().family == tegas_theme::MATHS.name
+}
+
 /// No run is outside its page, and no two runs are printed over each other.
 fn assert_readable(name: &str, source: &str, files: &[&str]) {
     for (number, (width, height, runs)) in pages(source, files).iter().enumerate() {
@@ -90,6 +94,11 @@ fn assert_readable(name: &str, source: &str, files: &[&str]) {
                 "{name}: page {number}: `{text}` leaves the page"
             );
             for b in &boxes[i + 1..] {
+                // Inside a formula, scripts, accents and roots are set into
+                // each other. Text over a formula still fails.
+                if in_formula(a.4) && in_formula(b.4) {
+                    continue;
+                }
                 let across = a.1.min(b.1) - a.0.max(b.0);
                 let down = a.3.min(b.3) - a.2.max(b.2);
                 assert!(

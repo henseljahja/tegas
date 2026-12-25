@@ -67,6 +67,7 @@ pub const SAMPLES: &[(&str, &str, &[&str])] = &[
     sample!("minutes-weekly-en", []),
     sample!("notulen-rapat-id", []),
     sample!("record-queue-en", []),
+    sample!("record-sensor-calibration-en", []),
     sample!("keputusan-penyimpanan-id", []),
     sample!("api-orders-en", []),
     sample!("api-stock-rpc-en", []),

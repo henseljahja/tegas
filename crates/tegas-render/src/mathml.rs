@@ -94,6 +94,14 @@ fn keeps_apart(node: &Node, after: bool) -> bool {
     }
 }
 
+/// Whether a sign after this one stands between two terms.
+fn ends_a_term(node: &Node) -> bool {
+    match node {
+        Node::Symbol(c) => c.is_alphanumeric() || ")]}⟩|‖!∞∅".contains(*c),
+        _ => true,
+    }
+}
+
 fn sequence(nodes: &[Node], out: &mut String) {
     const THIN: &str = "<mspace width=\"0.1667em\"/>";
     for (i, part) in nodes.iter().enumerate() {
@@ -101,7 +109,13 @@ fn sequence(nodes: &[Node], out: &mut String) {
         if is_function(part) && before.is_some_and(|n| keeps_apart(n, false)) {
             out.push_str(THIN);
         }
-        node(part, out);
+        match part {
+            // A sign with nothing to its left to join stands before its number.
+            Node::Symbol(c) if "+−±∓".contains(*c) && !before.is_none_or(ends_a_term) => {
+                element("mo form=\"prefix\"", &c.to_string(), out);
+            }
+            _ => node(part, out),
+        }
         let next = nodes.get(i + 1);
         if is_function(part) && next.is_some_and(|n| !is_function(n) && keeps_apart(n, true)) {
             out.push_str(THIN);

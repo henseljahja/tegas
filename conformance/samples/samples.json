@@ -15,6 +15,7 @@
   {"file": "minutes-weekly-en.tegas", "profile": "minutes@1.0", "language": "en"},
   {"file": "notulen-rapat-id.tegas", "profile": "minutes@1.0", "language": "id"},
   {"file": "record-queue-en.tegas", "profile": "record@1.0", "language": "en"},
+  {"file": "record-sensor-calibration-en.tegas", "profile": "record@1.0", "language": "en"},
   {"file": "keputusan-penyimpanan-id.tegas", "profile": "record@1.0", "language": "id"},
   {"file": "api-orders-en.tegas", "profile": "api@1.0", "language": "en"},
   {"file": "api-stock-rpc-en.tegas", "profile": "api@1.0", "language": "en"},
