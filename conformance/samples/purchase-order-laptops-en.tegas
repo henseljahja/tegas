@@ -13,7 +13,7 @@ reference: Q-7781
 delivery-date: 2027-01-15
 delivery-address: 2 Example Square, loading door B
 payment-terms: 30 days after delivery
-total: EUR 12770
+total: EUR 12910.70
 ---
 
 ## Items {#items}
@@ -26,8 +26,8 @@ total: EUR 12770
 | [Subtotal]{subtotal}        |                      |                          |                           |                                         | EUR 11050                  |
 | discount                    |                      | Agreed discount          |                           |                                         | EUR -500                   |
 | shipping                    |                      | Delivery and unpacking   |                           |                                         | EUR 120                    |
-| tax                         |                      | VAT                      |                           |                                         | EUR 2100                   |
-| [Total]{total}              |                      |                          |                           |                                         | EUR 12770                  |
+| tax                         |                      | VAT                      |                           |                                         | EUR 2240.70                |
+| [Total]{total}              |                      |                          |                           |                                         | EUR 12910.70               |
 
 ## Terms {#terms}
 
