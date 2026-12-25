@@ -282,3 +282,22 @@ fn golden_pdf_layout() {
         "the PDF bytes changed: raise `LAYOUT` in lib.rs, then bless"
     );
 }
+
+#[test]
+fn a_span_stays_on_one_line() {
+    // Without `lang` the span is shown as `45 hari`. Each paragraph starts a
+    // little further along, so that in some of them the span meets the end of the line.
+    let body: String = (1..=60)
+        .map(|i| format!("{}[45 days]{{span}} more.\n\n", "i ".repeat(i + 30)))
+        .collect();
+    let text = pdf_text(&made(&body).unwrap());
+    assert_eq!(text.matches("45 hari").count(), 60, "{text}");
+
+    let files = Attachments::new();
+    let report = cases::report(&source("In [45 days]{span}.\n"), &files);
+    let html = render_html(&report, &theme(), &files).unwrap();
+    assert!(
+        html.contains("<span class=\"keep\">45 hari</span>"),
+        "{html}"
+    );
+}

@@ -227,7 +227,19 @@ impl<'a> Build<'a> {
         let mut out = vec![Node::Text(shown)];
         let short = matches!(
             ty,
-            Some(Count | Number | Percent | Money | Quantity | Size | Date | Time | Month | Period)
+            Some(
+                Count
+                    | Number
+                    | Percent
+                    | Money
+                    | Quantity
+                    | Size
+                    | Date
+                    | Time
+                    | Month
+                    | Period
+                    | Span
+            )
         ) && length <= 48;
         if short {
             out = vec![Node::Keep(out)];
