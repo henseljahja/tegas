@@ -45,13 +45,21 @@ The [script](install.sh) downloads the latest release, checks its SHA-256 sum an
 On Windows, in PowerShell:
 
 ```powershell
-$release = 'https://github.com/straventa/tegas/releases/latest/download'
-$file = 'tegas-windows-x86_64.exe'
-Invoke-WebRequest "$release/$file" -OutFile $file
-Invoke-WebRequest "$release/SHA256SUMS" -OutFile SHA256SUMS
-$line = Select-String -Path SHA256SUMS -SimpleMatch "  $file"
-if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $line.Line.Split(' ')[0]) { Remove-Item $file; throw 'wrong SHA-256 sum' }
-Rename-Item $file tegas.exe
+& {
+  $ErrorActionPreference = 'Stop'
+  $release = 'https://github.com/straventa/tegas/releases/latest/download'
+  $file = 'tegas-windows-x86_64.exe'
+  try {
+    Invoke-WebRequest "$release/$file" -OutFile $file
+    Invoke-WebRequest "$release/SHA256SUMS" -OutFile SHA256SUMS
+    $line = Select-String -Path SHA256SUMS -SimpleMatch "  $file"
+    if (-not $line -or (Get-FileHash $file -Algorithm SHA256).Hash -ne $line.Line.Split(' ')[0]) { throw 'wrong or missing SHA-256 sum' }
+  } catch {
+    Remove-Item $file -ErrorAction SilentlyContinue
+    throw
+  }
+  Move-Item $file tegas.exe -Force
+}
 ```
 
 A file that a browser downloaded on macOS is held back, as Apple did not sign it. After you have checked it, run `xattr -d com.apple.quarantine FILE` and `chmod +x FILE`. Files from `curl` have no such mark.

@@ -184,23 +184,49 @@ jobs:
           echo "Hello." > bad/wrong.tegas
           if [ "$RUNNER_OS" = Windows ]; then url="file:///$(cygpath -m "$PWD/files")"; else url="file://$PWD/files"; fi
           echo "TEGAS_DOWNLOAD_URL=$url" >> "$GITHUB_ENV"
-      # The lines of the README, with the download taken from the folder.
+      # The lines of the README, with the download taken from a folder.
       - name: the Windows download of the README
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $code = ((Get-Content README.md -Raw) -split '```powershell')[1].Split('```')[0]
-          $files = Join-Path $PWD files
-          function Invoke-WebRequest($Uri, [string]$OutFile) { Copy-Item (Join-Path $files (Split-Path $Uri -Leaf)) $OutFile }
+          $release = Join-Path $env:RUNNER_TEMP windows-release
+          function Invoke-WebRequest($Uri, [string]$OutFile) {
+            $from = Join-Path $release (Split-Path $Uri -Leaf)
+            if (-not (Test-Path $from)) { throw "404 $Uri" }
+            Copy-Item $from $OutFile
+          }
+          function New-Release {
+            Remove-Item $release -Recurse -Force -ErrorAction SilentlyContinue
+            Copy-Item (Join-Path $env:GITHUB_WORKSPACE files) $release -Recurse
+          }
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/download" | Out-Null
           Set-Location "$env:RUNNER_TEMP/download"
+          # As in a terminal, where an error does not stop by itself.
+          $ErrorActionPreference = 'Continue'
+          New-Release
           Invoke-Expression $code
           ./tegas.exe --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Remove-Item tegas.exe, SHA256SUMS
-          Add-Content (Join-Path $files tegas-windows-x86_64.exe) x -NoNewline
-          try { Invoke-Expression $code; $refused = $false } catch { $refused = "$_" -like '*wrong SHA-256*' }
-          if (-not $refused -or (Test-Path tegas.exe)) { throw 'a changed file was not refused' }
-          Copy-Item (Join-Path $env:GITHUB_WORKSPACE "target/debug/tegas.exe") (Join-Path $files tegas-windows-x86_64.exe)
+          $cases = @{
+            'a changed program' = { Add-Content "$release/tegas-windows-x86_64.exe" x -NoNewline }
+            'sums that do not list it' = { Set-Content "$release/SHA256SUMS" "$('0' * 64)  other" }
+            'no sums' = { Remove-Item "$release/SHA256SUMS" }
+            'no program' = { Remove-Item "$release/tegas-windows-x86_64.exe" }
+          }
+          foreach ($case in $cases.GetEnumerator()) {
+            New-Release
+            Remove-Item SHA256SUMS -ErrorAction SilentlyContinue
+            & $case.Value
+            $refused = $false
+            try { Invoke-Expression $code } catch { $refused = $true; "$($case.Key): $_" }
+            if (-not $refused -or (Test-Path tegas.exe) -or (Test-Path tegas-windows-x86_64.exe)) {
+              Write-Output "::error::not refused, or a file is left: $($case.Key)"
+              exit 1
+            }
+          }
+          exit 0
       - name: right documents pass
         uses: ./
         with:

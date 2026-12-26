@@ -19,11 +19,16 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
   fail 2 "this folder is not a git checkout. Run actions/checkout before this action"
 
 files=()
+found=$(mktemp)
+trap 'rm -f "$found"' EXIT
 while read -r pattern; do
   [ -n "$pattern" ] || continue
+  # Into a file, so that an error of git is seen.
+  git ls-files -z --cached --others --exclude-standard -- ":(glob)$pattern" >"$found" ||
+    fail 2 "git cannot use the pattern: $pattern"
   while IFS= read -r -d '' file; do
     if [ -f "$file" ]; then files+=("$file"); fi
-  done < <(git ls-files -z --cached --others --exclude-standard -- ":(glob)$pattern")
+  done <"$found"
 done <<<"${FILES//$'\r'/}"
 [ "${#files[@]}" -gt 0 ] || fail 1 "no file matches: $FILES"
 

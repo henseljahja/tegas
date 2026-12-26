@@ -2,7 +2,19 @@
 
 ## Once, before the first release
 
-Make two environments in GitHub (Settings, Environments): `npm` and `pypi`. Add yourself as a required reviewer if you want to approve each upload.
+### Protect the repository (required)
+
+A trusted publisher on npm or PyPI matches the repository, the workflow file and the environment, **not the branch or tag**. Without these settings, anyone who can push a branch can write a `publish.yml` there and publish. Do all four before you add a publisher.
+
+1. Settings, Environments, New environment `npm`. Then:
+   - Required reviewers: add yourself. Leave "Prevent self-review" off if you are the only reviewer.
+   - Untick "Allow administrators to bypass configured protection rules".
+   - Deployment branches and tags: "Selected branches and tags", "Add deployment branch or tag rule", ref type **Tag**, pattern `v*`. Add no other rule.
+2. The same again for an environment `pypi`.
+3. Settings, Rules, Rulesets, New ruleset, **New tag ruleset**: name `release tags`; enforcement **Active**; bypass list: only the role Repository admin (the people who may release); target tags, include by pattern `v*`; rules **Restrict creations**, **Restrict updates** and **Restrict deletions**.
+4. Settings, General, Releases: tick **Enable release immutability**. A published release then keeps its files and its tag.
+
+Check: `gh api repos/straventa/tegas/environments` shows both environments, and `gh api repos/straventa/tegas/rulesets` shows the ruleset.
 
 **PyPI.** Sign in with two-factor login. Under your account, Publishing, add a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/): project `tegas`, owner `straventa`, repository `tegas`, workflow `publish.yml`, environment `pypi`. It does not reserve the name, so release soon.
 
@@ -35,9 +47,20 @@ A published version cannot be changed on npm or PyPI. For a mistake, release the
 
 Once, make the public repository `straventa/homebrew-tap`. After each release:
 
+The formula pins the sums of the four programs, so check first where they came from. From the root of this repository:
+
 ```sh
-gh release download v0.2.0 --repo straventa/tegas --pattern SHA256SUMS
-python3 scripts/homebrew-formula.py 0.2.0 SHA256SUMS > PATH-TO-TAP/Formula/tegas.rb
+sh -ec '
+  dir=$(mktemp -d)
+  gh release download v0.2.0 --repo straventa/tegas --dir "$dir" \
+    --pattern SHA256SUMS --pattern "tegas-macos-*" --pattern "tegas-linux-*"
+  for name in macos-arm64 macos-x86_64 linux-arm64 linux-x86_64; do
+    gh attestation verify "$dir/tegas-$name" --repo straventa/tegas --source-ref refs/tags/v0.2.0 \
+      --signer-workflow straventa/tegas/.github/workflows/release.yml
+  done
+  (cd "$dir" && shasum -a 256 --check --ignore-missing SHA256SUMS)
+  python3 scripts/homebrew-formula.py 0.2.0 "$dir/SHA256SUMS" > PATH-TO-TAP/Formula/tegas.rb
+'
 ```
 
-Commit it in the tap. Try it with `brew install straventa/tap/tegas && brew test tegas`.
+It stops at the first check that fails, and writes no formula. Commit the formula in the tap. Try it with `brew install straventa/tap/tegas && brew test tegas`.

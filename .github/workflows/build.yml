@@ -148,7 +148,11 @@ jobs:
           "$RUNNER_TEMP/maturin/bin/python" -m pip install --quiet --require-hashes -r scripts/requirements-maturin.txt
           PATH="$RUNNER_TEMP/maturin/bin:$PATH" python3 scripts/python-sdist.py dist
           python -m venv "$RUNNER_TEMP/try"
-          "$RUNNER_TEMP/try/bin/python" -m pip install --quiet dist/*.tar.gz
+          # Without build isolation pip would download the newest maturin, with
+          # no sum, and run it here, before the sums of the release files.
+          "$RUNNER_TEMP/try/bin/python" -m pip install --quiet --require-hashes -r scripts/requirements-maturin.txt
+          MATURIN_PEP517_ARGS=--locked "$RUNNER_TEMP/try/bin/python" -m pip install --quiet \
+            --no-build-isolation --no-deps --no-index dist/*.tar.gz
           "$RUNNER_TEMP/try/bin/python" -I scripts/try-wheel.py
       - name: sums
         run: |
