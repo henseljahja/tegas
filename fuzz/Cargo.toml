@@ -1,0 +1,68 @@
+# Its own workspace: the build and the lock file of Tegas stay as they are.
+[workspace]
+
+[package]
+name = "tegas-fuzz"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.96"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tegas-core = { path = "../crates/tegas-core" }
+tegas-office = { path = "../crates/tegas-office" }
+tegas-seal = { path = "../crates/tegas-seal" }
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sealed"
+path = "fuzz_targets/sealed.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sealed_entries"
+path = "fuzz_targets/sealed_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "final_pdf"
+path = "fuzz_targets/final_pdf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "office"
+path = "fuzz_targets/office.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "office_entries"
+path = "fuzz_targets/office_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lists"
+path = "fuzz_targets/lists.rs"
+test = false
+doc = false
+bench = false
