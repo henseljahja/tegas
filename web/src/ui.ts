@@ -204,7 +204,7 @@ export function alertBox(kind: "info" | "warn" | "bad" | "good", ...children: Ch
 }
 
 /** What Chrome, Firefox and Safari say when a request or a module gets no answer. */
-const NO_ANSWER = /failed to fetch|networkerror|load failed|dynamically imported module|importing a module/i;
+const NO_ANSWER = /failed to fetch|network ?error|load failed|dynamically imported module|importing a module/i;
 
 /** The message of anything thrown, also the JSON of the WebAssembly module. */
 export function why(error: unknown): string {

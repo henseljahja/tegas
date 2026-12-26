@@ -41,6 +41,10 @@ test("without a registration the page says so, in both languages", async ({ page
 });
 
 test("a wrong company domain is refused before anything is fetched", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("tegas-company.json")) asked.push(request.url());
+  });
   await page.goto("/");
   for (const wrong of ["https://client.example", "client.example/x", "localhost", "javascript:alert(1)"]) {
     await page.getByLabel("Add a company by its web domain").fill(wrong);
@@ -48,6 +52,7 @@ test("a wrong company domain is refused before anything is fetched", async ({ pa
     await expect(page.getByRole("alert")).toContainText("Write only the domain, like client.example.");
     await page.getByLabel("Add a company by its web domain").fill("");
   }
+  expect(asked).toEqual([]);
 });
 
 test("a program file that does not arrive is said in the words of the page", async ({ page }) => {
