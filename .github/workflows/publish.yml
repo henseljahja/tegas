@@ -1,0 +1,82 @@
+name: publish
+
+# Runs only after a person publishes the GitHub release, and sends the files of
+# that release to npm and PyPI. It builds nothing. Its failure changes nothing on
+# the release: see docs/releasing.md, then run the failed jobs again.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    name: take and check the files of the release
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - name: download, check the sums and where the files came from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir release pypi
+          cd release
+          gh release download "$TAG" --repo "$REPO" --pattern SHA256SUMS \
+            --pattern '*.tgz' --pattern '*.whl' --pattern '*.tar.gz'
+          sha256sum --check --strict --ignore-missing SHA256SUMS
+          for file in *.tgz *.whl *.tar.gz; do
+            grep --quiet --fixed-strings "  $file" SHA256SUMS
+            gh attestation verify "$file" --repo "$REPO" --source-ref "refs/tags/$TAG" \
+              --signer-workflow "$REPO/.github/workflows/release.yml"
+          done
+          cp ./*.whl ./*.tar.gz ../pypi/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: for-npm
+          path: release/*.tgz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: for-pypi
+          path: pypi
+          if-no-files-found: error
+
+  # Trusted publishing: no token is stored. npm adds the provenance statement.
+  npm:
+    needs: files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: for-npm
+          path: dist
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm publish ./dist/*.tgz --access public --provenance --ignore-scripts
+
+  pypi:
+    needs: files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: for-pypi
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
