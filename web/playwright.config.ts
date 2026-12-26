@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const sweeps = "sweep.spec.ts";
 const phone = { viewport: { width: 360, height: 740 } };
 
 export default defineConfig({
@@ -17,11 +18,12 @@ export default defineConfig({
     { command: "npm run build && npm run preview", url: "http://localhost:4173", reuseExistingServer: false },
     { command: "npx vite preview --outDir dist --base /tegas/ --port 4174 --strictPort --bypass-lock", url: "http://localhost:4174/tegas/", reuseExistingServer: false },
   ],
+  // The sweeps look for faults of the pages, not of a browser: Chromium does them alone.
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox-desktop", use: { ...devices["Desktop Firefox"] } },
-    { name: "chromium-phone", use: { ...devices["Pixel 7"], ...phone } },
-    { name: "webkit-desktop", use: { ...devices["Desktop Safari"] } },
-    { name: "webkit-phone", use: { ...devices["iPhone 13"], ...phone } },
+    { name: "firefox-desktop", testIgnore: sweeps, use: { ...devices["Desktop Firefox"] } },
+    { name: "chromium-phone", testIgnore: sweeps, use: { ...devices["Pixel 7"], ...phone } },
+    { name: "webkit-desktop", testIgnore: sweeps, use: { ...devices["Desktop Safari"] } },
+    { name: "webkit-phone", testIgnore: sweeps, use: { ...devices["iPhone 13"], ...phone } },
   ],
 });

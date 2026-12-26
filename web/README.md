@@ -90,6 +90,8 @@ npx playwright install chromium firefox webkit   # once
 npm run e2e                                # builds, then browser tests, phone and desktop
 ```
 
+`hostile.spec.ts` holds the broken files, wrong people and forged logins. `sweep.spec.ts` runs each conformance case and each sample through the built pages, in Chromium only.
+
 The templates of the editor that name files come with made-up ones from `src/examples/`.
 
 The browser tests run on the production build, served with the headers above, and the tests of the web site on `dist/` as GitHub Pages serves it. They save pictures in the light and the dark scheme to `screenshots/`. They use a fake provider on this computer and build the `tegas` command (needs `openssl`).

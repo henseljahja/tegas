@@ -46,7 +46,7 @@ test("a wrong company domain is refused before anything is fetched", async ({ pa
     if (request.url().includes("tegas-company.json")) asked.push(request.url());
   });
   await page.goto("/");
-  for (const wrong of ["https://client.example", "client.example/x", "localhost", "javascript:alert(1)"]) {
+  for (const wrong of ["not a domain", "https://client.example", "client.example/x", "a..b", "localhost", "üñï.example", "javascript:alert(1)"]) {
     await page.getByLabel("Add a company by its web domain").fill(wrong);
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("alert")).toContainText("Write only the domain, like client.example.");

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { get as httpGet } from "node:http";
 import { get } from "node:https";
 import { join } from "node:path";
-import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { APP, type Provider } from "./provider.ts";
 import { root, tegas } from "./setup.ts";
@@ -124,6 +124,16 @@ export async function fits(page: Page): Promise<void> {
   expect(found).toEqual({ wide: 0, small: [], unnamed: [], narrow: [] });
 }
 
+/** Checks the open file, accepts its warnings and gives the button to log in. */
+export async function toLogin(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: "Check the file and continue" }).click();
+  const login = page.getByRole("button", { name: /^Log in at / });
+  await expect(login).toBeVisible({ timeout: 120_000 });
+  const read = page.getByLabel("I have read these warnings.");
+  if (await read.isVisible()) await read.check();
+  return login;
+}
+
 /** Opens a sealed file, signs or rejects as `email`, and saves the result. */
 export async function signAs(page: Page, sealed: string, email: string, out: string, reason?: string): Promise<void> {
   await page.goto("/");
@@ -134,12 +144,7 @@ export async function signAs(page: Page, sealed: string, email: string, out: str
     await page.getByRole("radio", { name: "Reject" }).check();
     await page.getByLabel("Reason for rejecting").fill(reason);
   }
-  await page.getByRole("button", { name: "Check the file and continue" }).click();
-  const read = page.getByLabel("I have read these warnings.");
-  const login = page.getByRole("button", { name: /^Log in at / });
-  await expect(login).toBeVisible({ timeout: 120_000 });
-  if (await read.isVisible()) await read.check();
-  await login.click();
+  await (await toLogin(page)).click();
   await expect(page.getByRole("heading", { name: reason ? "Your rejection is added" : "Your signature is added" })).toBeVisible({
     timeout: 120_000,
   });
