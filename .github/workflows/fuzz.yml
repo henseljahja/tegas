@@ -1,0 +1,80 @@
+name: fuzz
+
+on:
+  schedule:
+    - cron: "17 2 * * 6"
+  workflow_dispatch:
+  push:
+    branches: ["ci/**"]
+    paths: ["fuzz/**", ".github/workflows/fuzz.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  # libFuzzer needs nightly Rust. Raise the date in a commit of its own.
+  NIGHTLY: nightly-2026-12-01
+  SECONDS_PER_TARGET: ${{ github.event_name == 'push' && '300' || '900' }}
+
+jobs:
+  fuzz:
+    name: fuzz (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: text, max_len: 16384 }
+          - { target: sealed, max_len: 131072 }
+          - { target: sealed_entries, max_len: 131072 }
+          - { target: final_pdf, max_len: 16384 }
+          - { target: office, max_len: 65536 }
+          - { target: office_entries, max_len: 65536 }
+          - { target: lists, max_len: 16384 }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install nightly Rust and cargo-fuzz
+        run: |
+          rustup toolchain install "$NIGHTLY" --profile minimal
+          cargo +"$NIGHTLY" install cargo-fuzz --version 0.13.2 --locked
+      - name: first inputs from the files of the repository
+        run: cargo +"$NIGHTLY" run --locked --release --manifest-path fuzz/Cargo.toml --example seeds -- fuzz/seeds
+      # What earlier runs found to reach new code.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+          MAX_LEN: ${{ matrix.max_len }}
+        run: |
+          mkdir -p "fuzz/corpus/$TARGET"
+          cargo +"$NIGHTLY" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
+            -max_total_time="$SECONDS_PER_TARGET" -max_len="$MAX_LEN" -timeout=30 -rss_limit_mb=2048
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: "!cancelled()"
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-crash-${{ matrix.target }}
+          path: fuzz/artifacts/${{ matrix.target }}
+          if-no-files-found: ignore
+          retention-days: 30
