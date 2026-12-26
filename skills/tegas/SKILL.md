@@ -11,8 +11,8 @@ A Tegas file looks like Markdown, but values have types and a checker reads them
 ## 1. The rules that matter most: what is open
 
 - **Never guess.** Use only what the source gives, and what follows from it for certain, such as a sum or a product.
-- **Never make a vague date exact.** "By 18 December" is the day `2026-12-18`, if the source tells you the year. "Before 18 December", "around the 18th", "mid January", "next week" and "soon" are **not** a day. Keep the words of the source in the text, such as `Send the files (before 18 December)`, leave the typed date cell empty, and name it under Open questions. The same holds for amounts ("about 5 million"), times and lengths of time.
-- **Never leave a needed section empty.** If the source says nothing about it, write one sentence that says so: "The parties have not agreed how to settle disputes." Do not invent the rule.
+- **Never make a vague date exact.** "By 3 October" is the day `2026-10-03`, if the source tells you the year. "Before 3 October", "around the 3rd", "early autumn", "in a few weeks" and "soon" are **not** a day. Keep the words of the source in the text, such as `Send the files (before 3 October)`, leave the typed date cell empty, and name it under Open questions. The same holds for amounts ("about 5 million"), times and lengths of time.
+- **Never leave a needed section empty.** If the source says nothing about it, write one sentence that says so: "Who pays for travel is not agreed." Do not invent the rule.
 - **Name each contradiction.** Two dates for one event, a stated total that is not the sum of its lines, a length of time that does not fit the start and end dates. Give both versions. If the source itself corrects a value ("change that to 12"), use the new one: that is not a contradiction.
 - **Name each missing fact** that the document needs: an email, an owner, a date, the file that proves a result.
 - **A right document may keep a checker error.** A needed fact that the source does not give stays empty, and the checker says so. Keep the error and say why. Never fill a place to make the checker quiet.
@@ -22,8 +22,8 @@ Put these in a section at the end, one line each:
 ```text
 ## Open questions
 
-- The email of Budi Contoh is not given.
-- The source says the total is IDR 9000000, but the rows add up to IDR 8500000.
+- The phone number of Budi Contoh is not given.
+- The source gives two different names for the new printer.
 ```
 
 In another language, write the heading in that language, such as `## Pertanyaan terbuka`.
@@ -47,14 +47,14 @@ date: 2026-09-14
 
 ## Summary
 
-The website is live. The second language is not done.
+The website is live. The photo gallery is not done.
 
 ## Deliverables
 
-| ID {id} | Name            | Status {enum:delivery-status} | Evidence {evidence list optional} |
-|---------|-----------------|-------------------------------|-----------------------------------|
-| D-01    | Website         | delivered                     | speed.png, handover.pdf           |
-| D-02    | Second language | not-delivered                 |                                   |
+| ID {id} | Name          | Status {enum:delivery-status} | Evidence {evidence list optional} |
+|---------|---------------|-------------------------------|-----------------------------------|
+| D-01    | Website       | delivered                     | speed.png, handover.pdf           |
+| D-02    | Photo gallery | not-delivered                 |                                   |
 
 ## Acceptance
 
@@ -65,10 +65,10 @@ The client accepts a deliverable when it is on the live site.
 | Item {text}          | Qty {count} | Unit price {money} | Amount {money sum} |
 |----------------------|-------------|--------------------|--------------------|
 | Design, per page     | 12          | IDR 1500000        | IDR 18000000       |
-| Training             | 2           | IDR 1750000        | IDR 3500000        |
+| Hosting, per year    | 2           | IDR 1750000        | IDR 3500000        |
 | [Subtotal]{subtotal} |             |                    | IDR 21500000       |
-| Tax 11%              | 1           | IDR 2365000        | IDR 2365000        |
-| [Total]{total}       |             |                    | IDR 23865000       |
+| Discount             | 1           | IDR -1500000       | IDR -1500000       |
+| [Total]{total}       |             |                    | IDR 20000000       |
 
 ## Signers
 
@@ -79,7 +79,7 @@ The client accepts a deliverable when it is on the live site.
 
 ## Open questions
 
-- The source gives the total with tax as IDR 23685000, but the rows add up to IDR 23865000.
+- The source does not say when the photo gallery will be ready.
 ```
 
 - The file starts with `---`, then `format: 1`, `profile` and `title`, then the other facts of the profile, then `---`. The values have no quotes.
@@ -100,25 +100,48 @@ Sections and columns are found by their **id**, not by their words. In English, 
 ```tegas
 ---
 format: 1
-profile: sprint@1.0
-title: Laporan sprint tim Gudang
+profile: change-request@1.0
+title: Perubahan penyiraman kebun warga
 lang: id
-team: Gudang
-sprint: 7
-period: 2026-11-02/2026-11-13
+number: PP-07
+date: 2026-06-08
+client: Paguyuban Kebun Contoh
+project: Penyiraman kebun
+reference: SPK/2026/03
+requested-by: Joko Contoh
+status: proposed
+new-value: IDR 20000000
 ---
 
-## Tujuan {#goal}
+## Alasan {#reason}
 
-Petugas gudang bisa memindai barang masuk.
+Bedeng di sisi timur sering kering.
 
-## Daftar pekerjaan {#items}
+## Perubahan {#changes}
 
-| ID {id #id}     | Cerita {#story} | Poin {count sum #points} | Status {enum:item-status #status} | Alasan {#reason}      |
-|-----------------|-----------------|--------------------------|-----------------------------------|-----------------------|
-| G-1             | Pindai barang   | 5                        | done                              |                       |
-| G-2             | Cetak label     | 3                        | not-done                          | Printer belum dikirim |
-| [Jumlah]{total} |                 | 8                        |                                   |                       |
+| ID {id #id} | Saat ini {#current} | Usulan {#proposed} |
+|-------------|---------------------|--------------------|
+| U-1         | Keran diputar warga | Sensor tanah basah |
+
+## Dampak {#impact}
+
+Pemasangan bertambah satu hari.
+
+## Biaya {#cost}
+
+| Uraian {#item}      | Nilai {money sum #amount} |
+|---------------------|---------------------------|
+| Nilai SPK           | IDR 18000000              |
+| Sensor              | IDR 2500000               |
+| Pipa batal dipasang | IDR -500000               |
+| [Nilai baru]{total} | IDR 20000000              |
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Surel {email #email} | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|----------------------|--------------------------------|
+| Joko Contoh       | Paguyuban Kebun Contoh          | joko@kebun.example   | requested-by                   |
+| Mira Sampel       | CV Sampel Tirta                 | mira@tirta.example   | approved-by                    |
 ```
 
 ## 4. Typed values
@@ -138,11 +161,12 @@ Give a column a type in its header, `Due {date}`, or a value in the text, `[IDR 
 | `email` | `rina@client.example` | `rina@client` |
 | `npwp` | `0012345678901000` | `01.234.567.8-901.000` |
 
-- Change the spelling of the source, never its value: "750rb" is `IDR 750000`, "1,75 jt" is `IDR 1750000`. `rb` and `ribu` are thousands, `jt` and `juta` are millions.
+- Change the spelling of the source, never its value: "750rb" is `IDR 750000`, "2,25 jt" is `IDR 2250000`. `rb` and `ribu` are thousands, `jt` and `juta` are millions.
 - Money decimals are written only when they are not zero.
 - In the text you may write amounts and dates as normal words.
-- A column of yes or no is `{bool}` with `true` or `false`.
-- Words from a list are English in every language: result `pass fail blocked not-run`; severity `critical high medium low`; defect status `open fixed closed deferred`; deliverable status `delivered partial not-delivered`; sprint item status `done not-done dropped`; action status `open done cancelled`. A quotation or invoice line has a kind: `item discount tax shipping other`.
+- A column of yes or no, such as `present` in the minutes, is `{bool}` with `true` or `false`.
+- A column of words from a list is `{enum:LIST}`, and the words are English in every language. The common lists are `result`, `severity` and `defect-status` (UAT), `delivery-status`, `item-status` (sprint), `action-status` (minutes), `line-kind` (quotation, invoice) and `signer-role` (signers, where the profile has roles). To find the words of a list, write `?` in one of its cells and run the check: the message says `Use one of:` and the words.
+- For a front matter key with a list, the check does not name the words (the message ends at `Use one of: .`). `payment-method` is `transfer`, `cash`, `card` or `other`. For another key, look under `enums` in `profiles/NAME@1.0.json`.
 - `optional` lets a cell be empty: `{date optional}`. If the profile needs the value anyway, the checker still says so, and that is right. `list` puts several values in one cell, with commas.
 - A file that proves a row goes in an `{evidence list}` column by its name, as in the source.
 - `ref` points at an `id` that exists: `[BUG-01]{ref}`. Each id is used once.
@@ -153,7 +177,7 @@ Give a column a type in its header, `Due {date}`, or a value in the text, `[IDR 
 - The total is the last row, `[Total]{total}`. It adds all data rows above it.
 - `[Subtotal]{subtotal}` adds the rows since the subtotal before it. The total does not add subtotals again.
 - A tax or a discount is a data row of its own. A discount is negative: `IDR -500000`.
-- A plain "Total" row without the tag is an error.
+- Always tag a total row. A plain "Total" row without the tag is an error in most profiles and only a warning in some (`minutes`, `record`, `api`, `config`, `user-guide`), and it is not checked as a total.
 - Calculate every product and sum again, row by row. If the source states another total, write the right sum in the table and name both under Open questions.
 
 ## 6. Check and fix

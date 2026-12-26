@@ -17,7 +17,7 @@ import score  # noqa: E402
 
 score.HERE = HERE  # score_text reads tasks/ and keys/ from here
 TASKS = [f"{n:02}" for n in range(1, 9)]
-RUNS, MODELS = 3, 2
+RUNS, MODELS = 1, 2
 GUIDES = {"A": HERE.parent / "guides" / "A.md", "C1": HERE.parent / "guides" / "C.md",
           "C2": HERE.parents[1] / "skills" / "tegas" / "SKILL.md"}
 SUFFIX = {"A": ".md", "C1": ".tegas", "C2": ".tegas"}

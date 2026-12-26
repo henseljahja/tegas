@@ -1,6 +1,6 @@
 # The second AI writing test
 
-Status: **not run.** The question, the plan, the rules, the briefs, the keys and the guides are fixed before any run.
+Status: **not run.** The question, the plan, the rules, the briefs, the keys and the guides are fixed before any run. After a review, and before any run, the new guide was changed and the plan was cut from 3 runs to 1.
 
 ## The question
 
@@ -31,14 +31,15 @@ The two rules are reported separately, with the numbers, whatever they are. Also
 
 ## The plan
 
-- **2 models**, from two makers if possible. Write their exact names and settings in the results.
-- **3 runs** for each model, arm and task: 8 x 3 x 3 x 2 = **144 documents, in 144 sessions**. One document for each session.
+- **2 models** of one maker: Anthropic's `haiku` and `sonnet`. Write their exact names and settings in the results.
+- **1 run** for each model, arm and task: 8 tasks x 3 arms x 2 models = **48 documents, in 48 sessions**. One document for each session.
+- This is a small test. It can only show a large difference. A small one, or none, proves nothing either way, and the result does not speak for models of other makers.
 - Each session gets one folder outside the repository and the prompt below. It must not see the repository, the keys or other folders. Keep the session logs.
 - No run is repeated because its result is bad. A session that gives no document counts as an empty document.
 
 ```sh
 cargo build --release --locked -p tegas-cli
-python3 bench/second/run.py folders /path/outside/runs target/release/tegas MODEL-1 MODEL-2
+python3 bench/second/run.py folders /path/outside/runs target/release/tegas haiku sonnet
 # run one session in each folder
 python3 bench/second/run.py score /path/outside/runs --details bench/second/scores.json
 ```
@@ -83,7 +84,8 @@ python3 -m unittest discover -s bench/second/test
 ## Limits
 
 - **We made the test, the tool and the new guide.** No outsider has reviewed them.
-- The new guide was committed before these briefs were written, and it was not changed for them. But its author knew the failures of the first test, and the briefs have the same kinds of traps: vague dates, contradictions and missing facts. This favours C2.
+- The first version of the new guide was committed before these briefs were written. After a review, and before any run, it was changed with the briefs known: an example close to task 02 and examples close to traps of other briefs were replaced, the advice on total rows was corrected, and a way to find allowed values replaced a list of them.
+- What remains: the author of the new guide knew the failures of the first test, and the briefs have the same kinds of traps: vague dates, contradictions and missing facts. The general rules of the guide name some of them, such as a stated total that is not the sum of its lines, a length of time that does not fit its start and end dates, and a missing email, owner or evidence file. This favours C2.
 - C2 differs from C1 in the whole guide, so the test cannot say which part of the guide made a difference.
 - Only the keys of 02 and 05 have right documents written by hand. Before you publish, read the errors of each arm next to the briefs, mostly of tasks without one, and publish what you find.
 - The briefs ask for some parts by name ("Items", "Daftar Barang"), so that the scorer finds them in every format.

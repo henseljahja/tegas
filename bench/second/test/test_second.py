@@ -136,8 +136,8 @@ class Runner(unittest.TestCase):
                 document = root / "1" / "one" / "C2" / "02" / "document.tegas"
                 document.write_text(right("02", ".tegas"), encoding="utf-8")
                 self.assertEqual(run.score_runs(root), 0)
-            self.assertEqual(len(list(root.glob("*/*/*/*/brief.txt"))), 144)
-            self.assertIn("missing documents: 143", out.getvalue())
+            self.assertEqual(len(list(root.glob("*/*/*/*/brief.txt"))), 48)
+            self.assertIn("missing documents: 47", out.getvalue())
             self.assertFalse((root / "1" / "one" / "A" / "01" / "tegas").exists())
 
 
