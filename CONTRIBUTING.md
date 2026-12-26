@@ -29,7 +29,7 @@ The checks on GitHub also compare the PDF bytes of four systems (`scripts/pdf-by
 ## Rules for changes
 
 - No `unsafe` code. Malformed input must never cause a panic.
-- Few dependencies, with permissive licences only. The exceptions are the fonts (OFL-1.1) and the build tool lightningcss (MPL-2.0), which is used to build the web pages and is not part of them. A person deploys `deploy/cloudflare` by hand with `npx wrangler@4.177.0`, a tool that no build or release holds and that this repository does not lock; it brings libvips (LGPL-3.0).
+- Few dependencies, with permissive licences only. The exceptions are the fonts (OFL-1.1) and the build tool lightningcss (MPL-2.0), which is used to build the web pages and is not part of them. A person deploys `deploy/cloudflare` by hand with `npx wrangler@4.177.0`, a tool that no build or release holds and that this repository does not lock; it brings libvips (LGPL-3.0). The packaging tool of the VS Code extension, `@vscode/vsce`, brings `@vscode/vsce-sign` (Microsoft licence); it builds the `.vsix` and is not part of it. The fuzz targets use libfuzzer-sys (NCSA in part); no release holds them.
 - Never edit `keys/provider-keys.json`. Only the daily job changes it, and the checks refuse any other change.
 - Plain English in every message: what is wrong, where, and what to do.
 - No secrets, real people or real companies in files. Use `.example` domains.

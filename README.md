@@ -95,6 +95,19 @@ cargo install --path crates/tegas-cli
 
 `tegas help COMMAND` lists every option. The [quickstart](docs/quickstart.md) walks through the first commands with example files.
 
+## Guides
+
+- [Sign a contract with several people](docs/guides/contract-signatures.md)
+- [Host the signing page for your company](docs/guides/host-signing-page.md)
+- [Make an invoice as PDF and Excel](docs/guides/invoice-to-pdf-and-excel.md)
+- [Check documents in GitHub](docs/guides/check-in-github.md)
+- [Make your own document type](docs/guides/own-document-type.md)
+
+For editors and AI tools:
+
+- [VS Code extension](editors/vscode/README.md): colours, problems as you type, safe fixes, format and preview.
+- [Guide for AI tools](skills/tegas/SKILL.md): use it as an Agent Skill, or paste it into the chat.
+
 ## Check and export
 
 The file names stand for your own documents. `conformance/samples` has examples.

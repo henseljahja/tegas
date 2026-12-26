@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+python3 -I scripts/check-guides.py target/debug/tegas
 python3 -I -m unittest discover -s scripts/tests
 python3 conformance/lint.py
 python3 conformance/seal/lint.py
