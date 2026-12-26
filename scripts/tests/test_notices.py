@@ -5,12 +5,13 @@ import tarfile
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 from load import ROOT, script
 
 notices = script("third-party-notices")
 TEXTS = notices.standard_texts()
-GOOD = "\ntypst 0.15.1 \n\nFont HostGrotesk \n\nFont DejaVu \nSlovak\nring \n"
+GOOD = "\ntypst 0.15.1 \n\nFont HostGrotesk \n\nFont DejaVu \nSlovak\n--- syntaxes/02_Extra/TOML/LICENSE\nring \n"
 
 
 class Crates(unittest.TestCase):
@@ -57,6 +58,32 @@ class Crates(unittest.TestCase):
         sections = "".join(notices.font_sections(ROOT))
         for name in ("HostGrotesk", "JetBrainsMono", "LibertinusMath", "STIXTwoText", "DejaVu"):
             self.assertIn(f"Font {name} ", sections)
+
+
+class Syntaxes(unittest.TestCase):
+    def packed(self, *lists):
+        def string(text):
+            return len(text.encode()).to_bytes(8, "little") + text.encode()
+        return b"".join(len(entries).to_bytes(8, "little")
+                        + b"".join(bytes([1, 0, 0, 0]) + string(text) + string(path) for path, text in entries)
+                        for entries in lists)
+
+    def test_both_lists(self):
+        data = self.packed([("a/LICENSE", "for \u00e4\r\n"), ("b/LICENSE", "for b\n")], [("c/LICENSE", "for c\n")])
+        self.assertEqual(notices.syntax_licences(zlib.compress(data)),
+                         [("a/LICENSE", "for \u00e4\n"), ("b/LICENSE", "for b\n"), ("c/LICENSE", "for c\n")])
+
+    def test_another_layout_fails(self):
+        good = self.packed([("a/LICENSE", "for a\n")], [])
+        for data in (good + b"x", good[:-1], good[4:], self.packed([("a/LICENSE", " ")], []), b""):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                notices.syntax_licences(zlib.compress(data))
+
+    def test_a_package_that_cannot_be_read_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            package = {"name": "two-face", "version": "9.9.9", "manifest_path": f"{folder}/Cargo.toml"}
+            with self.assertRaisesRegex(SystemExit, "two-face 9.9.9"):
+                notices.syntax_section([package])
 
 
 class BuiltFiles(unittest.TestCase):

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tarfile
 import zipfile
+import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NAME = "THIRD-PARTY-NOTICES.txt"
@@ -232,6 +233,49 @@ def font_sections(root):
     return found
 
 
+def syntax_licences(data):
+    """The path and text of each licence in two-face's `acknowledgements_full.bin`.
+
+    Two lists, of the syntaxes and of the themes. Each entry is a kind of 4 bytes,
+    the text and the path; a count or a length is 8 bytes, all little-endian."""
+    data, at, found = zlib.decompress(data), 0, []
+
+    def take(size):
+        nonlocal at
+        at += size
+        if at > len(data):
+            raise ValueError("another layout")
+        return data[at - size:at]
+
+    def number(size):
+        return int.from_bytes(take(size), "little")
+
+    def string():
+        return take(number(8)).decode("utf-8")
+
+    for _ in range(2):
+        for _ in range(number(8)):
+            number(4)
+            text = string()
+            found.append((string(), text.replace("\r\n", "\n")))
+    if at != len(data) or not all(path and text.strip() for path, text in found):
+        raise ValueError("another layout")
+    return found
+
+
+def syntax_section(packages):
+    package = next(p for p in packages if p["name"] == "two-face")
+    file = pathlib.Path(package["manifest_path"]).parent / "generated/acknowledgements_full.bin"
+    try:
+        found = syntax_licences(file.read_bytes())
+    except (OSError, ValueError, zlib.error) as error:
+        sys.exit(f"cannot read the licences of the syntaxes in two-face {package['version']}: {error}")
+    return section(
+        "Syntaxes and themes for code blocks, inside two-face\nhttps://github.com/sharkdp/bat/tree/master/assets",
+        "\n".join(f"--- {path}\n\n{text}" for path, text in found),
+    )
+
+
 def other_sections(packages, texts):
     hyphenation = read(ROOT / "scripts/notices/hyphenation.txt")
     versions = {p["version"] for p in packages if p["name"] == "hypher"}
@@ -239,6 +283,7 @@ def other_sections(packages, texts):
     if versions != {expected}:
         sys.exit(f"scripts/notices/hyphenation.txt is for hypher {expected}, and {sorted(versions)} is built: make it again")
     return [
+        syntax_section(packages),
         section("Hyphenation patterns, inside hypher", f"{hyphenation}\n--- MIT, where a file above names it\n\n{texts['MIT']}"),
         section(
             "Rust standard library  (MIT OR Apache-2.0)\nhttps://github.com/rust-lang/rust",
@@ -308,7 +353,7 @@ def check(paths):
         sys.exit("name a file to check")
     for path in paths:
         text = held(path)
-        for wanted in ("\ntypst 0.15.1 ", "\nFont HostGrotesk ", "\nFont DejaVu ", "Slovak", "\nring "):
+        for wanted in ("\ntypst 0.15.1 ", "\nFont HostGrotesk ", "\nFont DejaVu ", "Slovak", "\n--- syntaxes/02_Extra/TOML/LICENSE\n", "\nring "):
             if wanted not in text:
                 sys.exit(f"the notices of {path} do not name {wanted.strip()}")
         count = len(re.findall(r"(?m)^[\w-]+ \d+\.\d+\.\S+  \(", text))
