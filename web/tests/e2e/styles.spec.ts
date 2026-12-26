@@ -456,6 +456,19 @@ test("the preview breaks no table heading inside a word", async ({ page }) => {
   expect(broken).toEqual([]);
 });
 
+test("the preview breaks a long address in running text", async ({ page }) => {
+  await open(page, "sprint-shop-en");
+  const area = page.locator("textarea").first();
+  await area.fill((await area.inputValue()).replace("without calling us.", `without calling us ${"longaddress".repeat(20)}.`));
+  const shown = page.locator("#panel .preview");
+  await expect(shown).toContainText("longaddresslongaddress");
+  const over = await shown.evaluate((host) => {
+    const p = [...host.shadowRoot!.querySelectorAll("p")].find((e) => e.textContent!.includes("longaddress"))!;
+    return p.scrollWidth - p.clientWidth;
+  });
+  expect(over).toBeLessThanOrEqual(1);
+});
+
 test("on a narrow screen a button under the preview goes back to the cards", async ({ page }) => {
   await open(page, "sprint-shop-en");
   await page.getByRole("tab", { name: "Style" }).click();

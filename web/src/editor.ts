@@ -176,7 +176,7 @@ function draw(tegas: Tegas, focus?: "text" | "open" | "attach"): void {
   });
   let result: Check = { diagnostics: [], blocks: [], errors: 0 };
 
-  /** Keeps the change in the undo history of the text field where possible. */
+  /** Puts a new text in the field. The browser may drop its own undo history. */
   function replace(text: string): void {
     area.value = text;
     changed();

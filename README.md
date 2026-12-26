@@ -175,6 +175,7 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 
 Not yet released:
 
+- The engine is now 0.2.0 and makes other PDF bytes than 0.1.1. A file sealed with 0.1.1 gets S3007 (not checked) for its PDF, and this version does not finalize it. Finish such files with a program built from the git tag `engine-0.1.1`.
 - Ten new styles: `bold`, `form`, `formal`, `grid`, `guide`, `ink-saver`, `large-print`, `paper`, `report` and `technical`, each at version 1.0.
 - These ten names are now names of released themes. If you have your own theme under one of them, give it another name. A sealed file with your own `report@1.0`, say, was checked as `custom` before and is now a changed copy of a released theme: `verify` fails it with S3004.
 - A program from before this change does not know the new styles. It answers S3004 for a file sealed with one of them. Update it to check such a file.
