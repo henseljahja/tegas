@@ -107,6 +107,7 @@ export function english(text: string): HTMLSpanElement {
 /** An engine message. In Indonesian a message with a known code is translated,
  * and the English one, which names the details, follows. */
 export function engineText(message: string, code = codeOf(message)): HTMLSpanElement {
+  if (message === t("noAnswer")) return h("span", {}, message);
   const known = lang === "id" && code !== undefined ? codeId[code] : undefined;
   if (known === undefined) return english(message);
   return h("span", {}, `${code} ${known}`, h("small", { class: "detail" }, `${t("detail")}: `, english(message)));
@@ -202,8 +203,13 @@ export function alertBox(kind: "info" | "warn" | "bad" | "good", ...children: Ch
   return h("div", { class: `alert ${kind}`, role: kind === "bad" ? "alert" : "status" }, ...children);
 }
 
+/** What Chrome, Firefox and Safari say when a request or a module gets no answer. */
+const NO_ANSWER = /failed to fetch|networkerror|load failed|dynamically imported module|importing a module/i;
+
 /** The message of anything thrown, also the JSON of the WebAssembly module. */
 export function why(error: unknown): string {
+  if (error instanceof TypeError && NO_ANSWER.test(error.message)) return t("noAnswer");
+  if (error instanceof DOMException && error.name === "TimeoutError") return t("noAnswer");
   const text = error instanceof Error ? error.message : String(error);
   try {
     const parsed: unknown = JSON.parse(text);

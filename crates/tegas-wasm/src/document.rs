@@ -197,7 +197,7 @@ pub fn export_block(
         .filter_map(tegas_data::Loss::from_name)
         .collect();
     let report = check_with(source, names);
-    export::export(source, report, block, format, &allow).map_err(|e| error(None, &e))
+    export::export(source, names, report, block, format, &allow).map_err(|e| error(None, &e))
 }
 
 #[cfg(test)]

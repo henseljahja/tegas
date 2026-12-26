@@ -46,6 +46,7 @@ test("a person is a name and an email", () => {
     name: "Budi Santoso",
     email: "budi@client.example",
   });
+  assert.equal(parsePerson("Budi <Budi@Client.EXAMPLE>")?.email, "Budi@client.example");
   assert.equal(parsePerson("budi@client.example"), null);
   assert.equal(parsePerson("<budi@client.example>"), null);
 });

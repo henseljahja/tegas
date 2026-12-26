@@ -257,6 +257,8 @@ function home(): Node[] {
     const value = domain.value.trim().toLowerCase();
     if (!value) return domain.focus();
     void companyOut.act(async () => {
+      // The domain becomes part of an address.
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value)) throw new Say(t("domainWrong"), domain);
       try {
         await addCompany(value);
       } catch (error) {

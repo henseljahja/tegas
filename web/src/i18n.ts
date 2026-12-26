@@ -13,6 +13,7 @@ export const en = {
   working: "Working…",
   engineLoading: "Loading the PDF engine (about {size} MB, once)…",
   failed: "That did not work",
+  noAnswer: "The server gave no answer that this page can read. Check the connection and try again.",
   englishNote: "Messages from the checker and from export are in English.",
   detail: "Detail",
 
@@ -27,6 +28,7 @@ export const en = {
   addCompany: "Add a company by its web domain",
   addCompanyHint: "For example client.example. The page fetches its company file. Add only a company that you know.",
   add: "Add",
+  domainWrong: "Write only the domain, like client.example.",
   companyAdded: "Added {domain}.",
   companyFailed: "The company file of {domain} could not be used: {why}",
   companyChanged:
@@ -264,6 +266,7 @@ export const id: Record<Key, string> = {
   working: "Sedang diproses…",
   engineLoading: "Memuat mesin PDF (sekitar {size} MB, sekali saja)…",
   failed: "Tidak berhasil",
+  noAnswer: "Server tidak memberi jawaban yang bisa dibaca halaman ini. Periksa koneksi, lalu coba lagi.",
   englishNote: "Pesan dari pemeriksa dan dari ekspor ditulis dalam bahasa Inggris.",
   detail: "Rincian (bahasa Inggris)",
 
@@ -278,6 +281,7 @@ export const id: Record<Key, string> = {
   addCompany: "Tambah perusahaan lewat domain webnya",
   addCompanyHint: "Contoh: client.example. Halaman mengambil berkas perusahaannya. Tambahkan hanya perusahaan yang Anda kenal.",
   add: "Tambah",
+  domainWrong: "Tulis domainnya saja, seperti client.example.",
   companyAdded: "{domain} ditambahkan.",
   companyFailed: "Berkas perusahaan {domain} tidak bisa dipakai: {why}",
   companyChanged:

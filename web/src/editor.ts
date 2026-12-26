@@ -489,7 +489,7 @@ frame("editor", (element) => {
   main = element;
   void core().then(
     (tegas) => draw(tegas),
-    (error) => main.replaceChildren(alertBox("bad", h("p", {}, english(why(error))))),
+    (error) => main.replaceChildren(alertBox("bad", h("p", {}, engineText(why(error))))),
   );
 });
 

@@ -170,9 +170,11 @@ fn yaml_rows(head: &[String], rows: &[Vec<String>]) -> String {
     out
 }
 
-/// The bytes of one block in one format. `allow` names accepted losses.
+/// The bytes of one block in one format. `names` is one attached file name on
+/// each line. `allow` names accepted losses.
 pub fn export(
     source: &[u8],
+    names: &str,
     mut report: Report,
     id: &str,
     format: &str,
@@ -186,8 +188,13 @@ pub fn export(
     if kind == "table" {
         let n: usize = name.parse().map_err(|_| gone())?;
         if format == "xlsx" {
-            return tegas_office::export_xlsx_table(source, &Default::default(), n)
-                .map_err(|e| e.message);
+            // A table shows the name of a file, never its content.
+            let files: Vec<_> = names.lines().map(|n| (n.into(), Vec::new())).collect();
+            let options = tegas_office::ExportOptions {
+                files: &files,
+                ..Default::default()
+            };
+            return tegas_office::export_xlsx_table(source, &options, n).map_err(|e| e.message);
         }
         // The same writer and rule as `tegas export csv`.
         if format == "csv" {
@@ -258,7 +265,7 @@ mod tests {
 
     fn run(source: &str, id: &str, format: &str) -> Result<String, String> {
         let report = tegas_core::check(source.as_bytes(), &Default::default());
-        export(source.as_bytes(), report, id, format, &[])
+        export(source.as_bytes(), "", report, id, format, &[])
             .map(|b| String::from_utf8_lossy(&b).into_owned())
     }
 
@@ -274,6 +281,7 @@ mod tests {
         let report = tegas_core::check(TABLE_DOC.as_bytes(), &Default::default());
         let csv = export(
             TABLE_DOC.as_bytes(),
+            "",
             report,
             "table:0",
             "csv",
@@ -286,6 +294,19 @@ mod tests {
         );
         assert!(run(TABLE_DOC, "table:0", "xlsx").unwrap().starts_with("PK"));
         assert!(run(TABLE_DOC, "table:9", "csv").is_err());
+    }
+
+    #[test]
+    fn a_table_of_a_document_with_attachments_becomes_an_excel_file() {
+        let source = include_bytes!("../../../conformance/samples/uat-payment-page-en.tegas");
+        let names = "login.png\npay-card.png\npay-transfer.png\nrefund.png\nexpired.log";
+        let options = tegas_core::Options {
+            attachments: &names.lines().map(String::from).collect::<Vec<_>>(),
+            ..Default::default()
+        };
+        let report = tegas_core::check(source, &options);
+        let file = export(source, names, report, "table:1", "xlsx", &[]).unwrap();
+        assert!(file.starts_with(b"PK"));
     }
 
     #[test]

@@ -40,6 +40,40 @@ test("without a registration the page says so, in both languages", async ({ page
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
 });
 
+test("a wrong company domain is refused before anything is fetched", async ({ page }) => {
+  await page.goto("/");
+  for (const wrong of ["https://client.example", "client.example/x", "localhost", "javascript:alert(1)"]) {
+    await page.getByLabel("Add a company by its web domain").fill(wrong);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("Write only the domain, like client.example.");
+    await page.getByLabel("Add a company by its web domain").fill("");
+  }
+});
+
+test("a program file that does not arrive is said in the words of the page", async ({ page }) => {
+  await page.route(/\.wasm\.gzip/, (route) => route.abort());
+  for (const path of ["/", "/editor.html"]) {
+    await page.goto(path);
+    await expect(page.getByRole("alert")).toContainText("Check the connection and try again.");
+    await page.getByLabel("Language").selectOption("id");
+    await expect(page.getByRole("alert")).toContainText("Periksa koneksi, lalu coba lagi.");
+    await page.getByLabel("Bahasa").selectOption("en");
+  }
+});
+
+test("a table of a document with attachments exports to Excel", async ({ page }) => {
+  await page.goto("/editor.html");
+  await loadTemplate(page, "uat-payment-page-en");
+  await page.getByRole("tab", { name: "Export" }).click();
+  await page.getByLabel("Block").selectOption("table:1");
+  await page.getByLabel("Format").selectOption("xlsx");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export", exact: true }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe("table-2.xlsx");
+});
+
 test("an in-app browser is told to open Safari or Chrome", async ({ browser }, info) => {
   const context = await browser.newContext({
     viewport: info.project.use.viewport,
