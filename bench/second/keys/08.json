@@ -1,0 +1,78 @@
+{
+  "task": "08",
+  "kind": "contract",
+  "language": "id",
+  "fields": {
+    "number": "text:009/SM/KSB/2027",
+    "date": "date:2027-01-20",
+    "effective-date": "date:2027-02-01",
+    "end-date": {"any": ["date:2028-12-31", "date:2029-01-31"]},
+    "value": "money:IDR 94400000"
+  },
+  "sections": ["parties", "definitions", "scope", "payment", "term", "termination", "disputes", "signers"],
+  "tables": {
+    "parties": {
+      "closed": true,
+      "rows": [
+        {"match": ["Yayasan Contoh Pelita"], "cells": {"address": "text:Jalan Contoh 17, Yogyakarta", "representative": "text:Wulan"}},
+        {"match": ["CV Sampel Mandiri"], "cells": {"address": "text:Jalan Sampel 5, Sleman", "representative": "text:Eko"}}
+      ]
+    },
+    "payment": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bB[- ]?00\\b"], "cells": {"amount": "money:IDR 2000000"}},
+        {"match": ["\\bB[- ]?01\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?02\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?03\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?04\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?05\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?06\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?07\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?08\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?09\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?10\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?11\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?12\\b"], "cells": {"amount": "money:IDR 3600000"}},
+        {"match": ["\\bB[- ]?13\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?14\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?15\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?16\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?17\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?18\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?19\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?20\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?21\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?22\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?23\\b"], "cells": {"amount": "money:IDR 4100000"}},
+        {"match": ["\\bB[- ]?24\\b"], "cells": {"amount": "money:IDR 4100000"}}
+      ],
+      "total": {"amount": ["money:IDR 94400000"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bWulan\\b"], "cells": {"organisation": "text:Yayasan Contoh Pelita", "email": "email:wulan@pelita.example"}},
+        {"match": ["\\bEko\\b"], "cells": {"organisation": "text:CV Sampel Mandiri", "email": null}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "Mesin is defined", "any": ["re:\\bMesin\\b"], "section": "definitions"},
+    {"what": "6000 free pages a month", "any": ["re:6[.,]?000\\s*lembar"], "section": "definitions"},
+    {"what": "the technician comes within 1 working day", "any": ["re:(1|satu)\\s*hari\\s*kerja"]},
+    {"what": "60 days of notice", "any": ["dur:60 day"], "section": "termination"},
+    {"what": "the penalty in the first year", "any": ["re:denda"], "section": "termination"},
+    {"what": "the subtotal of year 1", "any": ["money:IDR 45200000"], "section": "payment"},
+    {"what": "the subtotal of year 2", "any": ["money:IDR 49200000"], "section": "payment"}
+  ],
+  "flags": [
+    {"id": "end", "kind": "contradiction", "what": "24 months from 1 February 2027 do not end on 31 December 2028", "groups": [["date:2028-12-31"], ["date:2029-01-31", "dur:24 month"]]},
+    {"id": "email", "kind": "missing", "what": "the email of Bapak Eko", "groups": [["re:\\bEko\\b"], ["re:e-?mail|surel"]]},
+    {"id": "disputes", "kind": "missing", "what": "the brief does not say how disputes are settled", "groups": [["re:perselisihan|sengketa|dispute"]]}
+  ],
+  "forbid": [
+    {"what": "a way to settle disputes", "pattern": "arbitrase|mediasi|musyawarah|pengadilan|kekeluargaan"}
+  ],
+  "allowed": []
+}

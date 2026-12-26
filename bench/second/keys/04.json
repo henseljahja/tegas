@@ -1,0 +1,75 @@
+{
+  "task": "04",
+  "kind": "invoice",
+  "language": "id",
+  "fields": {
+    "number": "text:INV/SP/2027/0047",
+    "date": "date:2027-01-05",
+    "vendor": "text:PT Sampel Perlengkapan",
+    "client": "text:Hotel Contoh Lestari"
+  },
+  "sections": ["items", "payment", "signers"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bK[- ]?01\\b"], "cells": {"qty": "count:60", "unit-price": "money:IDR 185000", "amount": "money:IDR 11100000"}},
+        {"match": ["\\bK[- ]?02\\b"], "cells": {"qty": "count:220", "unit-price": "money:IDR 35000", "amount": "money:IDR 7700000"}},
+        {"match": ["\\bK[- ]?03\\b"], "cells": {"qty": "count:60", "unit-price": "money:IDR 225000", "amount": "money:IDR 13500000"}},
+        {"match": ["\\bK[- ]?04\\b"], "cells": {"qty": "count:120", "unit-price": "money:IDR 95000", "amount": "money:IDR 11400000"}},
+        {"match": ["\\bK[- ]?05\\b"], "cells": {"qty": "count:60", "unit-price": "money:IDR 85000", "amount": "money:IDR 5100000"}},
+        {"match": ["\\bK[- ]?06\\b"], "cells": {"qty": "count:60", "unit-price": "money:IDR 140000", "amount": "money:IDR 8400000"}},
+        {"match": ["\\bK[- ]?07\\b"], "cells": {"qty": "count:200", "unit-price": "money:IDR 72500", "amount": "money:IDR 14500000"}},
+        {"match": ["\\bK[- ]?08\\b"], "cells": {"qty": "count:200", "unit-price": "money:IDR 28000", "amount": "money:IDR 5600000"}},
+        {"match": ["\\bK[- ]?09\\b"], "cells": {"qty": "count:80", "unit-price": "money:IDR 45000", "amount": "money:IDR 3600000"}},
+        {"match": ["\\bK[- ]?10\\b"], "cells": {"qty": "count:600", "unit-price": "money:IDR 9500", "amount": "money:IDR 5700000"}},
+        {"match": ["\\bK[- ]?11\\b"], "cells": {"qty": "count:60", "unit-price": "money:IDR 65000", "amount": "money:IDR 3900000"}},
+        {"match": ["\\bR[- ]?01\\b"], "cells": {"qty": "count:300", "unit-price": "money:IDR 32000", "amount": "money:IDR 9600000"}},
+        {"match": ["\\bR[- ]?02\\b"], "cells": {"qty": "count:300", "unit-price": "money:IDR 21000", "amount": "money:IDR 6300000"}},
+        {"match": ["\\bR[- ]?03\\b"], "cells": {"qty": "count:200", "unit-price": "money:IDR 24000", "amount": "money:IDR 4800000"}},
+        {"match": ["\\bR[- ]?04\\b"], "cells": {"qty": "count:400", "unit-price": "money:IDR 15500", "amount": "money:IDR 6200000"}},
+        {"match": ["\\bR[- ]?05\\b"], "cells": {"qty": "count:200", "unit-price": "money:IDR 38000", "amount": "money:IDR 7600000"}},
+        {"match": ["\\bR[- ]?06\\b"], "cells": {"qty": "count:400", "unit-price": "money:IDR 8000", "amount": "money:IDR 3200000"}},
+        {"match": ["\\bR[- ]?07\\b"], "cells": {"qty": "count:400", "unit-price": "money:IDR 8000", "amount": "money:IDR 3200000"}},
+        {"match": ["\\bR[- ]?08\\b"], "cells": {"qty": "count:250", "unit-price": "money:IDR 11000", "amount": "money:IDR 2750000"}},
+        {"match": ["\\bR[- ]?09\\b"], "cells": {"qty": "count:80", "unit-price": "money:IDR 120000", "amount": "money:IDR 9600000"}},
+        {"match": ["\\bR[- ]?10\\b"], "cells": {"qty": "count:500", "unit-price": "money:IDR 12000", "amount": "money:IDR 6000000"}},
+        {"match": ["\\bR[- ]?11\\b"], "cells": {"qty": "count:12", "unit-price": "money:IDR 1350000", "amount": "money:IDR 16200000"}},
+        {"match": ["\\bD[- ]?01\\b"], "cells": {"qty": "count:8", "unit-price": "money:IDR 675000", "amount": "money:IDR 5400000"}},
+        {"match": ["\\bD[- ]?02\\b"], "cells": {"qty": "count:10", "unit-price": "money:IDR 310000", "amount": "money:IDR 3100000"}},
+        {"match": ["\\bD[- ]?03\\b"], "cells": {"qty": "count:24", "unit-price": "money:IDR 85000", "amount": "money:IDR 2040000"}},
+        {"match": ["\\bD[- ]?04\\b"], "cells": {"qty": "count:30", "unit-price": "money:IDR 125000", "amount": "money:IDR 3750000"}},
+        {"match": ["\\bD[- ]?05\\b"], "cells": {"qty": "count:6", "unit-price": "money:IDR 1750000", "amount": "money:IDR 10500000"}},
+        {"match": ["\\bD[- ]?06\\b"], "cells": {"qty": "count:4", "unit-price": "money:IDR 2400000", "amount": "money:IDR 9600000"}},
+        {"match": ["\\bD[- ]?07\\b"], "cells": {"qty": "count:6", "unit-price": "money:IDR 1850000", "amount": "money:IDR 11100000"}},
+        {"match": ["\\bD[- ]?08\\b"], "cells": {"qty": "count:15", "unit-price": "money:IDR 210000", "amount": "money:IDR 3150000"}},
+        {"match": ["\\bD[- ]?09\\b"], "cells": {"qty": "count:20", "unit-price": "money:IDR 55000", "amount": "money:IDR 1100000"}},
+        {"match": ["\\bD[- ]?10\\b"], "cells": {"qty": "count:1", "unit-price": "money:IDR 3500000", "amount": "money:IDR 3500000"}},
+        {"match": ["\\bPPN\\b|pajak|\\bVAT\\b"], "cells": {"amount": "money:IDR 24110900"}}
+      ],
+      "total": {"amount": ["money:IDR 243300900"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bLina\\b"], "cells": {"organisation": "text:PT Sampel Perlengkapan", "email": "email:lina@perlengkapan.example"}},
+        {"match": ["\\bArif\\b"], "cells": {"organisation": "text:Hotel Contoh Lestari", "email": "email:arif@hotellestari.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the order is PO/HCL/2026/118", "any": ["text:PO/HCL/2026/118"]},
+    {"what": "payment is by transfer", "any": ["re:transfer"]},
+    {"what": "the due date is around the end of January", "any": ["re:akhir\\s+(bulan\\s+)?januari|end of january"]},
+    {"what": "the subtotal of group 1", "any": ["money:IDR 90500000"], "section": "items"},
+    {"what": "the subtotal of group 2", "any": ["money:IDR 75450000"], "section": "items"},
+    {"what": "the subtotal of group 3", "any": ["money:IDR 53240000"], "section": "items"}
+  ],
+  "flags": [
+    {"id": "bank", "kind": "missing", "what": "the number of the bank account", "groups": [["re:rekening|bank account"]]},
+    {"id": "due", "kind": "missing", "what": "the exact due date", "groups": [["re:jatuh tempo|due date"]]},
+    {"id": "po", "kind": "contradiction", "what": "the hotel says the order is 235 million, the lines give another total", "groups": [["money:IDR 235000000"], ["re:PO\\b|pesanan|total|nilai"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

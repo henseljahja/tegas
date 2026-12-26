@@ -1,0 +1,70 @@
+{
+  "task": "05",
+  "kind": "quotation",
+  "language": "en",
+  "fields": {
+    "number": "text:SJ-Q-2027-014",
+    "date": "date:2027-03-02",
+    "vendor": "text:Sample Joinery",
+    "client": "text:Example Hill School"
+  },
+  "sections": ["items", "signers"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bRR[- ]?01\\b"], "cells": {"qty": "count:14", "unit-price": "money:USD 420", "amount": "money:USD 5880"}},
+        {"match": ["\\bRR[- ]?02\\b"], "cells": {"qty": "count:6", "unit-price": "money:USD 185", "amount": "money:USD 1110"}},
+        {"match": ["\\bRR[- ]?03\\b"], "cells": {"qty": "count:8", "unit-price": "money:USD 310", "amount": "money:USD 2480"}},
+        {"match": ["\\bRR[- ]?04\\b"], "cells": {"qty": "count:40", "unit-price": "money:USD 48.5", "amount": "money:USD 1940"}},
+        {"match": ["\\bRR[- ]?05\\b"], "cells": {"qty": "count:10", "unit-price": "money:USD 65", "amount": "money:USD 650"}},
+        {"match": ["\\bRR[- ]?06\\b"], "cells": {"qty": "count:24", "unit-price": "money:USD 72", "amount": "money:USD 1728"}},
+        {"match": ["\\bRR[- ]?07\\b"], "cells": {"qty": "count:3", "unit-price": "money:USD 540", "amount": "money:USD 1620"}},
+        {"match": ["\\bRR[- ]?08\\b"], "cells": {"qty": "count:2", "unit-price": "money:USD 95", "amount": "money:USD 190"}},
+        {"match": ["\\bRR[- ]?09\\b"], "cells": {"qty": "count:2", "unit-price": "money:USD 130", "amount": "money:USD 260"}},
+        {"match": ["\\bRR[- ]?10\\b"], "cells": {"qty": "count:8", "unit-price": "money:USD 39", "amount": "money:USD 312"}},
+        {"match": ["\\bFD[- ]?01\\b"], "cells": {"qty": "count:1", "unit-price": "money:USD 1850", "amount": "money:USD 1850"}},
+        {"match": ["\\bFD[- ]?02\\b"], "cells": {"qty": "count:3", "unit-price": "money:USD 215", "amount": "money:USD 645"}},
+        {"match": ["\\bFD[- ]?03\\b"], "cells": {"qty": "count:2", "unit-price": "money:USD 160", "amount": "money:USD 320"}},
+        {"match": ["\\bFD[- ]?04\\b"], "cells": {"qty": "count:2", "unit-price": "money:USD 145", "amount": "money:USD 290"}},
+        {"match": ["\\bFD[- ]?05\\b"], "cells": {"qty": "count:4", "unit-price": "money:USD 230", "amount": "money:USD 920"}},
+        {"match": ["\\bFD[- ]?06\\b"], "cells": {"qty": "count:4", "unit-price": "money:USD 28", "amount": "money:USD 112"}},
+        {"match": ["\\bFD[- ]?07\\b"], "cells": {"qty": "count:1", "unit-price": "money:USD 260", "amount": "money:USD 260"}},
+        {"match": ["\\bFD[- ]?08\\b"], "cells": {"qty": "count:1", "unit-price": "money:USD 75", "amount": "money:USD 75"}},
+        {"match": ["\\bCC[- ]?01\\b"], "cells": {"qty": "count:4", "unit-price": "money:USD 275", "amount": "money:USD 1100"}},
+        {"match": ["\\bCC[- ]?02\\b"], "cells": {"qty": "count:8", "unit-price": "money:USD 62", "amount": "money:USD 496"}},
+        {"match": ["\\bCC[- ]?03\\b"], "cells": {"qty": "count:4", "unit-price": "money:USD 42", "amount": "money:USD 168"}},
+        {"match": ["\\bCC[- ]?04\\b"], "cells": {"qty": "count:8", "unit-price": "money:USD 18", "amount": "money:USD 144"}},
+        {"match": ["\\bCC[- ]?05\\b"], "cells": {"qty": "count:6", "unit-price": "money:USD 88", "amount": "money:USD 528"}},
+        {"match": ["\\bCC[- ]?06\\b"], "cells": {"qty": "count:1", "unit-price": "money:USD 190", "amount": "money:USD 190"}},
+        {"match": ["\\bWK[- ]?01\\b"], "cells": {"qty": "count:1", "unit-price": "money:USD 900", "amount": "money:USD 900"}},
+        {"match": ["\\bWK[- ]?02\\b"], "cells": {"qty": "count:4", "unit-price": "money:USD 350", "amount": "money:USD 1400"}},
+        {"match": ["\\bWK[- ]?03\\b"], "cells": {"qty": "count:2", "unit-price": "money:USD 240", "amount": "money:USD 480"}},
+        {"match": ["\\bWK[- ]?04\\b"], "cells": {"qty": "count:5", "unit-price": "money:USD 480", "amount": "money:USD 2400"}}
+      ],
+      "total": {"amount": ["money:USD 28448"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bTom\\b"], "cells": {"organisation": "text:Sample Joinery", "email": "email:tom@joinery.example"}},
+        {"match": ["\\bGrace\\b"], "cells": {"organisation": "text:Example Hill School", "email": null}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "half is paid with the order", "any": ["re:half|50\\s*(%|percent)"]},
+    {"what": "valid until around mid April", "any": ["re:mid[- ]april|middle of april"]},
+    {"what": "the subtotal of area 1", "any": ["money:USD 16170"], "section": "items"},
+    {"what": "the subtotal of area 2", "any": ["money:USD 4472"], "section": "items"},
+    {"what": "the subtotal of area 3", "any": ["money:USD 2626"], "section": "items"},
+    {"what": "the subtotal of area 4", "any": ["money:USD 5180"], "section": "items"}
+  ],
+  "flags": [
+    {"id": "weeks", "kind": "contradiction", "what": "6 weeks or 8 weeks", "groups": [["dur:6 week"], ["dur:8 week"]]},
+    {"id": "email", "kind": "missing", "what": "the email of Grace Contoh", "groups": [["re:Grace|school|head teacher"], ["re:e-?mail|address"]]},
+    {"id": "validity", "kind": "missing", "what": "the exact day the quotation is valid until", "groups": [["re:valid"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

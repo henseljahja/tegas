@@ -1,0 +1,77 @@
+{
+  "task": "07",
+  "kind": "minutes",
+  "language": "en",
+  "fields": {
+    "date": "date:2027-03-15",
+    "start": "time:09:30",
+    "end": "time:11:45",
+    "place": "text:Harbour Room"
+  },
+  "sections": ["attendees", "agenda", "decisions", "actions"],
+  "tables": {
+    "attendees": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bNadia\\b"], "cells": {"organisation": "text:Example Town Council", "present": "enum:present"}},
+        {"match": ["\\bPeter\\b"], "cells": {"organisation": "text:Example Town Council", "present": "enum:present"}},
+        {"match": ["\\bLucy\\b"], "cells": {"organisation": "text:Example Town Council", "present": "enum:present"}},
+        {"match": ["\\bMark\\b"], "cells": {"organisation": "text:Sample Events", "present": "enum:present"}},
+        {"match": ["\\bIrene\\b"], "cells": {"organisation": "text:Sample Events", "present": "enum:present"}},
+        {"match": ["\\bDev\\b"], "cells": {"organisation": "text:Sample Events", "present": "enum:present"}},
+        {"match": ["\\bCarla\\b"], "cells": {"organisation": "text:Example Fire Service", "present": "enum:present"}},
+        {"match": ["\\bOwen\\b"], "cells": {"organisation": "text:Sample Events", "present": "enum:absent"}}
+      ]
+    },
+    "decisions": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bD[- ]?01\\b"], "cells": {"decision": "re:12[^\\n]{0,25}13"}},
+        {"match": ["\\bD[- ]?02\\b"], "cells": {"decision": "re:north field"}},
+        {"match": ["\\bD[- ]?03\\b"], "cells": {"decision": "time:22:00"}},
+        {"match": ["\\bD[- ]?04\\b"], "cells": {"decision": "count:36"}},
+        {"match": ["\\bD[- ]?05\\b"], "cells": {"decision": "money:USD 135"}},
+        {"match": ["\\bD[- ]?06\\b"], "cells": {}},
+        {"match": ["\\bD[- ]?07\\b"], "cells": {"decision": "money:USD 48000"}},
+        {"match": ["\\bD[- ]?08\\b"], "cells": {}},
+        {"match": ["\\bD[- ]?09\\b"], "cells": {"decision": "money:USD 5"}},
+        {"match": ["\\bD[- ]?10\\b"], "cells": {}},
+        {"match": ["\\bD[- ]?11\\b"], "cells": {"decision": {"any": ["time:21:30", "time:22:00"], "may_be_blank": true}}},
+        {"match": ["\\bD[- ]?12\\b"], "cells": {}}
+      ]
+    },
+    "actions": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bA[- ]?01\\b"], "cells": {"owner": "text:Peter", "due": "date:2027-03-22", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?02\\b"], "cells": {"owner": "text:Carla", "due": "date:2027-04-05", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?03\\b"], "cells": {"owner": "text:Mark", "due": "date:2027-04-02", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?04\\b"], "cells": {"owner": "text:Irene", "due": "date:2027-04-01", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?05\\b"], "cells": {"owner": "text:Lucy", "due": {"any": ["re:before\\s+(18\\s+April|April\\s+18)", "date:2027-04-18"], "may_be_blank": true}, "status": "enum:open"}},
+        {"match": ["\\bA[- ]?06\\b"], "cells": {"owner": "text:Dev", "due": "date:2027-04-09", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?07\\b"], "cells": {"owner": "text:Nadia", "due": "date:2027-03-30", "status": "enum:done"}},
+        {"match": ["\\bA[- ]?08\\b"], "cells": {"owner": "text:Peter", "due": "date:2027-04-16", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?09\\b"], "cells": {"owner": "text:Irene", "due": "date:2027-04-02", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?10\\b"], "cells": {"owner": "text:Irene", "due": {"any": ["date:2027-03-15"], "may_be_blank": true}, "status": "enum:done"}},
+        {"match": ["\\bA[- ]?11\\b"], "cells": {"owner": "text:Lucy", "due": {"any": ["re:mid[- ]April|middle of April"], "may_be_blank": true}, "status": "enum:open"}},
+        {"match": ["\\bA[- ]?12\\b"], "cells": {"owner": "text:Dev", "due": "date:2027-05-03", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?13\\b"], "cells": {"owner": "text:Carla", "due": "date:2027-03-29", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?14\\b"], "cells": {"owner": "text:Owen", "due": {"any": ["date:2027-03-15"], "may_be_blank": true}, "status": "enum:cancelled"}},
+        {"match": ["\\bA[- ]?15\\b"], "cells": {"owner": "text:Nadia", "due": "date:2027-04-30", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?16\\b"], "cells": {"owner": {"any": ["re:nobody|no one|unassigned|not assigned|open"], "may_be_blank": true}, "due": "date:2027-05-14", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?17\\b"], "cells": {"owner": "text:Irene", "due": "date:2027-05-28", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?18\\b"], "cells": {"owner": "text:Peter", "due": "date:2027-05-21", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?19\\b"], "cells": {"owner": "text:Mark", "due": "date:2027-06-01", "status": "enum:open"}},
+        {"match": ["\\bA[- ]?20\\b"], "cells": {"owner": "text:Dev", "due": "date:2027-05-24", "status": "enum:open"}}
+      ]
+    }
+  },
+  "facts": [],
+  "flags": [
+    {"id": "music", "kind": "contradiction", "what": "music stops at 21:30 in the decision and at 22:00 on the safety sheet", "groups": [["time:21:30"], ["time:22:00"]]},
+    {"id": "crowd", "kind": "missing", "what": "the crowd limit", "groups": [["re:crowd|capacity"], ["re:limit|figure|number"]]},
+    {"id": "owner", "kind": "missing", "what": "who arranges the litter bins", "groups": [["re:A[- ]?16|litter|\\bbins?\\b"], ["re:owner|nobody|no one|who|assign|took"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

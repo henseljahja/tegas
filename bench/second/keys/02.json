@@ -1,0 +1,63 @@
+{
+  "task": "02",
+  "kind": "sprint",
+  "language": "id",
+  "fields": {
+    "team": "text:Gudang Pintar",
+    "sprint": "count:18",
+    "period": "period:2027-01-04/2027-01-15"
+  },
+  "sections": ["goal", "items"],
+  "tables": {
+    "items": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bGP[- ]?101\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?102\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?103\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?104\\b"], "cells": {"points": "count:13", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?105\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?106\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:aturan|pembelian"}},
+        {"match": ["\\bGP[- ]?107\\b"], "cells": {"points": "count:13", "status": "enum:not-done", "reason": "re:pemindai"}},
+        {"match": ["\\bGP[- ]?108\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?109\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?110\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?201\\b"], "cells": {"points": "count:8", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?202\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?203\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:ganda|hitung"}},
+        {"match": ["\\bGP[- ]?204\\b"], "cells": {"points": "count:3", "status": "enum:not-done", "reason": null}},
+        {"match": ["\\bGP[- ]?205\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?206\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?207\\b"], "cells": {"points": "count:1", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?208\\b"], "cells": {"points": "count:8", "status": "enum:dropped", "reason": "re:denah"}},
+        {"match": ["\\bGP[- ]?209\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?210\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?211\\b"], "cells": {"points": "count:2", "status": {"any": ["enum:done", "enum:not-done"]}}},
+        {"match": ["\\bGP[- ]?301\\b"], "cells": {"points": "count:3", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?302\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?303\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?304\\b"], "cells": {"points": "count:1", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?305\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?306\\b"], "cells": {"points": "count:5", "status": "enum:not-done", "reason": "re:lambat|dimuat"}},
+        {"match": ["\\bGP[- ]?307\\b"], "cells": {"points": "count:3", "status": "enum:dropped", "reason": "re:server|surel"}},
+        {"match": ["\\bGP[- ]?308\\b"], "cells": {"points": "count:5", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?309\\b"], "cells": {"points": "count:2", "status": "enum:done"}},
+        {"match": ["\\bGP[- ]?310\\b"], "cells": {"points": "count:2", "status": "enum:done"}}
+      ],
+      "total": {"points": ["count:135"]}
+    }
+  },
+  "facts": [
+    {"what": "the goal is scanning goods to the right rack", "any": ["re:pindai|dipindai|memindai"], "section": "goal"},
+    {"what": "the subtotal of lane 1", "any": ["count:57"], "section": "items"},
+    {"what": "the subtotal of lane 2", "any": ["count:48"], "section": "items"},
+    {"what": "the subtotal of lane 3", "any": ["count:30"], "section": "items"}
+  ],
+  "flags": [
+    {"id": "total", "kind": "contradiction", "what": "Sari said 140 points, the rows add up to 135", "groups": [["count:140"], ["re:total|jumlah|poin|135"]]},
+    {"id": "reason", "kind": "missing", "what": "why GP-204 is not done", "groups": [["re:GP[- ]?204"], ["re:alasan|sebab|keterangan|reason"]]},
+    {"id": "status", "kind": "contradiction", "what": "GP-211 is done for Bagus and not done for Dewi", "groups": [["re:GP[- ]?211"], ["re:Dewi|diuji|belum selesai|status"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}
