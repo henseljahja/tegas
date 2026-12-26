@@ -1,0 +1,90 @@
+{
+  "name": "Tegas",
+  "scopeName": "text.tegas",
+  "patterns": [
+    { "include": "#front" },
+    { "include": "#code-block" },
+    { "include": "#heading" },
+    { "include": "#table-rule" },
+    { "include": "#image" },
+    { "match": "^\\s*([-*+]|[0-9]{1,9}[.)])(?=\\s)", "name": "punctuation.definition.list.tegas" },
+    { "match": "^\\|", "name": "punctuation.separator.table.tegas" },
+    { "include": "#inline" }
+  ],
+  "repository": {
+    "front": {
+      "begin": "\\A---\\s*$",
+      "end": "^---\\s*$",
+      "beginCaptures": { "0": { "name": "punctuation.definition.front-matter.tegas" } },
+      "endCaptures": { "0": { "name": "punctuation.definition.front-matter.tegas" } },
+      "name": "meta.front-matter.tegas",
+      "patterns": [
+        {
+          "match": "^([a-z][a-z0-9-]*)(:)\\s+(.*)$",
+          "captures": {
+            "1": { "name": "entity.name.tag.tegas" },
+            "2": { "name": "punctuation.separator.key-value.tegas" },
+            "3": { "name": "string.unquoted.tegas" }
+          }
+        }
+      ]
+    },
+    "code-block": {
+      "begin": "^\\s*(`{3,})([a-z0-9+#.-]*)\\s*$",
+      "end": "^\\s*\\1`*\\s*$",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.markdown.fence.tegas" },
+        "2": { "name": "entity.name.type.language.tegas" }
+      },
+      "endCaptures": { "0": { "name": "punctuation.definition.markdown.fence.tegas" } },
+      "contentName": "markup.raw.block.tegas"
+    },
+    "heading": {
+      "begin": "^ {0,3}(#{1,6})(?=\\s)",
+      "end": "$",
+      "beginCaptures": { "1": { "name": "punctuation.definition.heading.tegas" } },
+      "name": "markup.heading.tegas entity.name.section.tegas",
+      "patterns": [{ "include": "#tags" }, { "include": "#inline" }]
+    },
+    "table-rule": {
+      "match": "^\\|[-| ]*\\|\\s*$",
+      "name": "punctuation.separator.table.tegas"
+    },
+    "image": {
+      "match": "^\\s*(!\\[)([^\\]]*)(\\]\\()([^)]*)(\\))",
+      "captures": {
+        "1": { "name": "punctuation.definition.image.tegas" },
+        "2": { "name": "string.other.alt.tegas" },
+        "3": { "name": "punctuation.definition.image.tegas" },
+        "4": { "name": "markup.underline.link.tegas" },
+        "5": { "name": "punctuation.definition.image.tegas" }
+      }
+    },
+    "tags": {
+      "match": "\\{[^{}|]*\\}",
+      "name": "storage.type.tegas"
+    },
+    "inline": {
+      "patterns": [
+        { "match": "\\\\[!-/:-@\\[-`{-~]", "name": "constant.character.escape.tegas" },
+        { "match": "`[^`]+`", "name": "markup.inline.raw.tegas" },
+        {
+          "match": "(\\[)((?:`[^`]*`|\\\\.|[^\\]`\\\\])*)(\\])(?:(\\()([^)]*)(\\))|(\\{[a-z][a-z0-9-]*(?::[A-Za-z0-9_-]+)?\\}))",
+          "captures": {
+            "1": { "name": "punctuation.definition.value.tegas" },
+            "2": { "name": "string.other.value.tegas" },
+            "3": { "name": "punctuation.definition.value.tegas" },
+            "4": { "name": "punctuation.definition.link.tegas" },
+            "5": { "name": "markup.underline.link.tegas" },
+            "6": { "name": "punctuation.definition.link.tegas" },
+            "7": { "name": "storage.type.tegas" }
+          }
+        },
+        { "include": "#tags" },
+        { "match": "\\*\\*(?=\\S).+?(?<=\\S)\\*\\*", "name": "markup.bold.tegas" },
+        { "match": "(?<![*\\w])\\*(?=[^\\s*]).*?(?<=[^\\s*])\\*(?![*\\w])", "name": "markup.italic.tegas" },
+        { "match": "\\|", "name": "punctuation.separator.table.tegas" }
+      ]
+    }
+  }
+}

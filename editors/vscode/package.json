@@ -1,0 +1,47 @@
+{
+  "name": "tegas",
+  "displayName": "Tegas",
+  "description": "Check, format and preview .tegas documents. No program to install and no network.",
+  "version": "0.2.0",
+  "publisher": "straventa",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/straventa/tegas.git",
+    "directory": "editors/vscode"
+  },
+  "icon": "icon.png",
+  "categories": ["Programming Languages", "Linters", "Formatters"],
+  "keywords": ["tegas", "markdown", "document"],
+  "engines": { "vscode": "^1.100.0" },
+  "main": "./src/extension.js",
+  "files": ["src", "dist/core/tegas.js", "dist/core/tegas_bg.wasm", "dist/samples", "tegas.tmLanguage.json", "icon.png", "README.md", "LICENSE"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "languages": [{ "id": "tegas", "aliases": ["Tegas"], "extensions": [".tegas"] }],
+    "grammars": [{ "language": "tegas", "scopeName": "text.tegas", "path": "./tegas.tmLanguage.json" }],
+    "commands": [
+      { "command": "tegas.openPreview", "title": "Open Preview to the Side", "category": "Tegas", "icon": "$(open-preview)" },
+      { "command": "tegas.newFromSample", "title": "New Document from a Sample", "category": "Tegas" }
+    ],
+    "menus": {
+      "editor/title": [{ "command": "tegas.openPreview", "when": "editorLangId == tegas", "group": "navigation" }],
+      "commandPalette": [{ "command": "tegas.openPreview", "when": "editorLangId == tegas" }]
+    }
+  },
+  "scripts": {
+    "build": "sh scripts/build.sh",
+    "test": "node --test test/*.test.js",
+    "test:vscode": "node test/integration/run.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
+  }
+}
