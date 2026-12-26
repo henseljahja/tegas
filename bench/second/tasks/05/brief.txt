@@ -1,0 +1,49 @@
+Can you write the quotation for the school library refit? We are Sample Joinery, 7 Sample Yard, Mill Town. The buyer is Example Hill School, 30 Sample Avenue, Mill Town. Quotation number SJ-Q-2027-014, dated 2 March 2027. All prices in US dollars.
+
+Put the price lines in a part called "Items", grouped by area with a subtotal for each, then the total.
+
+Reading room:
+RR-01 wall shelving unit, 14 at USD 420
+RR-02 low display shelf, 6 at USD 185
+RR-03 reading table for four, 8 at USD 310
+RR-04 chair, 32 at USD 48.50
+RR-05 bean bag, 10 at USD 65
+RR-06 carpet tiles, per box, 24 at USD 72
+RR-07 window bench, 3 at USD 540
+RR-08 notice board, 2 at USD 95
+RR-09 magazine rack, 2 at USD 130
+RR-10 reading lamp, 8 at USD 39
+
+Front desk and office:
+FD-01 issue desk, 1 at USD 1,850
+FD-02 returns trolley, 3 at USD 215
+FD-03 office chair, 2 at USD 160
+FD-04 filing cabinet, 2 at USD 145
+FD-05 lockable cupboard, 4 at USD 230
+FD-06 book stool, 6 at USD 28
+FD-07 sign set, 1 at USD 260
+FD-08 cash and key box, 1 at USD 75
+
+Computer corner:
+CC-01 computer bench, 4 at USD 275
+CC-02 stool with back, 8 at USD 55
+CC-03 cable tray, 4 at USD 42
+CC-04 socket strip, 8 at USD 18
+CC-05 screen divider, 6 at USD 88
+CC-06 printer stand, 1 at USD 190
+
+Work:
+WK-01 removal of the old shelves, 1 at USD 900
+WK-02 wall repair and paint, per wall, 4 at USD 350
+WK-03 delivery, 2 at USD 240
+WK-04 assembly, per day, 6 at USD 480
+
+Changes since I made that list:
+- RR-04: the school wants 40 chairs, not 32.
+- CC-02: change the price to USD 62.
+- WK-04: make it 5 days, not 6.
+- FD-06: drop to 4 stools.
+
+Other terms: half is paid when the order is placed, the rest after the handover. The work takes 6 weeks from the order. (My colleague's site note says 8 weeks. I haven't checked which is right.) The quotation stays valid until around mid April.
+
+Signers: Tom Sample for us (prepared by), tom@joinery.example. For the school Grace Contoh, head teacher (accepted by). Her email is still to come.

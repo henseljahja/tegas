@@ -1,0 +1,53 @@
+Please draft the contract for the clinic records system. Number 2027/ER/031, dated 8 February 2027. It takes effect on 1 March 2027 and ends on 28 February 2028.
+
+The client is Example River Clinic, 4 Sample Quay, Dock Town. The supplier is Sample Ledger Works, 19 Sample Hill Road, Dock Town, represented by Ana Sample, Director.
+
+"System" means the patient records and booking software that the supplier builds under this contract. "Go-live" means the first day the clinic uses the System with real patients.
+
+Scope: build the System, move the old records over, train the staff, and support it after go-live. Hardware and the internet line are not part of it.
+
+The price list we agreed, in three phases. Each payment falls due when the clinic accepts that milestone. Please show a subtotal per phase and the total.
+
+Phase 1, design and setup:
+M-01 kick-off and plan, USD 2,000
+M-02 workflow study, USD 3.5k
+M-03 screen designs, USD 4,200
+M-04 data model, USD 2,800
+M-05 test server, USD 1,500
+M-06 security review of the design, USD 2,250
+M-07 design sign-off, USD 1,000
+
+Phase 2, build:
+M-08 patient register, USD 6,500
+M-09 booking calendar, USD 5,800
+M-10 visit notes, USD 7,200
+M-11 prescriptions, USD 4.8k
+M-12 lab results, USD 3,900
+M-13 billing, USD 5,400
+M-14 reports, USD 2,600
+M-15 roles and audit log, USD 2,400
+M-16 SMS reminders, USD 1,350
+M-17 record import tool, USD 3,100
+
+Phase 3, move and support:
+M-18 data cleaning, USD 2,700
+M-19 data move and check, USD 4,400
+M-20 staff training, round 1, USD 1,800
+M-21 staff training, round 2, USD 1,800
+M-22 go-live week, USD 3,200
+M-23 support, months 1 to 3, USD 3,600
+M-24 support, months 4 to 6, USD 3,600
+M-25 handover of source code and manuals, USD 1,200
+
+Either side may end the contract with 45 days' written notice. The clinic then pays for the milestones it has accepted.
+
+Signers: for the supplier Ana Sample, ana@ledgerworks.example. For the clinic Dr Ravi Contoh, ravi@riverclinic.example. Ravi signs, but their board has not said who represents the clinic in the contract itself, so don't put him there as representative.
+
+Changes after our call yesterday:
+- M-09 went up. Change 5,800 to 6,300.
+- M-20 and M-21 are USD 1,500 each, not 1,800.
+- Notice is 60 days, not 45.
+
+The clinic's purchase note says the contract value is USD 79,000. Please put the right figures in.
+
+I think that's all. Thanks.

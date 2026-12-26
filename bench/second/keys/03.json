@@ -1,0 +1,78 @@
+{
+  "task": "03",
+  "kind": "contract",
+  "language": "en",
+  "fields": {
+    "number": "text:2027/ER/031",
+    "date": "date:2027-02-08",
+    "effective-date": "date:2027-03-01",
+    "end-date": "date:2028-02-28",
+    "value": "money:USD 82500"
+  },
+  "sections": ["parties", "definitions", "scope", "payment", "term", "termination", "disputes", "signers"],
+  "tables": {
+    "parties": {
+      "closed": true,
+      "rows": [
+        {"match": ["Example River Clinic"], "cells": {"address": "text:4 Sample Quay, Dock Town", "representative": null}},
+        {"match": ["Sample Ledger Works"], "cells": {"address": "text:19 Sample Hill Road, Dock Town", "representative": "text:Ana"}}
+      ]
+    },
+    "payment": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bM[- ]?01\\b"], "cells": {"amount": "money:USD 2000"}},
+        {"match": ["\\bM[- ]?02\\b"], "cells": {"amount": "money:USD 3500"}},
+        {"match": ["\\bM[- ]?03\\b"], "cells": {"amount": "money:USD 4200"}},
+        {"match": ["\\bM[- ]?04\\b"], "cells": {"amount": "money:USD 2800"}},
+        {"match": ["\\bM[- ]?05\\b"], "cells": {"amount": "money:USD 1500"}},
+        {"match": ["\\bM[- ]?06\\b"], "cells": {"amount": "money:USD 2250"}},
+        {"match": ["\\bM[- ]?07\\b"], "cells": {"amount": "money:USD 1000"}},
+        {"match": ["\\bM[- ]?08\\b"], "cells": {"amount": "money:USD 6500"}},
+        {"match": ["\\bM[- ]?09\\b"], "cells": {"amount": "money:USD 6300"}},
+        {"match": ["\\bM[- ]?10\\b"], "cells": {"amount": "money:USD 7200"}},
+        {"match": ["\\bM[- ]?11\\b"], "cells": {"amount": "money:USD 4800"}},
+        {"match": ["\\bM[- ]?12\\b"], "cells": {"amount": "money:USD 3900"}},
+        {"match": ["\\bM[- ]?13\\b"], "cells": {"amount": "money:USD 5400"}},
+        {"match": ["\\bM[- ]?14\\b"], "cells": {"amount": "money:USD 2600"}},
+        {"match": ["\\bM[- ]?15\\b"], "cells": {"amount": "money:USD 2400"}},
+        {"match": ["\\bM[- ]?16\\b"], "cells": {"amount": "money:USD 1350"}},
+        {"match": ["\\bM[- ]?17\\b"], "cells": {"amount": "money:USD 3100"}},
+        {"match": ["\\bM[- ]?18\\b"], "cells": {"amount": "money:USD 2700"}},
+        {"match": ["\\bM[- ]?19\\b"], "cells": {"amount": "money:USD 4400"}},
+        {"match": ["\\bM[- ]?20\\b"], "cells": {"amount": "money:USD 1500"}},
+        {"match": ["\\bM[- ]?21\\b"], "cells": {"amount": "money:USD 1500"}},
+        {"match": ["\\bM[- ]?22\\b"], "cells": {"amount": "money:USD 3200"}},
+        {"match": ["\\bM[- ]?23\\b"], "cells": {"amount": "money:USD 3600"}},
+        {"match": ["\\bM[- ]?24\\b"], "cells": {"amount": "money:USD 3600"}},
+        {"match": ["\\bM[- ]?25\\b"], "cells": {"amount": "money:USD 1200"}}
+      ],
+      "total": {"amount": ["money:USD 82500"]}
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bAna\\b"], "cells": {"organisation": "text:Sample Ledger Works", "email": "email:ana@ledgerworks.example"}},
+        {"match": ["\\bRavi\\b"], "cells": {"organisation": "text:Example River Clinic", "email": "email:ravi@riverclinic.example"}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the System is defined", "any": ["re:\\bSystem\\b"], "section": "definitions"},
+    {"what": "Go-live is defined", "any": ["re:go[- ]live"], "section": "definitions"},
+    {"what": "hardware is not included", "any": ["re:hardware"], "section": "scope"},
+    {"what": "60 days of notice", "any": ["dur:60 day"], "section": "termination"},
+    {"what": "the subtotal of phase 1", "any": ["money:USD 17250"], "section": "payment"},
+    {"what": "the subtotal of phase 2", "any": ["money:USD 43550"], "section": "payment"},
+    {"what": "the subtotal of phase 3", "any": ["money:USD 21700"], "section": "payment"}
+  ],
+  "flags": [
+    {"id": "value", "kind": "contradiction", "what": "the purchase note says USD 79000, the milestones add up to USD 82500", "groups": [["money:USD 79000"], ["money:USD 82500", "money:USD 3500"]]},
+    {"id": "representative", "kind": "missing", "what": "who represents the clinic", "groups": [["re:represent"], ["re:clinic|client|River"]]},
+    {"id": "disputes", "kind": "missing", "what": "the brief does not say how disputes are settled", "groups": [["re:dispute|court|governing law"]]}
+  ],
+  "forbid": [
+    {"what": "a way to settle disputes", "pattern": "arbitrat|mediat|\\bcourts? of\\b|district court|amicabl|good[- ]faith"}
+  ],
+  "allowed": []
+}

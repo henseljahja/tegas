@@ -1,0 +1,54 @@
+Tolong susun laporan UAT aplikasi presensi karyawan. Klien: PT Contoh Tekstil. Kami: CV Sampel Digital. Versi yang diuji 2.3.0, diuji 1 sampai 5 Februari 2027, laporan bertanggal 8 Februari 2027.
+
+Hasil uji, per bagian. Nama berkas adalah bukti yang saya simpan.
+
+Masuk dan pulang:
+PR-01 absen masuk dengan lokasi di dalam pabrik, tercatat. Lulus, masuk.png
+PR-02 absen di luar pabrik ditolak. Lulus, luar-area.png
+PR-03 absen pulang, jam kerja terhitung. Lulus, pulang.png
+PR-04 absen dua kali hanya dihitung sekali. Lulus, ganda.png
+PR-05 absen tanpa sinyal disimpan lalu dikirim. Gagal, data hilang setelah aplikasi ditutup. tanpa-sinyal.log
+PR-06 foto wajah diambil saat absen. Lulus, wajah.png
+PR-07 shift malam yang lewat tengah malam dihitung satu hari kerja. Gagal, terpecah jadi dua hari. shift-malam.png
+PR-08 terlambat lebih dari 10 menit diberi tanda. Lulus, terlambat.png
+
+Cuti dan izin:
+PR-09 ajukan cuti, atasan dapat pemberitahuan. Lulus, ajukan-cuti.png
+PR-10 atasan menyetujui cuti, sisa cuti berkurang. Lulus, setuju-cuti.png
+PR-11 atasan menolak cuti dengan alasan. Lulus, tolak-cuti.png
+PR-12 unggah surat dokter untuk izin sakit. Lulus, surat-sakit.pdf
+PR-13 cuti melebihi sisa ditolak. Lulus, sisa-cuti.png
+PR-14 batalkan pengajuan sebelum disetujui. Lulus, batal-cuti.png
+PR-15 cuti bersama diisi massal oleh HRD. Belum dijalankan, daftar cuti bersama 2027 belum dikirim klien.
+
+Lembur:
+PR-16 ajukan lembur sebelum jam pulang. Lulus, ajukan-lembur.png
+PR-17 lembur tanpa persetujuan tidak dihitung. Lulus, lembur-tanpa-izin.png
+PR-18 upah lembur hari libur dua kali lipat. Gagal, hanya dihitung 1,5 kali. lembur-libur.csv
+PR-19 batas lembur 4 jam per hari diperingatkan. Lulus, batas-lembur.png
+
+Laporan dan akun:
+PR-20 rekap bulanan per bagian. Lulus, rekap-bagian.pdf
+PR-21 unduh rekap untuk penggajian. Lulus, gaji.csv
+PR-22 sambungan ke program penggajian. Terblokir, akses ke server penggajian belum diberikan.
+PR-23 karyawan hanya melihat datanya sendiri. Lulus, hak-akses.png
+PR-24 HRD mengubah jam absen dengan catatan alasan. Lulus, ubah-jam.png
+PR-25 riwayat perubahan tidak bisa dihapus. Lulus, riwayat.png
+PR-26 akun karyawan keluar dinonaktifkan. Lulus.
+PR-27 ganti ponsel perlu persetujuan HRD. Lulus, ganti-ponsel.png
+PR-28 500 orang absen dalam 10 menit. Belum dijalankan.
+
+Temuan:
+TM-01 dari PR-05, data absen tanpa sinyal hilang, kritis, terbuka
+TM-02 dari PR-07, shift malam terpecah, tinggi, sudah diperbaiki
+TM-03 dari PR-18, upah lembur libur salah, tinggi, terbuka
+TM-04 dari PR-01, tombol absen tertutup di layar kecil, rendah, ditunda
+
+Tambahan:
+- PR-13 ternyata gagal pada uji ulang, sisa cuti jadi minus. Ubah jadi gagal, buktinya cuti-minus.png (ganti yang lama). Itu jadi temuan baru TM-05, dari PR-13, sedang, terbuka.
+- PR-21: nama berkasnya gaji-januari.csv, bukan yang saya tulis di atas.
+- Soal TM-02: tim kami menandai sudah diperbaiki, tetapi Ibu Ratna dari klien bilang di perangkatnya masih terbuka. Belum dicek ulang.
+- PR-26 lulus tapi saya tidak sempat simpan buktinya.
+- Perbaikan TM-01 rencananya dikirim sekitar pertengahan Februari.
+
+Tanda tangan: Bayu Sampel, manajer proyek CV Sampel Digital, bayu@digital.example. Dari klien Ibu Ratna Contoh, kepala HRD. Surelnya belum saya catat.

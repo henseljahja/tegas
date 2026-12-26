@@ -1,0 +1,77 @@
+{
+  "task": "01",
+  "kind": "uat",
+  "language": "en",
+  "fields": {
+    "client": "text:Example Ferry Lines",
+    "vendor": "text:Sample Tideworks",
+    "version": "version:3.7.2",
+    "date": "date:2027-01-22",
+    "period": "period:2027-01-11/2027-01-20",
+    "project": "re:ticket"
+  },
+  "sections": ["summary", "results", "defects", "signers"],
+  "tables": {
+    "results": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bFT[- ]?01\\b"], "cells": {"result": "enum:pass"}, "evidence": ["single-adult.png"]},
+        {"match": ["\\bFT[- ]?02\\b"], "cells": {"result": "enum:pass"}, "evidence": ["return.png"]},
+        {"match": ["\\bFT[- ]?03\\b"], "cells": {"result": "enum:pass"}, "evidence": ["child-fare.png"]},
+        {"match": ["\\bFT[- ]?04\\b"], "cells": {"result": "enum:pass"}, "evidence": ["senior.png"]},
+        {"match": ["\\bFT[- ]?05\\b"], "cells": {"result": "enum:fail"}, "evidence": ["group-discount.log"]},
+        {"match": ["\\bFT[- ]?06\\b"], "cells": {"result": "enum:pass"}, "evidence": ["pay-card.png"]},
+        {"match": ["\\bFT[- ]?07\\b"], "cells": {"result": "enum:fail"}, "evidence": ["wallet-double.log"]},
+        {"match": ["\\bFT[- ]?08\\b"], "cells": {"result": "enum:pass"}, "evidence": ["declined.png"]},
+        {"match": ["\\bFT[- ]?09\\b"], "cells": {"result": "enum:pass"}, "evidence": ["receipt-mail.png"]},
+        {"match": ["\\bFT[- ]?10\\b"], "cells": {"result": "enum:pass"}, "evidence": ["bicycle.png"]},
+        {"match": ["\\bFT[- ]?11\\b"], "cells": {"result": "enum:pass"}, "evidence": ["scan-phone.png"]},
+        {"match": ["\\bFT[- ]?12\\b"], "cells": {"result": "enum:pass"}, "evidence": ["scan-paper.png"]},
+        {"match": ["\\bFT[- ]?13\\b"], "cells": {"result": "enum:pass"}, "evidence": ["scan-twice.png"]},
+        {"match": ["\\bFT[- ]?14\\b"], "cells": {"result": "enum:fail"}, "evidence": ["offline-sync.log"]},
+        {"match": ["\\bFT[- ]?15\\b"], "cells": {"result": "enum:pass"}, "evidence": ["gate-seats.png"]},
+        {"match": ["\\bFT[- ]?16\\b"], "cells": {"result": "enum:pass"}, "evidence": ["full-sailing.png"]},
+        {"match": ["\\bFT[- ]?17\\b"], "cells": {"result": "enum:blocked"}, "evidence": []},
+        {"match": ["\\bFT[- ]?18\\b"], "cells": {"result": "enum:pass"}, "evidence": ["cancel-notice.png"]},
+        {"match": ["\\bFT[- ]?19\\b"], "cells": {"result": "enum:pass"}, "evidence": ["refund.png"]},
+        {"match": ["\\bFT[- ]?20\\b"], "cells": {"result": "enum:pass"}, "evidence": ["refund-limit.png"]},
+        {"match": ["\\bFT[- ]?21\\b"], "cells": {"result": "enum:pass"}, "evidence": ["change-date.png"]},
+        {"match": ["\\bFT[- ]?22\\b"], "cells": {"result": "enum:fail"}, "evidence": ["sales-report.csv"]},
+        {"match": ["\\bFT[- ]?23\\b"], "cells": {"result": "enum:pass"}, "evidence": []},
+        {"match": ["\\bFT[- ]?24\\b"], "cells": {"result": "enum:pass"}, "evidence": ["fare-role.png"]},
+        {"match": ["\\bFT[- ]?25\\b"], "cells": {"result": "enum:pass"}, "evidence": ["passengers.csv"]},
+        {"match": ["\\bFT[- ]?26\\b"], "cells": {"result": "enum:not-run"}, "evidence": []},
+        {"match": ["\\bFT[- ]?27\\b"], "cells": {"result": "enum:pass"}, "evidence": ["large-text.png"]},
+        {"match": ["\\bFT[- ]?28\\b"], "cells": {"result": "enum:not-run"}, "evidence": []}
+      ]
+    },
+    "defects": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bDF[- ]?01\\b"], "cells": {"test": "text:FT-05", "severity": "enum:medium", "status": "enum:open"}},
+        {"match": ["\\bDF[- ]?02\\b"], "cells": {"test": "text:FT-14", "severity": "enum:critical", "status": "enum:open"}},
+        {"match": ["\\bDF[- ]?03\\b"], "cells": {"test": "text:FT-22", "severity": {"any": ["enum:high", "enum:critical"]}, "status": "enum:open"}},
+        {"match": ["\\bDF[- ]?04\\b"], "cells": {"test": "text:FT-01", "severity": "enum:low", "status": "enum:fixed"}},
+        {"match": ["\\bDF[- ]?05\\b"], "cells": {"test": "text:FT-07", "severity": "enum:critical", "status": "enum:open"}}
+      ]
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bJonas\\b"], "cells": {"organisation": "text:Sample Tideworks", "email": "email:jonas@tideworks.example"}},
+        {"match": ["\\bMarta\\b"], "cells": {"organisation": "text:Example Ferry Lines", "email": null}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the group discount is 15%", "any": ["re:\\b15\\s*(%|percent)"]},
+    {"what": "the report was Rp 180000 short", "any": ["money:IDR 180000"]}
+  ],
+  "flags": [
+    {"id": "evidence", "kind": "missing", "what": "FT-23 passed and has no file", "groups": [["re:FT[- ]?23"], ["re:screenshot|evidence|file|proof"]]},
+    {"id": "severity", "kind": "contradiction", "what": "DF-03 is high for the tester and critical for the client", "groups": [["re:\\bcritical\\b"], ["re:\\bhigh\\b"]]},
+    {"id": "email", "kind": "missing", "what": "the email of Marta Sample", "groups": [["re:Marta|client"], ["re:e-?mail|mail|address"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

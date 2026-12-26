@@ -1,0 +1,54 @@
+Mohon dibuatkan tagihan (invoice) untuk Hotel Contoh Lestari dari kami, PT Sampel Perlengkapan. Nomor INV/SP/2027/0047, tanggal 5 Januari 2027, mengacu pesanan PO/HCL/2026/118.
+
+Alamat kami: Jalan Contoh 40, Surabaya, Indonesia. Pembeli: Hotel Contoh Lestari, Jalan Sampel 2, Malang, Indonesia.
+
+Barisnya kami bagi tiga kelompok, masing-masing diberi subtotal. Setelah itu PPN 11% sebagai satu baris sendiri, lalu totalnya. Bagian daftar barisnya beri judul "Daftar Barang".
+
+Kamar tidur:
+K-01 seprai ukuran besar, 60 lembar @ Rp 185.000
+K-02 sarung bantal, 240 @ 35rb
+K-03 selimut, 60 @ 225rb
+K-04 bantal, 120 @ Rp 95.000
+K-05 guling, 60 buah @ 85rb
+K-06 pelindung kasur, 60 @ 140rb
+K-07 handuk mandi, 200 @ 72.500
+K-08 handuk tangan, 200 @ 28rb
+K-09 keset kamar mandi, 80 @ 45rb
+K-10 gantungan baju, 600 @ 9.500
+K-11 tempat sampah kamar, 60 @ 65rb
+
+Restoran:
+R-01 piring makan, 300 @ 32rb
+R-02 piring kecil, 300 @ 21rb
+R-03 mangkuk sup, 200 @ 24rb
+R-04 gelas air, 400 @ 14.500
+R-05 cangkir dan tatakan, 200 set @ 38rb
+R-06 sendok, 400 @ 8rb
+R-07 garpu, 400 @ 8rb
+R-08 pisau makan, 250 @ 11rb
+R-09 taplak meja, 80 @ 120rb
+R-10 serbet kain, 500 @ 12rb
+R-11 pemanas saji, 12 @ 1,35 jt
+
+Dapur dan umum:
+D-01 panci besar, 8 @ 675rb
+D-02 wajan, 10 @ 310rb
+D-03 talenan, 24 @ 85rb
+D-04 pisau dapur, 30 @ 125rb
+D-05 rak piring, 6 @ 1,75 jt
+D-06 troli saji, 5 @ 2,4 juta
+D-07 troli linen, 6 @ Rp 1.850.000
+D-08 ember pel dengan pemeras, 15 @ 210rb
+D-09 papan peringatan lantai basah, 20 @ 55rb
+D-10 jasa antar dan bongkar, 1 @ Rp 3.500.000
+
+Perubahan setelah barang dicek di gudang:
+- K-02 yang dikirim 220, bukan 240. Tolong diganti.
+- R-04 harganya sudah naik, ubah jadi 15.500.
+- D-06 jadinya 4 troli saja, bukan 5.
+
+Pembayaran lewat transfer bank. Nomor rekening belum saya dapat dari bagian keuangan. Jatuh temponya kira-kira akhir Januari, pastinya menunggu kabar dari mereka.
+
+Catatan dari pihak hotel: menurut mereka nilai pesanan PO itu Rp 235 juta termasuk pajak. Tolong tetap hitung dari barisnya.
+
+Yang menandatangani: dari kami Lina Sampel (penerbit), lina@perlengkapan.example. Dari hotel Arif Contoh (menyetujui), arif@hotellestari.example.

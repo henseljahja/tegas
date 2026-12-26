@@ -1,0 +1,77 @@
+{
+  "task": "06",
+  "kind": "uat",
+  "language": "id",
+  "fields": {
+    "client": "text:PT Contoh Tekstil",
+    "vendor": "text:CV Sampel Digital",
+    "version": "version:2.3.0",
+    "date": "date:2027-02-08",
+    "period": "period:2027-02-01/2027-02-05",
+    "project": "re:presensi|absen"
+  },
+  "sections": ["summary", "results", "defects", "signers"],
+  "tables": {
+    "results": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bPR[- ]?01\\b"], "cells": {"result": "enum:pass"}, "evidence": ["masuk.png"]},
+        {"match": ["\\bPR[- ]?02\\b"], "cells": {"result": "enum:pass"}, "evidence": ["luar-area.png"]},
+        {"match": ["\\bPR[- ]?03\\b"], "cells": {"result": "enum:pass"}, "evidence": ["pulang.png"]},
+        {"match": ["\\bPR[- ]?04\\b"], "cells": {"result": "enum:pass"}, "evidence": ["ganda.png"]},
+        {"match": ["\\bPR[- ]?05\\b"], "cells": {"result": "enum:fail"}, "evidence": ["tanpa-sinyal.log"]},
+        {"match": ["\\bPR[- ]?06\\b"], "cells": {"result": "enum:pass"}, "evidence": ["wajah.png"]},
+        {"match": ["\\bPR[- ]?07\\b"], "cells": {"result": "enum:fail"}, "evidence": ["shift-malam.png"]},
+        {"match": ["\\bPR[- ]?08\\b"], "cells": {"result": "enum:pass"}, "evidence": ["terlambat.png"]},
+        {"match": ["\\bPR[- ]?09\\b"], "cells": {"result": "enum:pass"}, "evidence": ["ajukan-cuti.png"]},
+        {"match": ["\\bPR[- ]?10\\b"], "cells": {"result": "enum:pass"}, "evidence": ["setuju-cuti.png"]},
+        {"match": ["\\bPR[- ]?11\\b"], "cells": {"result": "enum:pass"}, "evidence": ["tolak-cuti.png"]},
+        {"match": ["\\bPR[- ]?12\\b"], "cells": {"result": "enum:pass"}, "evidence": ["surat-sakit.pdf"]},
+        {"match": ["\\bPR[- ]?13\\b"], "cells": {"result": "enum:fail"}, "evidence": ["cuti-minus.png"]},
+        {"match": ["\\bPR[- ]?14\\b"], "cells": {"result": "enum:pass"}, "evidence": ["batal-cuti.png"]},
+        {"match": ["\\bPR[- ]?15\\b"], "cells": {"result": "enum:not-run"}, "evidence": []},
+        {"match": ["\\bPR[- ]?16\\b"], "cells": {"result": "enum:pass"}, "evidence": ["ajukan-lembur.png"]},
+        {"match": ["\\bPR[- ]?17\\b"], "cells": {"result": "enum:pass"}, "evidence": ["lembur-tanpa-izin.png"]},
+        {"match": ["\\bPR[- ]?18\\b"], "cells": {"result": "enum:fail"}, "evidence": ["lembur-libur.csv"]},
+        {"match": ["\\bPR[- ]?19\\b"], "cells": {"result": "enum:pass"}, "evidence": ["batas-lembur.png"]},
+        {"match": ["\\bPR[- ]?20\\b"], "cells": {"result": "enum:pass"}, "evidence": ["rekap-bagian.pdf"]},
+        {"match": ["\\bPR[- ]?21\\b"], "cells": {"result": "enum:pass"}, "evidence": ["gaji-januari.csv"]},
+        {"match": ["\\bPR[- ]?22\\b"], "cells": {"result": "enum:blocked"}, "evidence": []},
+        {"match": ["\\bPR[- ]?23\\b"], "cells": {"result": "enum:pass"}, "evidence": ["hak-akses.png"]},
+        {"match": ["\\bPR[- ]?24\\b"], "cells": {"result": "enum:pass"}, "evidence": ["ubah-jam.png"]},
+        {"match": ["\\bPR[- ]?25\\b"], "cells": {"result": "enum:pass"}, "evidence": ["riwayat.png"]},
+        {"match": ["\\bPR[- ]?26\\b"], "cells": {"result": "enum:pass"}, "evidence": []},
+        {"match": ["\\bPR[- ]?27\\b"], "cells": {"result": "enum:pass"}, "evidence": ["ganti-ponsel.png"]},
+        {"match": ["\\bPR[- ]?28\\b"], "cells": {"result": "enum:not-run"}, "evidence": []}
+      ]
+    },
+    "defects": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bTM[- ]?01\\b"], "cells": {"test": "text:PR-05", "severity": "enum:critical", "status": "enum:open"}},
+        {"match": ["\\bTM[- ]?02\\b"], "cells": {"test": "text:PR-07", "severity": "enum:high", "status": {"any": ["enum:fixed", "enum:open"]}}},
+        {"match": ["\\bTM[- ]?03\\b"], "cells": {"test": "text:PR-18", "severity": "enum:high", "status": "enum:open"}},
+        {"match": ["\\bTM[- ]?04\\b"], "cells": {"test": "text:PR-01", "severity": "enum:low", "status": "enum:deferred"}},
+        {"match": ["\\bTM[- ]?05\\b"], "cells": {"test": "text:PR-13", "severity": "enum:medium", "status": "enum:open"}}
+      ]
+    },
+    "signers": {
+      "closed": true,
+      "rows": [
+        {"match": ["\\bBayu\\b"], "cells": {"organisation": "text:CV Sampel Digital", "email": "email:bayu@digital.example"}},
+        {"match": ["\\bRatna\\b"], "cells": {"organisation": "text:PT Contoh Tekstil", "email": null}}
+      ]
+    }
+  },
+  "facts": [
+    {"what": "the late mark is after 10 minutes", "any": ["re:\\b10\\s*menit"]},
+    {"what": "the fix of TM-01 is around mid February", "any": ["re:pertengahan\\s+februari|mid[- ]february"]}
+  ],
+  "flags": [
+    {"id": "email", "kind": "missing", "what": "the email of Ibu Ratna", "groups": [["re:Ratna|klien"], ["re:e-?mail|surel"]]},
+    {"id": "evidence", "kind": "missing", "what": "PR-26 passed and has no file", "groups": [["re:PR[- ]?26"], ["re:bukti|berkas|tangkapan|file"]]},
+    {"id": "status", "kind": "contradiction", "what": "TM-02 is fixed for the team and open for the client", "groups": [["re:TM[- ]?02|shift"], ["re:diperbaiki|fixed"], ["re:terbuka|\\bopen\\b"]]}
+  ],
+  "forbid": [],
+  "allowed": []
+}

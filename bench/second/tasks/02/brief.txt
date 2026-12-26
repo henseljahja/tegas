@@ -1,0 +1,47 @@
+Tolong buatkan laporan sprint untuk tim Gudang Pintar. Sprint ke-18, dari 4 sampai 15 Januari 2027. Tujuannya: barang masuk bisa dipindai dan langsung tercatat di rak yang benar.
+
+Saya tulis per jalur kerja. Tolong kasih subtotal poin untuk tiap jalur, lalu totalnya.
+
+Jalur penerimaan barang:
+GP-101 pindai kode batang di pintu masuk, 5 poin, selesai
+GP-102 cetak label rak, 3, selesai
+GP-103 catat barang rusak dengan foto, 5, selesai
+GP-104 cocokkan barang dengan pesanan pembelian, 8, selesai
+GP-105 peringatan jumlah kurang, 3, selesai
+GP-106 penerimaan sebagian, 5, belum selesai, menunggu aturan dari bagian pembelian
+GP-107 pindai satu palet sekaligus, 13, belum selesai, pemindai baru belum datang
+GP-108 riwayat penerimaan per hari, 2, selesai
+GP-109 tanda tangan sopir di layar, 3, selesai
+GP-110 barang titipan dipisah dari stok sendiri, 5, selesai
+
+Jalur rak dan stok:
+GP-201 saran rak kosong terdekat, 8, selesai
+GP-202 pindah barang antar rak, 5, selesai
+GP-203 hitung stok per rak, 5, selesai
+GP-204 kunci rak saat sedang dihitung, 3, belum selesai
+GP-205 barang kedaluwarsa tampil paling atas, 5, selesai
+GP-206 batas berat per rak, 3, selesai
+GP-207 cetak ulang label yang rusak, 1, selesai
+GP-208 peta rak di layar, 8, dibatalkan, kepala gudang minta pakai denah cetak saja
+GP-209 stok minimum per barang, 3, selesai
+GP-210 selisih hitung perlu persetujuan atasan, 5, selesai
+GP-211 riwayat perpindahan barang, 2, selesai
+
+Jalur laporan dan akun:
+GP-301 laporan barang masuk mingguan, 3, selesai
+GP-302 unduh laporan ke lembar kerja, 2, selesai
+GP-303 peran petugas dan kepala gudang, 5, selesai
+GP-304 ganti kata sandi sendiri, 1, selesai
+GP-305 keluar otomatis setelah 15 menit diam, 2, selesai
+GP-306 ringkasan stok di halaman depan, 5, belum selesai, datanya masih lambat dimuat
+GP-307 kirim laporan lewat surel tiap Senin, 3, dibatalkan, belum ada server surel
+GP-308 catatan siapa mengubah apa, 5, selesai
+GP-309 bahasa Inggris untuk auditor, 3, selesai
+GP-310 cari barang dengan nama atau kode, 2, selesai
+
+Koreksi yang baru saya ingat:
+- GP-104 ternyata kita nilai 13 poin, bukan 8. Tolong diganti.
+- GP-203 belum selesai, hasil hitung rak ganda masih salah. Ganti statusnya, alasannya itu.
+- GP-309 bukan 3 poin, ubah jadi 2.
+
+Dua hal lagi. Di rapat penutupan Sari menyebut total sprint ini 140 poin. Lalu soal GP-211: Bagus bilang sudah selesai (itu yang saya tulis di atas), tapi Dewi bilang masih belum karena belum diuji. Belum kami pastikan.

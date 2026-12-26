@@ -1,0 +1,53 @@
+Tolong buatkan perjanjian sewa dan pengelolaan mesin fotokopi. Nomor 009/SM/KSB/2027, tanggal 20 Januari 2027. Mulai berlaku 1 Februari 2027, berlangsung 24 bulan, berakhir 31 Desember 2028.
+
+Penyewa: Yayasan Contoh Pelita, Jalan Contoh 17, Yogyakarta, diwakili Ibu Wulan Contoh, Ketua. Pemberi sewa: CV Sampel Mandiri, Jalan Sampel 5, Sleman, diwakili Bapak Eko Sampel, Direktur.
+
+Istilah: "Mesin" adalah tiga mesin fotokopi multifungsi yang disewakan. "Lembar Gratis" adalah 5.000 lembar per bulan untuk ketiga mesin bersama.
+
+Lingkup: pemasangan, sewa, toner, servis berkala dan perbaikan. Kertas disediakan penyewa. Teknisi datang paling lambat 1 hari kerja setelah laporan.
+
+Jadwal pembayaran. Sewa bulanan ditagih tiap bulan, ditambah biaya pemasangan sekali di awal. Tulis semua barisnya, beri subtotal tahun pertama dan subtotal tahun kedua, lalu total.
+
+B-00 pemasangan dan pelatihan, Rp 2.500.000
+
+Tahun pertama, Rp 3.750.000 per bulan:
+B-01 Februari 2027
+B-02 Maret 2027
+B-03 April 2027
+B-04 Mei 2027
+B-05 Juni 2027
+B-06 Juli 2027
+B-07 Agustus 2027
+B-08 September 2027
+B-09 Oktober 2027
+B-10 November 2027
+B-11 Desember 2027
+B-12 Januari 2028
+
+Tahun kedua, 4,1 jt per bulan:
+B-13 Februari 2028
+B-14 Maret 2028
+B-15 April 2028
+B-16 Mei 2028
+B-17 Juni 2028
+B-18 Juli 2028
+B-19 Agustus 2028
+B-20 September 2028
+B-21 Oktober 2028
+B-22 November 2028
+B-23 Desember 2028
+B-24 Januari 2029
+
+Biaya pemasangan masuk di subtotal tahun pertama.
+
+Pengakhiran: masing-masing pihak boleh mengakhiri dengan pemberitahuan tertulis 30 hari. Kalau penyewa mengakhiri di tahun pertama, ada denda satu bulan sewa.
+
+Tanda tangan: Ibu Wulan, wulan@pelita.example, dan Bapak Eko.
+
+Ralat dari Pak Eko tadi sore:
+- Sewa tahun pertama Rp 3.600.000 per bulan, bukan 3.750.000.
+- Biaya pemasangan jadi 2 juta.
+- Pemberitahuan pengakhiran 60 hari, bukan 30.
+- Lembar Gratis 6.000 lembar, bukan 5.000.
+
+Di proposal lama tertulis nilai kontrak Rp 96.000.000, tolong dihitung ulang saja dari jadwalnya.

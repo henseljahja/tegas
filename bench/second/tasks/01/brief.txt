@@ -1,0 +1,52 @@
+Hello, please turn all of this into the UAT report for the ferry ticketing app. We are Sample Tideworks, the client is Example Ferry Lines. Testing ran from 11 to 20 January 2027 and the report is dated 22 January 2027. The build was 3.7.0.
+
+First batch, buying tickets (each file is the screenshot or log I saved):
+
+FT-01 buy a single adult ticket. Should issue a ticket with a code. It did, pass, single-adult.png
+FT-02 buy a return ticket. Both legs on one code. pass, return.png
+FT-03 child fare for ages 4 to 11 is half price. pass, child-fare.png
+FT-04 senior fare asks for the card number. pass, senior.png
+FT-05 group of 10 or more gets 15% off. Failed, the discount only showed from 11 people. group-discount.log
+FT-06 pay by bank card. Booking confirmed. pass, pay-card.png
+FT-07 pay by e-wallet, booking confirmed. pass, pay-wallet.png
+FT-08 declined card shows a clear message and no booking. pass, declined.png
+FT-09 receipt arrives by mail within 5 minutes. pass, receipt-mail.png
+FT-10 add a bicycle to a booking, fee added. pass, bicycle.png
+
+Second batch, the boarding side:
+
+FT-11 scanner reads a ticket from a phone screen. pass, scan-phone.png
+FT-12 scanner reads a printed ticket. pass, scan-paper.png
+FT-13 a ticket scanned twice is refused the second time. pass, scan-twice.png
+FT-14 scanner works with no network and syncs later. Fail. After reconnecting, 3 scans were lost. offline-sync.log
+FT-15 gate display shows seats left. pass, gate-seats.png
+FT-16 sailing full: no more tickets sold. pass, full-sailing.png
+FT-17 crew can board a passenger by name when the phone is dead. Blocked, the crew tablets had not arrived.
+FT-18 cancelled sailing sends a message to all passengers. pass, cancel-notice.png
+
+Third batch, the office:
+
+FT-19 refund a ticket up to 2 hours before sailing. pass, refund.png
+FT-20 no refund after that limit. pass, refund-late.png
+FT-21 change the date of a ticket, price difference charged. pass, change-date.png
+FT-22 daily sales report matches the card payments. Fail, the report was Rp 180rb short on 18 January. sales-report.csv
+FT-23 manager can change a fare, new fare used from the next booking. pass. I forgot to save the screenshot for this one.
+FT-24 staff without the manager role can't change fares. pass, fare-role.png
+FT-25 export the passenger list for the harbour office. pass, passengers.csv
+FT-26 app in Indonesian, all screens translated. Not run, translation not delivered yet.
+FT-27 app works at 200% text size. pass, large-text.png
+FT-28 1,000 bookings in one hour with no errors. Not run, we had no load tool on site.
+
+Defects we logged:
+DF-01 from FT-05, group discount starts at 11, medium, open
+DF-02 from FT-14, offline scans lost, critical, open. The fix is expected sometime next week.
+DF-03 from FT-22, sales report short, high, open
+DF-04 from FT-01, ticket code cut off on small screens, low, fixed
+
+Signing: for us Jonas Contoh, delivery lead, jonas@tideworks.example. For the client Marta Sample, operations manager. I don't have her mail address here.
+
+Late notes, after I talked to the testers:
+- The build we actually tested was 3.7.2, not 3.7.0. Change that.
+- FT-07: I wrote pass, but the second run failed, the wallet charged twice. Change that to fail. The log is wallet-double.log, use it in place of the screenshot. That is one more defect: DF-05, from FT-07, critical, open.
+- FT-20: the file is refund-limit.png, not the name I gave above.
+- About DF-03: our tester marked it high, but the harbour office mail to us calls it critical. We have not settled which.
