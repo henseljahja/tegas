@@ -1,0 +1,6 @@
+# maturin, for the Python wheels of a release. The sums are from PyPI.
+maturin==1.17.0 \
+    --hash=sha256:8101679a7f16c5e465f0e12d8016d075248c9677a1f7d385fb8d1ee582d819b2 \
+    --hash=sha256:cb2693312e57dd97d291f8c6bad9527959ae887aeb121432367be487d45c0f07 \
+    --hash=sha256:54b649f4dcbf0f4b2ba25bf675ab526eb63a68fc89c787581efea3dfb1f0d19e \
+    --hash=sha256:3754a0494425e8e7e028c7b6d218dcbc4f2b6f0a2e43591753dcf00736fc794c

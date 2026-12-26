@@ -1,9 +1,26 @@
 // Tegas documents from Node. The rules live in the Rust engine.
 // Signatures are previews. Do not use them for real sign-offs.
 "use strict";
-const native = require("./tegas.node");
 
 class TegasError extends Error {}
+
+const MODULE = "./wasm/tegas.js";
+let wasm;
+
+// A trap (a bug, or out of memory) leaves the module in an unknown state, so
+// the next call loads a new one.
+function run(request) {
+  // For the random numbers; Node 18 has no global `crypto`.
+  globalThis.crypto ??= require("node:crypto").webcrypto;
+  wasm ??= require(MODULE);
+  try {
+    return wasm.call(request);
+  } catch (error) {
+    delete require.cache[require.resolve(MODULE)];
+    wasm = undefined;
+    throw new TegasError("Tegas failed inside. Please report the input that caused it", { cause: error });
+  }
+}
 
 const encode = (content) =>
   content === undefined || content === null ? undefined : Buffer.from(content).toString("base64");
@@ -12,7 +29,7 @@ const map = (object, change) =>
 const decode = (text) => Buffer.from(text, "base64");
 
 function call(request) {
-  const answer = JSON.parse(native.call(JSON.stringify(request)));
+  const answer = JSON.parse(run(JSON.stringify(request)));
   if (answer["exit-code"] === 2) throw new TegasError(answer.error);
   return answer;
 }
@@ -91,5 +108,6 @@ exports.verify = (sealed, options = {}) =>
     "expect-author": options.expectAuthor,
     "require-profile": options.requireProfile,
     roots: map(options.roots, (list) => list.map(encode)),
-    now: options.now,
+    // WebAssembly has no clock of its own.
+    now: options.now ?? Math.floor(Date.now() / 1000),
   });
