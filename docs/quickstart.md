@@ -1,8 +1,10 @@
 # Quickstart
 
-These commands were run on macOS from the root of this repository. You need Rust.
+These commands were run on macOS from the root of this repository.
 
 ## Install
+
+[Install](../README.md#install) the program of a release, or build it here with Rust:
 
 ```sh
 cargo install --path crates/tegas-cli

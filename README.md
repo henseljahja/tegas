@@ -30,9 +30,54 @@ The promise: **one checked source for every output, which people can sign.** The
 
 A wrong total is an error, not a surprise after signing.
 
-## Build
+## Install
 
-Tegas is built from source. You need Git and Rust. [rustup](https://rustup.rs) installs Rust, and `rust-toolchain.toml` picks the version.
+Each [release](https://github.com/straventa/tegas/releases) holds the program for Linux (x86_64 and arm64, any distribution), macOS (arm64 and x86_64) and Windows (x86_64).
+
+On macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/straventa/tegas/main/install.sh | sh
+```
+
+The [script](install.sh) downloads the latest release, checks its SHA-256 sum and puts `tegas` in `~/.local/bin`, without `sudo`. `TEGAS_VERSION=v0.2.0` before `sh` picks a release, and `TEGAS_BIN=DIR` another folder.
+
+On Windows, in PowerShell:
+
+```powershell
+$release = 'https://github.com/straventa/tegas/releases/latest/download'
+$file = 'tegas-windows-x86_64.exe'
+Invoke-WebRequest "$release/$file" -OutFile $file
+Invoke-WebRequest "$release/SHA256SUMS" -OutFile SHA256SUMS
+$line = Select-String -Path SHA256SUMS -SimpleMatch "  $file"
+if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $line.Line.Split(' ')[0]) { Remove-Item $file; throw 'wrong SHA-256 sum' }
+Rename-Item $file tegas.exe
+```
+
+A file that a browser downloaded on macOS is held back, as Apple did not sign it. After you have checked it, run `xattr -d com.apple.quarantine FILE` and `chmod +x FILE`. Files from `curl` have no such mark.
+
+In GitHub Actions, this checks every `.tegas` file of a repository and marks the lines of a pull request:
+
+```yaml
+- uses: actions/checkout@v7
+- uses: straventa/tegas@v0.2.0
+  with:
+    files: "**/*.tegas" # the default
+```
+
+For [Python](bindings/python/README.md) and [Node](bindings/node/README.md), the release also holds wheels and an npm package file.
+
+### Check where a file came from
+
+The sums only catch a damaged download. With the [GitHub CLI](https://cli.github.com), this confirms that the release workflow of this repository built a file of a release:
+
+```sh
+gh attestation verify FILE --repo straventa/tegas
+```
+
+### Build from source
+
+You need Git and Rust. [rustup](https://rustup.rs) installs Rust, and `rust-toolchain.toml` picks the version.
 
 ```sh
 git clone https://github.com/straventa/tegas
@@ -88,7 +133,7 @@ The result is a draft with a list of what was guessed or dropped. Check it yours
 
 ## Use from other languages
 
-[Python](bindings/python/README.md), [Node](bindings/node/README.md) and [C](bindings/c/README.md) (also Java) bindings check, format, export, import and verify. They do not sign. None is published to a package index.
+[Python](bindings/python/README.md), [Node](bindings/node/README.md) and [C](bindings/c/README.md) (also Java) bindings check, format, export, import and verify. They do not sign.
 
 ## Sign
 
@@ -173,8 +218,9 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 
 ## Release notes
 
-Not yet released:
+0.2.0:
 
+- The first release with programs to download, `install.sh`, a GitHub Action, Python wheels and a Node package. The Node package is now WebAssembly, one for every system, instead of a native add-on.
 - The engine is now 0.2.0 and makes other PDF bytes than 0.1.1. A file sealed with 0.1.1 gets S3007 (not checked) for its PDF, and this version does not finalize it. Finish such files with a program built from the git tag `engine-0.1.1`.
 - Ten new styles: `bold`, `form`, `formal`, `grid`, `guide`, `ink-saver`, `large-print`, `paper`, `report` and `technical`, each at version 1.0.
 - These ten names are now names of released themes. If you have your own theme under one of them, give it another name. A sealed file with your own `report@1.0`, say, was checked as `custom` before and is now a changed copy of a released theme: `verify` fails it with S3004.

@@ -91,15 +91,15 @@ The signing page opens, reads, signs, merges, checks and finalizes sealed files.
 
 ## Install
 
+On macOS and Linux, this installs the program of the latest release and checks its SHA-256 sum:
+
 ```sh
-git clone https://github.com/straventa/tegas
-cd tegas
-cargo install --path crates/tegas-cli
+curl -fsSL https://raw.githubusercontent.com/straventa/tegas/main/install.sh | sh
 ```
 
-The Python, Node and C bindings are not published to a package index.
+The guide has Windows, GitHub Actions, the Python and Node packages, and how to build from source.
 
-[Build and use it](../../README.md#build)
+[Install and use it](../../README.md#install)
 
 ## Help build it
 
