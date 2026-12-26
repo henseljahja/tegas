@@ -4,9 +4,6 @@ const vscode = require("vscode");
 const tegas = require("./core.js");
 const samples = require("../dist/samples/samples.json");
 
-/** Only the bytes of pictures go into a preview. */
-const picture = /\.(png|jpe?g|gif|webp)$/i;
-
 function activate(context) {
   const problems = vscode.languages.createDiagnosticCollection("tegas");
   /** The preview panel of each document. */
@@ -20,66 +17,88 @@ function activate(context) {
   const folderOf = (document) =>
     document.isUntitled ? undefined : vscode.Uri.joinPath(document.uri, "..");
 
-  async function has(document, name) {
+  /** Looks for named files in the folder of a document, for one check. */
+  function files(document) {
     const folder = folderOf(document);
-    if (!folder) return false;
-    return tegas.exists(async (parts) => {
-      const entries = await vscode.workspace.fs.readDirectory(vscode.Uri.joinPath(folder, ...parts));
-      return entries.map(([entry, type]) => [
-        entry,
-        (type & vscode.FileType.File) !== 0,
-        (type & vscode.FileType.Directory) !== 0,
-      ]);
-    }, name);
+    if (!folder) return async () => false;
+    return tegas.finder(async (parts) =>
+      tegas.entries(await vscode.workspace.fs.readDirectory(vscode.Uri.joinPath(folder, ...parts))),
+    );
   }
 
-  async function check(document) {
-    const version = document.version;
-    const text = document.getText();
-    const result = await tegas.check(loaded(), text, (name) => has(document, name));
-    // A newer text has its own check.
-    if (document.isClosed || document.version !== version) return;
-    problems.set(
-      document.uri,
-      result.diagnostics.map((d) => {
-        const line = document.lineAt(Math.min(d.line, document.lineCount) - 1);
-        let start = Math.min(tegas.offset(line.text, d.column), line.text.length);
-        // A problem after the last character marks that character.
-        if (start === line.text.length && start > 0) start -= 1;
-        const found = new vscode.Diagnostic(
-          new vscode.Range(line.lineNumber, start, line.lineNumber, line.text.length),
-          d.message,
-          d.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
-        );
-        found.source = "tegas";
-        // The quick fix is offered where the core says the fix is safe.
-        found.code = d.code;
-        if (d.fix === "safe") safe.add(key(document, found));
-        else safe.delete(key(document, found));
-        return found;
-      }),
-    );
-    await draw(document, text, result);
+  /** A problem of the extension itself, which the core does not know. */
+  function note(document, line, message, severity) {
+    const found = new vscode.Diagnostic(document.lineAt(line).range, message, severity);
+    found.source = "tegas";
+    return found;
   }
+
+  async function once(document) {
+    if (document.isClosed) return;
+    const version = document.version;
+    // A newer text has its own check.
+    const stale = () => document.isClosed || document.version !== version;
+    const text = document.getText();
+    if (tegas.tooLargeToCheck(text)) {
+      const message =
+        `This file is larger than ${tegas.limits.text / 1_000_000} MB, so it is not checked or previewed here. ` +
+        "Run `tegas check` on it.";
+      problems.set(document.uri, [note(document, 0, message, vscode.DiagnosticSeverity.Warning)]);
+      const panel = previews.get(document.uri.toString());
+      if (panel) panel.webview.html = tegas.messagePage(message);
+      return;
+    }
+    const result = await tegas.check(loaded(), text, files(document), stale);
+    if (!result) return;
+    const { problems: list, hidden } = tegas.shown(result.diagnostics, document.lineCount, (n) => document.lineAt(n).text);
+    const all = list.map(({ d, line, start, end }) => {
+      const found = new vscode.Diagnostic(
+        new vscode.Range(line, start, line, end),
+        d.message,
+        d.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
+      );
+      found.source = "tegas";
+      // The quick fix is offered where the core says the fix is safe.
+      found.code = d.code;
+      if (d.fix === "safe") safe.add(key(document, found));
+      else safe.delete(key(document, found));
+      return found;
+    });
+    const last = document.lineCount - 1;
+    const info = vscode.DiagnosticSeverity.Information;
+    if (result.skipped) {
+      const message =
+        `Only the first ${tegas.limits.names} named files are looked for. ` +
+        `The other ${result.skipped} show as not attached. Run \`tegas check\` to check them all.`;
+      all.push(note(document, last, message, info));
+    }
+    if (hidden) all.push(note(document, last, `${hidden} more problems are not shown. Fix the ones above first.`, info));
+    problems.set(document.uri, all);
+    await draw(document, text, result, stale);
+  }
+
+  const check = tegas.oneAtATime(once);
 
   const safe = new Set();
   const key = (document, d) => `${document.uri} ${d.code} ${d.range.start.line}:${d.range.start.character}`;
 
-  async function draw(document, text, result) {
+  async function draw(document, text, result, stale) {
     const panel = previews.get(document.uri.toString());
     if (!panel) return;
     if (result.errors) {
       panel.webview.html = tegas.messagePage("The preview needs a document without errors. See the Problems panel.");
       return;
     }
-    const files = new Map();
-    for (const name of result.found) {
-      const uri = vscode.Uri.joinPath(folderOf(document), name);
-      files.set(name, picture.test(name) ? await vscode.workspace.fs.readFile(uri) : new Uint8Array());
-    }
+    const uri = (name) => vscode.Uri.joinPath(folderOf(document), name);
+    const { files, message } = await tegas.attached(
+      result.found,
+      text,
+      async (name) => (await vscode.workspace.fs.stat(uri(name))).size,
+      (name) => vscode.workspace.fs.readFile(uri(name)),
+    );
     // The panel may be closed by now.
-    if (previews.get(document.uri.toString()) !== panel) return;
-    panel.webview.html = tegas.preview(loaded(), text, files);
+    if (stale() || previews.get(document.uri.toString()) !== panel) return;
+    panel.webview.html = message ? tegas.messagePage(message) : tegas.preview(loaded(), text, files);
   }
 
   /** Checks after a short pause in typing. */

@@ -55,6 +55,18 @@ exports.run = async function run() {
   assert.equal(document.languageId, "tegas");
   await shows(uri, []);
 
+  // A new document from a sample: the first one of the list is taken.
+  const chosen = vscode.commands.executeCommand("tegas.newFromSample");
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
+  await chosen;
+  const made = vscode.window.activeTextEditor.document;
+  const [first] = require(path.join(root, "dist/samples/samples.json"));
+  assert.deepEqual([made.isUntitled, made.languageId], [true, "tegas"]);
+  assert.equal(made.getText(), fs.readFileSync(path.join(root, "dist/samples", first.file), "utf8"));
+  await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+
   // A broken total.
   await change(document, "USD -250", "USD -251");
   await shows(uri, ["T1602"]);
@@ -108,4 +120,32 @@ exports.run = async function run() {
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await vscode.window.showTextDocument(guide, vscode.ViewColumn.One);
   await until("T1704", () => problems(guide.uri).includes("T1704"));
+
+  // A symbolic link is not followed. Windows may not allow one to be made.
+  if (process.platform !== "win32") {
+    fs.symlinkSync(path.join(root, "../../web/src/examples/new-invoice.png"), picture);
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.window.showTextDocument(guide, vscode.ViewColumn.One);
+    await until("T1704 for a link", () => problems(guide.uri).includes("T1704"));
+    fs.rmSync(picture);
+  }
+
+  // A picture that is too large is not shown.
+  fs.copyFileSync(path.join(root, "../../web/src/examples/new-invoice.png"), picture);
+  fs.truncateSync(picture, 6_000_000);
+  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+  await vscode.window.showTextDocument(guide, vscode.ViewColumn.One);
+  await shows(guide.uri, []);
+  await vscode.commands.executeCommand("tegas.openPreview");
+  await until("no preview of a large picture", () => api.previewOf(guide.uri)?.includes("larger than 5 MB"));
+
+  // Too many problems, and a text too large to check.
+  const hostile = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, "hostile.tegas");
+  fs.writeFileSync(hostile.fsPath, original + "\n" + "[x]{date} ".repeat(3000) + "\n");
+  const many = await vscode.workspace.openTextDocument(hostile);
+  const messages = () => vscode.languages.getDiagnostics(hostile).map((d) => d.message);
+  await until("the cut list", () => messages().length === 1001);
+  assert.ok(messages().some((m) => m.includes("more problems are not shown")));
+  await change(many, "{date} ", "{date} " + "a".repeat(1_000_000));
+  await until("too large", () => messages().length === 1 && messages()[0].includes("larger than 1 MB"));
 };

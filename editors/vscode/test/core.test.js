@@ -47,9 +47,9 @@ test("format makes the safe fixes, and refuses a syntax error", async () => {
 });
 
 test("a column counts characters and VS Code counts UTF-16 units", () => {
-  assert.equal(tegas.offset("abc", 1), 0);
-  assert.equal(tegas.offset("a😀b", 3), 3);
-  assert.equal(tegas.offset("ab", 9), 2);
+  assert.equal(tegas.columns("abc")(1), 0);
+  assert.equal(tegas.columns("a😀b")(3), 3);
+  assert.equal(tegas.columns("ab")(9), 2);
 });
 
 test("a file is there only under exactly its name", async () => {
@@ -57,7 +57,7 @@ test("a file is there only under exactly its name", async () => {
     "": [["a.png", true, false], ["Two.log", true, false], ["two.log", true, false], ["sub", false, true]],
     sub: [["b.png", true, false]],
   };
-  const has = (name) => tegas.exists(async (parts) => folders[parts.join("/")] ?? [], name);
+  const has = tegas.finder(async (parts) => folders[parts.join("/")] ?? []);
   assert.equal(await has("a.png"), true);
   assert.equal(await has("sub/b.png"), true);
   for (const name of ["A.png", "two.log", "sub", "a.png/x", "sub/c.png", "../a.png"]) {
@@ -80,4 +80,78 @@ test("the preview holds the pictures, or says why there is no preview", () => {
   const without = tegas.preview(core, guide, new Map());
   assert.match(without, /default-src 'none'/);
   assert.match(without, /The document has errors/);
+});
+
+test("a huge number of problems is cut, and each line is read once", async () => {
+  const text = "[x]{date} ".repeat(3000) + "\n";
+  const { diagnostics } = await tegas.check(core, invoice + "\n" + text, none);
+  assert.ok(diagnostics.length > 3000);
+  const lines = (invoice + "\n" + text).split("\n");
+  let reads = 0;
+  const { problems, hidden } = tegas.shown(diagnostics, lines.length, (n) => ((reads += 1), lines[n]));
+  assert.equal(problems.length, 1000);
+  assert.equal(hidden, diagnostics.length - 1000);
+  assert.ok(reads <= new Set(problems.map((p) => p.line)).size);
+});
+
+test("a text over the limit is told apart, in bytes", () => {
+  assert.equal(tegas.tooLargeToCheck("a".repeat(tegas.limits.text)), false);
+  assert.equal(tegas.tooLargeToCheck("a".repeat(tegas.limits.text + 1)), true);
+  assert.equal(tegas.tooLargeToCheck("é".repeat(tegas.limits.text / 2 + 1)), true);
+});
+
+const many = (n) => invoice + "\n" + Array.from({ length: n }, (_, i) => `![a picture](p${i}.png)\n`).join("\n");
+
+test("many names beside a large folder list it once, up to the limit", async () => {
+  const folder = Array.from({ length: 20000 }, (_, i) => [`p${i}.png`, true, false]);
+  let listed = 0;
+  const has = tegas.finder(async () => ((listed += 1), folder));
+  const result = await tegas.check(core, many(600), has);
+  assert.equal(listed, 1);
+  assert.equal(result.found.length, tegas.limits.names);
+  assert.equal(result.skipped, 600 - tegas.limits.names);
+  // The names over the limit are reported, never taken as there.
+  assert.equal(codes(result).filter((c) => c === "T1704").length, result.skipped);
+});
+
+test("the lookups stop when the text is no longer wanted", async () => {
+  let asked = 0;
+  const result = await tegas.check(core, many(20), async () => ((asked += 1), true), () => asked >= 3);
+  assert.equal(result, undefined);
+  assert.equal(asked, 3);
+});
+
+test("one document is never checked twice at once", async () => {
+  let running = 0;
+  let most = 0;
+  let runs = 0;
+  const check = tegas.oneAtATime(async () => {
+    most = Math.max(most, (running += 1));
+    await new Promise((resolve) => setImmediate(resolve));
+    running -= 1;
+    runs += 1;
+  });
+  await Promise.all([check("a"), check("a"), check("a")]);
+  assert.deepEqual([most, runs], [1, 2]);
+  await check("a");
+  assert.equal(runs, 3);
+});
+
+test("a symbolic link is never followed", async () => {
+  // As VS Code gives them: 1 file, 2 folder, 64 more for a link.
+  const folders = { "": [["a.png", 65], ["out", 66], ["sub", 2]], out: [["b.png", 1]], sub: [["c.png", 65]] };
+  const has = tegas.finder(async (parts) => tegas.entries(folders[parts.join("/")] ?? []));
+  for (const name of ["a.png", "out/b.png", "sub/c.png"]) assert.equal(await has(name), false, name);
+});
+
+test("a picture that is too large is not read", async () => {
+  const read = async () => assert.fail("read");
+  const one = await tegas.attached(["a.png"], "", async () => tegas.limits.picture + 1, read);
+  assert.match(one.message, /a\.png is larger than 5 MB/);
+  // One picture, shown five times.
+  const text = "![a](a.png)\n".repeat(5);
+  const sum = await tegas.attached(["a.png"], text, async () => tegas.limits.picture, read);
+  assert.match(sum.message, /larger than 20 MB together/);
+  const small = await tegas.attached(["a.png", "a.log"], text, async () => 3, async () => new Uint8Array(3));
+  assert.deepEqual([...small.files].map(([n, b]) => [n, b.length]), [["a.png", 3], ["a.log", 0]]);
 });
