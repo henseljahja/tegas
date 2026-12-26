@@ -17,6 +17,15 @@ fn draft(text: &str) -> Import {
     import
 }
 
+/// Found by the fuzz target `office`.
+#[test]
+fn a_mark_beside_a_character_that_is_left_out_makes_no_error() {
+    for text in ["a\u{1}*b* c", "a *b*\u{200D}c", "a\u{1}\u{2}**b**\u{3}c"] {
+        let import = draft(text);
+        assert!(!import.tegas.contains('*'), "{}", import.tegas);
+    }
+}
+
 #[test]
 fn a_file_becomes_a_draft() {
     let import = draft(

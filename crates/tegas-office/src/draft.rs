@@ -160,8 +160,13 @@ impl Draft {
             }
             if marks && (run.bold || run.italic) {
                 // A mark may not touch a letter or digit on the outside.
-                let before = runs[..i].iter().rev().flat_map(|r| r.text.chars().rev());
-                let after = runs[i + 1..].iter().flat_map(|r| r.text.chars());
+                // What is left out does not stand between them.
+                let kept = |c: &char| !value::is_forbidden(*c);
+                let shown = |r: &&Run| !r.hidden;
+                let before = runs[..i].iter().rev().filter(shown);
+                let before = before.flat_map(|r| r.text.chars().rev()).filter(kept);
+                let after = runs[i + 1..].iter().filter(shown);
+                let after = after.flat_map(|r| r.text.chars()).filter(kept);
                 let touches = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '*');
                 let left = lead.is_empty() && touches(before.clone().next());
                 let right = tail.is_empty() && touches(after.clone().next());
