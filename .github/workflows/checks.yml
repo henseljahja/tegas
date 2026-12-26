@@ -184,6 +184,23 @@ jobs:
           echo "Hello." > bad/wrong.tegas
           if [ "$RUNNER_OS" = Windows ]; then url="file:///$(cygpath -m "$PWD/files")"; else url="file://$PWD/files"; fi
           echo "TEGAS_DOWNLOAD_URL=$url" >> "$GITHUB_ENV"
+      # The lines of the README, with the download taken from the folder.
+      - name: the Windows download of the README
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $code = ((Get-Content README.md -Raw) -split '```powershell')[1].Split('```')[0]
+          $files = Join-Path $PWD files
+          function Invoke-WebRequest($Uri, [string]$OutFile) { Copy-Item (Join-Path $files (Split-Path $Uri -Leaf)) $OutFile }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/download" | Out-Null
+          Set-Location "$env:RUNNER_TEMP/download"
+          Invoke-Expression $code
+          ./tegas.exe --version
+          Remove-Item tegas.exe, SHA256SUMS
+          Add-Content (Join-Path $files tegas-windows-x86_64.exe) x -NoNewline
+          try { Invoke-Expression $code; $refused = $false } catch { $refused = "$_" -like '*wrong SHA-256*' }
+          if (-not $refused -or (Test-Path tegas.exe)) { throw 'a changed file was not refused' }
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE "target/debug/tegas.exe") (Join-Path $files tegas-windows-x86_64.exe)
       - name: right documents pass
         uses: ./
         with:
