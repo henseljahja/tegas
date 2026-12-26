@@ -1,0 +1,70 @@
+---
+format: 1
+profile: quotation@1.0
+title: Quotation for the school library refit
+lang: en
+number: SJ-Q-2027-014
+date: 2027-03-02
+seller: Sample Joinery, 7 Sample Yard, Mill Town
+buyer: Example Hill School, 30 Sample Avenue, Mill Town
+total: USD 28448
+---
+
+## Items
+
+| Item {text}                                 | ID {id optional} | Kind {enum:line-kind optional} | Qty {count optional} | Unit price {money optional} | Amount {money sum} |
+|---------------------------------------------|------------------|--------------------------------|----------------------|-----------------------------|--------------------|
+| Wall shelving unit                          | RR-01            | item                           | 14                   | USD 420                     | USD 5880           |
+| Low display shelf                           | RR-02            | item                           | 6                    | USD 185                     | USD 1110           |
+| Reading table for four                      | RR-03            | item                           | 8                    | USD 310                     | USD 2480           |
+| Chair                                       | RR-04            | item                           | 40                   | USD 48.50                   | USD 1940           |
+| Bean bag                                    | RR-05            | item                           | 10                   | USD 65                      | USD 650            |
+| Carpet tiles, per box                       | RR-06            | item                           | 24                   | USD 72                      | USD 1728           |
+| Window bench                                | RR-07            | item                           | 3                    | USD 540                     | USD 1620           |
+| Notice board                                | RR-08            | item                           | 2                    | USD 95                      | USD 190            |
+| Magazine rack                               | RR-09            | item                           | 2                    | USD 130                     | USD 260            |
+| Reading lamp                                | RR-10            | item                           | 8                    | USD 39                      | USD 312            |
+| [Subtotal: reading room]{subtotal}          |                  |                                |                      |                             | USD 16170          |
+| Issue desk                                  | FD-01            | item                           | 1                    | USD 1850                    | USD 1850           |
+| Returns trolley                             | FD-02            | item                           | 3                    | USD 215                     | USD 645            |
+| Office chair                                | FD-03            | item                           | 2                    | USD 160                     | USD 320            |
+| Filing cabinet                              | FD-04            | item                           | 2                    | USD 145                     | USD 290            |
+| Lockable cupboard                           | FD-05            | item                           | 4                    | USD 230                     | USD 920            |
+| Book stool                                  | FD-06            | item                           | 4                    | USD 28                      | USD 112            |
+| Sign set                                    | FD-07            | item                           | 1                    | USD 260                     | USD 260            |
+| Cash and key box                            | FD-08            | item                           | 1                    | USD 75                      | USD 75             |
+| [Subtotal: front desk and office]{subtotal} |                  |                                |                      |                             | USD 4472           |
+| Computer bench                              | CC-01            | item                           | 4                    | USD 275                     | USD 1100           |
+| Stool with back                             | CC-02            | item                           | 8                    | USD 62                      | USD 496            |
+| Cable tray                                  | CC-03            | item                           | 4                    | USD 42                      | USD 168            |
+| Socket strip                                | CC-04            | item                           | 8                    | USD 18                      | USD 144            |
+| Screen divider                              | CC-05            | item                           | 6                    | USD 88                      | USD 528            |
+| Printer stand                               | CC-06            | item                           | 1                    | USD 190                     | USD 190            |
+| [Subtotal: computer corner]{subtotal}       |                  |                                |                      |                             | USD 2626           |
+| Removal of the old shelves                  | WK-01            | item                           | 1                    | USD 900                     | USD 900            |
+| Wall repair and paint, per wall             | WK-02            | item                           | 4                    | USD 350                     | USD 1400           |
+| Delivery                                    | WK-03            | item                           | 2                    | USD 240                     | USD 480            |
+| Assembly, per day                           | WK-04            | item                           | 5                    | USD 480                     | USD 2400           |
+| [Subtotal: work]{subtotal}                  |                  |                                |                      |                             | USD 5180           |
+| [Total]{total}                              |                  |                                |                      |                             | USD 28448          |
+
+## Terms
+
+Half of the total is paid when the order is placed. The rest is paid after the handover.
+
+The work takes 6 weeks from the order. A colleague's site note says 8 weeks. Which of the two is right is not yet checked.
+
+The quotation stays valid until around mid April. The exact last day is not given.
+
+## Signers
+
+| Name {text}  | Organisation {text} | Email {email optional} | Role {enum:signer-role} |
+|--------------|---------------------|------------------------|-------------------------|
+| Tom Sample   | Sample Joinery      | tom@joinery.example    | prepared-by             |
+| Grace Contoh | Example Hill School |                        | accepted-by             |
+
+## Open questions
+
+- The work duration is 6 weeks from the order in the source, and 8 weeks in a colleague's site note. The source does not say which is right.
+- The day the quotation is valid until is not given. The source says "around mid April".
+- The email of Grace Contoh is not given yet.

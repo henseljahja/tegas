@@ -1,0 +1,77 @@
+---
+format: 1
+profile: invoice@1.0
+title: Tagihan INV/SP/2027/0047
+lang: id
+number: INV/SP/2027/0047
+date: 2027-01-05
+seller: PT Sampel Perlengkapan
+seller-address: Jalan Contoh 40, Surabaya
+seller-country: ID
+buyer: Hotel Contoh Lestari
+buyer-address: Jalan Sampel 2, Malang
+buyer-country: ID
+payment-method: transfer
+total: IDR 243300900
+---
+
+## Daftar Barang {#items}
+
+Tagihan ini mengacu pada pesanan PO/HCL/2026/118.
+
+| Jenis {enum:line-kind optional #kind} | ID {id optional} | Barang {text optional #item}  | Jumlah {count optional #qty} | Harga Satuan {money optional #unit-price} | Nilai {money sum #amount} |
+|---------------------------------------|------------------|-------------------------------|------------------------------|-------------------------------------------|---------------------------|
+| item                                  | K-01             | Seprai ukuran besar (lembar)  | 60                           | IDR 185000                                | IDR 11100000              |
+| item                                  | K-02             | Sarung bantal                 | 220                          | IDR 35000                                 | IDR 7700000               |
+| item                                  | K-03             | Selimut                       | 60                           | IDR 225000                                | IDR 13500000              |
+| item                                  | K-04             | Bantal                        | 120                          | IDR 95000                                 | IDR 11400000              |
+| item                                  | K-05             | Guling (buah)                 | 60                           | IDR 85000                                 | IDR 5100000               |
+| item                                  | K-06             | Pelindung kasur               | 60                           | IDR 140000                                | IDR 8400000               |
+| item                                  | K-07             | Handuk mandi                  | 200                          | IDR 72500                                 | IDR 14500000              |
+| item                                  | K-08             | Handuk tangan                 | 200                          | IDR 28000                                 | IDR 5600000               |
+| item                                  | K-09             | Keset kamar mandi             | 80                           | IDR 45000                                 | IDR 3600000               |
+| item                                  | K-10             | Gantungan baju                | 600                          | IDR 9500                                  | IDR 5700000               |
+| item                                  | K-11             | Tempat sampah kamar           | 60                           | IDR 65000                                 | IDR 3900000               |
+| [Subtotal kamar tidur]{subtotal}      |                  |                               |                              |                                           | IDR 90500000              |
+| item                                  | R-01             | Piring makan                  | 300                          | IDR 32000                                 | IDR 9600000               |
+| item                                  | R-02             | Piring kecil                  | 300                          | IDR 21000                                 | IDR 6300000               |
+| item                                  | R-03             | Mangkuk sup                   | 200                          | IDR 24000                                 | IDR 4800000               |
+| item                                  | R-04             | Gelas air                     | 400                          | IDR 15500                                 | IDR 6200000               |
+| item                                  | R-05             | Cangkir dan tatakan (set)     | 200                          | IDR 38000                                 | IDR 7600000               |
+| item                                  | R-06             | Sendok                        | 400                          | IDR 8000                                  | IDR 3200000               |
+| item                                  | R-07             | Garpu                         | 400                          | IDR 8000                                  | IDR 3200000               |
+| item                                  | R-08             | Pisau makan                   | 250                          | IDR 11000                                 | IDR 2750000               |
+| item                                  | R-09             | Taplak meja                   | 80                           | IDR 120000                                | IDR 9600000               |
+| item                                  | R-10             | Serbet kain                   | 500                          | IDR 12000                                 | IDR 6000000               |
+| item                                  | R-11             | Pemanas saji                  | 12                           | IDR 1350000                               | IDR 16200000              |
+| [Subtotal restoran]{subtotal}         |                  |                               |                              |                                           | IDR 75450000              |
+| item                                  | D-01             | Panci besar                   | 8                            | IDR 675000                                | IDR 5400000               |
+| item                                  | D-02             | Wajan                         | 10                           | IDR 310000                                | IDR 3100000               |
+| item                                  | D-03             | Talenan                       | 24                           | IDR 85000                                 | IDR 2040000               |
+| item                                  | D-04             | Pisau dapur                   | 30                           | IDR 125000                                | IDR 3750000               |
+| item                                  | D-05             | Rak piring                    | 6                            | IDR 1750000                               | IDR 10500000              |
+| item                                  | D-06             | Troli saji                    | 4                            | IDR 2400000                               | IDR 9600000               |
+| item                                  | D-07             | Troli linen                   | 6                            | IDR 1850000                               | IDR 11100000              |
+| item                                  | D-08             | Ember pel dengan pemeras      | 15                           | IDR 210000                                | IDR 3150000               |
+| item                                  | D-09             | Papan peringatan lantai basah | 20                           | IDR 55000                                 | IDR 1100000               |
+| shipping                              | D-10             | Jasa antar dan bongkar        | 1                            | IDR 3500000                               | IDR 3500000               |
+| [Subtotal dapur dan umum]{subtotal}   |                  |                               |                              |                                           | IDR 53240000              |
+| tax                                   |                  | PPN 11%                       |                              |                                           | IDR 24110900              |
+| [Total]{total}                        |                  |                               |                              |                                           | IDR 243300900             |
+
+## Pembayaran {#payment}
+
+Pembayaran dilakukan melalui transfer bank. Nomor rekening dan tanggal jatuh tempo belum ditetapkan.
+
+## Penanda Tangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Email {email #email}      | Peran {enum:signer-role #role} |
+|-------------------|---------------------------------|---------------------------|--------------------------------|
+| Lina Sampel       | PT Sampel Perlengkapan          | lina@perlengkapan.example | issued-by                      |
+| Arif Contoh       | Hotel Contoh Lestari            | arif@hotellestari.example | approved-by                    |
+
+## Pertanyaan Terbuka
+
+- Nomor rekening bank belum diterima dari bagian keuangan.
+- Tanggal jatuh tempo pasti belum ada. Perkiraannya akhir Januari, menunggu kabar dari bagian keuangan.
+- Menurut pihak hotel, nilai pesanan PO/HCL/2026/118 adalah IDR 235000000 termasuk pajak, sedangkan hitungan dari baris barang adalah IDR 243300900 termasuk PPN 11%. Selisihnya IDR 8300900.

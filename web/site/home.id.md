@@ -1,5 +1,5 @@
 ---
-source-hash: 102ba07bfd10f488
+source-hash: c5320e6cf9a8197e
 title: Tegas: format dokumen yang diperiksa dan bisa ditandatangani
 description: Tegas adalah format dokumen bertipe yang ketat dan terbaca seperti Markdown. Diperiksa sekali, diekspor ke banyak format, dan ditandatangani dengan login Anda sendiri.
 headline: Satu sumber yang diperiksa untuk semua keluaran, dan bisa ditandatangani.

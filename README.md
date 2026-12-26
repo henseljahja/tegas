@@ -226,7 +226,7 @@ Tegas itself uses the network only in `seal`, `sign`, `reject`, `trust add` and 
 
 ## Not proven yet
 
-- **Tegas does not claim to make AI more accurate.** In our own [test](bench/RESULTS.md), documents written in Tegas had more errors than plain Markdown or checked JSON. The checks still refuse a wrong table total, whoever wrote it.
+- **Tegas does not claim to make AI more accurate.** In our own [test](bench/RESULTS.md), documents written in Tegas had more errors than plain Markdown or checked JSON. In a small [second test](bench/second/RESULTS.md) with a new [guide](skills/tegas/SKILL.md) they had fewer than Markdown, but the author of the guide also wrote the test, and each task ran once. The checks still refuse a wrong table total, whoever wrote it.
 - Signatures are previews. Do not use them for real sign-offs.
 - No lawyer has reviewed this. Tegas makes no legal claim.
 - No outside security review has been done.

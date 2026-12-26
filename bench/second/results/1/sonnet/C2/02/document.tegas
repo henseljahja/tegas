@@ -1,0 +1,65 @@
+---
+format: 1
+profile: sprint@1.0
+title: Laporan Sprint 18 Tim Gudang Pintar
+lang: id
+team: Gudang Pintar
+sprint: 18
+period: 2027-01-04/2027-01-15
+---
+
+## Tujuan {#goal}
+
+Barang masuk bisa dipindai dan langsung tercatat di rak yang benar.
+
+## Ringkasan {#summary}
+
+Total poin seluruh butir adalah 135. Sebanyak 91 poin selesai, 31 poin belum selesai, 11 poin dibatalkan, dan 2 poin (GP-211) belum dipastikan statusnya.
+
+## Butir pekerjaan {#items}
+
+Butir GP-1xx adalah jalur penerimaan barang, GP-2xx jalur rak dan stok, dan GP-3xx jalur laporan dan akun.
+
+| ID {id #id}                                  | Cerita {text #story}                     | Poin {count sum #points} | Status {enum:item-status #status} | Alasan {text optional #reason}             |
+|----------------------------------------------|------------------------------------------|--------------------------|-----------------------------------|--------------------------------------------|
+| GP-101                                       | Pindai kode batang di pintu masuk        | 5                        | done                              |                                            |
+| GP-102                                       | Cetak label rak                          | 3                        | done                              |                                            |
+| GP-103                                       | Catat barang rusak dengan foto           | 5                        | done                              |                                            |
+| GP-104                                       | Cocokkan barang dengan pesanan pembelian | 13                       | done                              |                                            |
+| GP-105                                       | Peringatan jumlah kurang                 | 3                        | done                              |                                            |
+| GP-106                                       | Penerimaan sebagian                      | 5                        | not-done                          | Menunggu aturan dari bagian pembelian      |
+| GP-107                                       | Pindai satu palet sekaligus              | 13                       | not-done                          | Pemindai baru belum datang                 |
+| GP-108                                       | Riwayat penerimaan per hari              | 2                        | done                              |                                            |
+| GP-109                                       | Tanda tangan sopir di layar              | 3                        | done                              |                                            |
+| GP-110                                       | Barang titipan dipisah dari stok sendiri | 5                        | done                              |                                            |
+| [Subtotal jalur penerimaan barang]{subtotal} |                                          | 57                       |                                   |                                            |
+| GP-201                                       | Saran rak kosong terdekat                | 8                        | done                              |                                            |
+| GP-202                                       | Pindah barang antar rak                  | 5                        | done                              |                                            |
+| GP-203                                       | Hitung stok per rak                      | 5                        | not-done                          | Hasil hitung rak ganda masih salah         |
+| GP-204                                       | Kunci rak saat sedang dihitung           | 3                        | not-done                          |                                            |
+| GP-205                                       | Barang kedaluwarsa tampil paling atas    | 5                        | done                              |                                            |
+| GP-206                                       | Batas berat per rak                      | 3                        | done                              |                                            |
+| GP-207                                       | Cetak ulang label yang rusak             | 1                        | done                              |                                            |
+| GP-208                                       | Peta rak di layar                        | 8                        | dropped                           | Kepala gudang minta pakai denah cetak saja |
+| GP-209                                       | Stok minimum per barang                  | 3                        | done                              |                                            |
+| GP-210                                       | Selisih hitung perlu persetujuan atasan  | 5                        | done                              |                                            |
+| GP-211                                       | Riwayat perpindahan barang               | 2                        |                                   |                                            |
+| [Subtotal jalur rak dan stok]{subtotal}      |                                          | 48                       |                                   |                                            |
+| GP-301                                       | Laporan barang masuk mingguan            | 3                        | done                              |                                            |
+| GP-302                                       | Unduh laporan ke lembar kerja            | 2                        | done                              |                                            |
+| GP-303                                       | Peran petugas dan kepala gudang          | 5                        | done                              |                                            |
+| GP-304                                       | Ganti kata sandi sendiri                 | 1                        | done                              |                                            |
+| GP-305                                       | Keluar otomatis setelah 15 menit diam    | 2                        | done                              |                                            |
+| GP-306                                       | Ringkasan stok di halaman depan          | 5                        | not-done                          | Datanya masih lambat dimuat                |
+| GP-307                                       | Kirim laporan lewat surel tiap Senin     | 3                        | dropped                           | Belum ada server surel                     |
+| GP-308                                       | Catatan siapa mengubah apa               | 5                        | done                              |                                            |
+| GP-309                                       | Bahasa Inggris untuk auditor             | 2                        | done                              |                                            |
+| GP-310                                       | Cari barang dengan nama atau kode        | 2                        | done                              |                                            |
+| [Subtotal jalur laporan dan akun]{subtotal}  |                                          | 30                       |                                   |                                            |
+| [Total]{total}                               |                                          | 135                      |                                   |                                            |
+
+## Pertanyaan terbuka
+
+- Status GP-211 belum dipastikan: Bagus mengatakan sudah selesai, sedangkan Dewi mengatakan belum selesai karena belum diuji.
+- Alasan GP-204 belum selesai tidak disebutkan.
+- Di rapat penutupan, Sari menyebut total sprint 140 poin, tetapi jumlah butir setelah koreksi GP-104 dan GP-309 adalah 135 poin.

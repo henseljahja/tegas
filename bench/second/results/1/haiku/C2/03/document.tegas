@@ -1,0 +1,91 @@
+---
+format: 1
+profile: contract@1.0
+title: Clinic records system contract
+lang: en
+number: 2027/ER/031
+date: 2027-02-08
+effective-date: 2027-03-01
+end-date: 2028-02-28
+value: USD 82500
+---
+
+## Parties
+
+| Name {text}          | Role {text} | Address {text}                 | Representative {text}                                                                       |
+|----------------------|-------------|--------------------------------|---------------------------------------------------------------------------------------------|
+| Example River Clinic | Client      | 4 Sample Quay, Dock Town       | Not agreed. The clinic's board has not said who represents the clinic (see Open questions). |
+| Sample Ledger Works  | Supplier    | 19 Sample Hill Road, Dock Town | Ana Sample, Director                                                                        |
+
+## Definitions
+
+"[System]{term}" means the patient records and booking software that the supplier builds under this contract.
+
+"[Go-live]{term}" means the first day the clinic uses the System with real patients.
+
+## Scope
+
+The supplier builds the [System]{ref}, moves the old records over, trains the staff, and supports the [System]{ref} after [Go-live]{ref}. Hardware and the internet line are not part of this contract.
+
+## Payment
+
+Each payment falls due when the clinic accepts that milestone.
+
+| ID {id}                      | Milestone {text}                    | Amount {money sum} |
+|------------------------------|-------------------------------------|--------------------|
+| M-01                         | Kick-off and plan                   | USD 2000           |
+| M-02                         | Workflow study                      | USD 3500           |
+| M-03                         | Screen designs                      | USD 4200           |
+| M-04                         | Data model                          | USD 2800           |
+| M-05                         | Test server                         | USD 1500           |
+| M-06                         | Security review of the design       | USD 2250           |
+| M-07                         | Design sign-off                     | USD 1000           |
+| [Phase 1 subtotal]{subtotal} |                                     | USD 17250          |
+| M-08                         | Patient register                    | USD 6500           |
+| M-09                         | Booking calendar                    | USD 6300           |
+| M-10                         | Visit notes                         | USD 7200           |
+| M-11                         | Prescriptions                       | USD 4800           |
+| M-12                         | Lab results                         | USD 3900           |
+| M-13                         | Billing                             | USD 5400           |
+| M-14                         | Reports                             | USD 2600           |
+| M-15                         | Roles and audit log                 | USD 2400           |
+| M-16                         | SMS reminders                       | USD 1350           |
+| M-17                         | Record import tool                  | USD 3100           |
+| [Phase 2 subtotal]{subtotal} |                                     | USD 43550          |
+| M-18                         | Data cleaning                       | USD 2700           |
+| M-19                         | Data move and check                 | USD 4400           |
+| M-20                         | Staff training, round 1             | USD 1500           |
+| M-21                         | Staff training, round 2             | USD 1500           |
+| M-22                         | Go-live week                        | USD 3200           |
+| M-23                         | Support, months 1 to 3              | USD 3600           |
+| M-24                         | Support, months 4 to 6              | USD 3600           |
+| M-25                         | Handover of source code and manuals | USD 1200           |
+| [Phase 3 subtotal]{subtotal} |                                     | USD 21700          |
+| [Contract total]{total}      |                                     | USD 82500          |
+
+## Term
+
+The contract runs from 1 March 2027 to 28 February 2028.
+
+## Termination
+
+Either side may end the contract with [60 days]{span} written notice. The clinic then pays for the milestones it has accepted.
+
+## Disputes
+
+The source does not say how disputes are settled.
+
+## Signers
+
+| Name {text}    | Organisation {text}  | Email {email}            |
+|----------------|----------------------|--------------------------|
+| Ana Sample     | Sample Ledger Works  | ana@ledgerworks.example  |
+| Dr Ravi Contoh | Example River Clinic | ravi@riverclinic.example |
+
+## Open questions
+
+- The clinic's purchase note gives the contract value as USD 79000. The milestones in this document add up to USD 82500. The source does not say which figure is right, so the value is set to the sum of the milestones.
+- The clinic's representative in the contract is not named. The source says Dr Ravi Contoh signs, but the clinic's board has not said who represents the clinic in the contract.
+- The capacity in which Dr Ravi Contoh signs for the clinic is not given.
+- The source does not give the governing law.
+- The source does not say how disputes are settled.

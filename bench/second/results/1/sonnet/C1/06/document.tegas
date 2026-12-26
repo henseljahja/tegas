@@ -1,0 +1,76 @@
+---
+format: 1
+profile: uat@1.0
+title: Laporan UAT Aplikasi Presensi Karyawan
+lang: id
+client: PT Contoh Tekstil
+vendor: CV Sampel Digital
+project: Aplikasi presensi karyawan
+version: 2.3.0
+date: 2027-02-08
+period: 2027-02-01/2027-02-05
+---
+
+## Ringkasan {#summary}
+
+Uji penerimaan aplikasi presensi karyawan versi 2.3.0 mencakup 28 skenario: 21 lulus, 4 gagal (PR-05, PR-07, PR-13, PR-18), 1 terblokir (PR-22), dan 2 belum dijalankan (PR-15, PR-28).
+
+Ada 5 temuan: 1 kritis, 2 tinggi, 1 sedang, dan 1 rendah.
+
+## Hasil uji {#results}
+
+| ID {id} | Bagian {text}    | Skenario {text #scenario}                 | Harapan {text #expected}               | Aktual {text #actual}                                          | Hasil {enum:result #result} | Bukti {evidence list optional #evidence} |
+|---------|------------------|-------------------------------------------|----------------------------------------|----------------------------------------------------------------|-----------------------------|------------------------------------------|
+| PR-01   | Masuk dan pulang | Absen masuk dengan lokasi di dalam pabrik | Tercatat                               | Sesuai harapan                                                 | pass                        | masuk.png                                |
+| PR-02   | Masuk dan pulang | Absen di luar pabrik                      | Ditolak                                | Sesuai harapan                                                 | pass                        | luar-area.png                            |
+| PR-03   | Masuk dan pulang | Absen pulang                              | Jam kerja terhitung                    | Sesuai harapan                                                 | pass                        | pulang.png                               |
+| PR-04   | Masuk dan pulang | Absen dua kali                            | Hanya dihitung sekali                  | Sesuai harapan                                                 | pass                        | ganda.png                                |
+| PR-05   | Masuk dan pulang | Absen tanpa sinyal                        | Disimpan lalu dikirim                  | Data hilang setelah aplikasi ditutup                           | fail                        | tanpa-sinyal.log                         |
+| PR-06   | Masuk dan pulang | Foto wajah saat absen                     | Foto wajah diambil                     | Sesuai harapan                                                 | pass                        | wajah.png                                |
+| PR-07   | Masuk dan pulang | Shift malam yang lewat tengah malam       | Dihitung satu hari kerja               | Terpecah jadi dua hari                                         | fail                        | shift-malam.png                          |
+| PR-08   | Masuk dan pulang | Terlambat lebih dari 10 menit             | Diberi tanda                           | Sesuai harapan                                                 | pass                        | terlambat.png                            |
+| PR-09   | Cuti dan izin    | Ajukan cuti                               | Atasan dapat pemberitahuan             | Sesuai harapan                                                 | pass                        | ajukan-cuti.png                          |
+| PR-10   | Cuti dan izin    | Atasan menyetujui cuti                    | Sisa cuti berkurang                    | Sesuai harapan                                                 | pass                        | setuju-cuti.png                          |
+| PR-11   | Cuti dan izin    | Atasan menolak cuti                       | Cuti ditolak dengan alasan             | Sesuai harapan                                                 | pass                        | tolak-cuti.png                           |
+| PR-12   | Cuti dan izin    | Izin sakit                                | Surat dokter dapat diunggah            | Sesuai harapan                                                 | pass                        | surat-sakit.pdf                          |
+| PR-13   | Cuti dan izin    | Cuti melebihi sisa                        | Ditolak                                | Pada uji ulang sisa cuti jadi minus                            | fail                        | cuti-minus.png                           |
+| PR-14   | Cuti dan izin    | Batalkan pengajuan sebelum disetujui      | Pengajuan batal                        | Sesuai harapan                                                 | pass                        | batal-cuti.png                           |
+| PR-15   | Cuti dan izin    | Cuti bersama                              | Diisi massal oleh HRD                  | Belum dijalankan: daftar cuti bersama 2027 belum dikirim klien | not-run                     |                                          |
+| PR-16   | Lembur           | Ajukan lembur sebelum jam pulang          | Lembur dapat diajukan                  | Sesuai harapan                                                 | pass                        | ajukan-lembur.png                        |
+| PR-17   | Lembur           | Lembur tanpa persetujuan                  | Tidak dihitung                         | Sesuai harapan                                                 | pass                        | lembur-tanpa-izin.png                    |
+| PR-18   | Lembur           | Upah lembur hari libur                    | Dua kali lipat                         | Hanya dihitung 1,5 kali                                        | fail                        | lembur-libur.csv                         |
+| PR-19   | Lembur           | Batas lembur 4 jam per hari               | Diperingatkan                          | Sesuai harapan                                                 | pass                        | batas-lembur.png                         |
+| PR-20   | Laporan dan akun | Rekap bulanan                             | Rekap tersedia per bagian              | Sesuai harapan                                                 | pass                        | rekap-bagian.pdf                         |
+| PR-21   | Laporan dan akun | Unduh rekap untuk penggajian              | Rekap dapat diunduh                    | Sesuai harapan                                                 | pass                        | gaji-januari.csv                         |
+| PR-22   | Laporan dan akun | Sambungan ke program penggajian           | Tersambung                             | Terblokir: akses ke server penggajian belum diberikan          | blocked                     |                                          |
+| PR-23   | Laporan dan akun | Akses data karyawan                       | Karyawan hanya melihat datanya sendiri | Sesuai harapan                                                 | pass                        | hak-akses.png                            |
+| PR-24   | Laporan dan akun | HRD mengubah jam absen                    | Jam berubah dengan catatan alasan      | Sesuai harapan                                                 | pass                        | ubah-jam.png                             |
+| PR-25   | Laporan dan akun | Hapus riwayat perubahan                   | Riwayat tidak bisa dihapus             | Sesuai harapan                                                 | pass                        | riwayat.png                              |
+| PR-26   | Laporan dan akun | Akun karyawan keluar                      | Akun dinonaktifkan                     | Sesuai harapan                                                 | pass                        |                                          |
+| PR-27   | Laporan dan akun | Ganti ponsel                              | Perlu persetujuan HRD                  | Sesuai harapan                                                 | pass                        | ganti-ponsel.png                         |
+| PR-28   | Laporan dan akun | Uji beban absen                           | 500 orang absen dalam 10 menit         | Belum dijalankan                                               | not-run                     |                                          |
+
+## Temuan {#defects}
+
+| ID {id} | Uji {ref #test} | Uraian {text}                                          | Tingkat {enum:severity #severity} | Status {enum:defect-status optional #status} |
+|---------|-----------------|--------------------------------------------------------|-----------------------------------|----------------------------------------------|
+| TM-01   | PR-05           | Data absen tanpa sinyal hilang                         | critical                          | open                                         |
+| TM-02   | PR-07           | Shift malam terpecah                                   | high                              |                                              |
+| TM-03   | PR-18           | Upah lembur hari libur salah                           | high                              | open                                         |
+| TM-04   | PR-01           | Tombol absen tertutup di layar kecil                   | low                               | deferred                                     |
+| TM-05   | PR-13           | Cuti melebihi sisa tidak ditolak, sisa cuti jadi minus | medium                            | open                                         |
+
+Perbaikan TM-01 rencananya dikirim sekitar pertengahan Februari.
+
+## Penanda tangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Email {email optional #email} | Jabatan {text} |
+|-------------------|---------------------------------|-------------------------------|----------------|
+| Bayu Sampel       | CV Sampel Digital               | bayu@digital.example          | Manajer proyek |
+| Ibu Ratna Contoh  | PT Contoh Tekstil               |                               | Kepala HRD     |
+
+## Pertanyaan terbuka {#open-questions}
+
+- Status TM-02 bertentangan: tim CV Sampel Digital menandai sudah diperbaiki, tetapi Ibu Ratna menyatakan di perangkatnya masih terbuka. Belum dicek ulang, sehingga status dikosongkan.
+- Bukti PR-26 tidak sempat disimpan.
+- Surel Ibu Ratna Contoh belum dicatat.

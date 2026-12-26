@@ -1,0 +1,72 @@
+---
+format: 1
+profile: quotation@1.0
+title: Quotation for the school library refit
+lang: en
+number: SJ-Q-2027-014
+date: 2027-03-02
+seller: Sample Joinery
+seller-address: 7 Sample Yard, Mill Town
+buyer: Example Hill School
+buyer-address: 30 Sample Avenue, Mill Town
+total: USD 28448
+---
+
+## Items
+
+All prices are in US dollars. The areas are Reading room (RR), Front desk and office (FD), Computer corner (CC) and Work (WK).
+
+| Kind {enum:line-kind}                      | ID {id} | Item {text}                     | Qty {count} | Unit price {money} | Amount {money sum} |
+|--------------------------------------------|---------|---------------------------------|-------------|--------------------|--------------------|
+| item                                       | RR-01   | Wall shelving unit              | 14          | USD 420            | USD 5880           |
+| item                                       | RR-02   | Low display shelf               | 6           | USD 185            | USD 1110           |
+| item                                       | RR-03   | Reading table for four          | 8           | USD 310            | USD 2480           |
+| item                                       | RR-04   | Chair                           | 40          | USD 48.50          | USD 1940           |
+| item                                       | RR-05   | Bean bag                        | 10          | USD 65             | USD 650            |
+| item                                       | RR-06   | Carpet tiles, per box           | 24          | USD 72             | USD 1728           |
+| item                                       | RR-07   | Window bench                    | 3           | USD 540            | USD 1620           |
+| item                                       | RR-08   | Notice board                    | 2           | USD 95             | USD 190            |
+| item                                       | RR-09   | Magazine rack                   | 2           | USD 130            | USD 260            |
+| item                                       | RR-10   | Reading lamp                    | 8           | USD 39             | USD 312            |
+| [Subtotal Reading room]{subtotal}          |         |                                 |             |                    | USD 16170          |
+| item                                       | FD-01   | Issue desk                      | 1           | USD 1850           | USD 1850           |
+| item                                       | FD-02   | Returns trolley                 | 3           | USD 215            | USD 645            |
+| item                                       | FD-03   | Office chair                    | 2           | USD 160            | USD 320            |
+| item                                       | FD-04   | Filing cabinet                  | 2           | USD 145            | USD 290            |
+| item                                       | FD-05   | Lockable cupboard               | 4           | USD 230            | USD 920            |
+| item                                       | FD-06   | Book stool                      | 4           | USD 28             | USD 112            |
+| item                                       | FD-07   | Sign set                        | 1           | USD 260            | USD 260            |
+| item                                       | FD-08   | Cash and key box                | 1           | USD 75             | USD 75             |
+| [Subtotal Front desk and office]{subtotal} |         |                                 |             |                    | USD 4472           |
+| item                                       | CC-01   | Computer bench                  | 4           | USD 275            | USD 1100           |
+| item                                       | CC-02   | Stool with back                 | 8           | USD 62             | USD 496            |
+| item                                       | CC-03   | Cable tray                      | 4           | USD 42             | USD 168            |
+| item                                       | CC-04   | Socket strip                    | 8           | USD 18             | USD 144            |
+| item                                       | CC-05   | Screen divider                  | 6           | USD 88             | USD 528            |
+| item                                       | CC-06   | Printer stand                   | 1           | USD 190            | USD 190            |
+| [Subtotal Computer corner]{subtotal}       |         |                                 |             |                    | USD 2626           |
+| other                                      | WK-01   | Removal of the old shelves      | 1           | USD 900            | USD 900            |
+| other                                      | WK-02   | Wall repair and paint, per wall | 4           | USD 350            | USD 1400           |
+| shipping                                   | WK-03   | Delivery                        | 2           | USD 240            | USD 480            |
+| other                                      | WK-04   | Assembly, per day               | 5           | USD 480            | USD 2400           |
+| [Subtotal Work]{subtotal}                  |         |                                 |             |                    | USD 5180           |
+| [Total]{total}                             |         |                                 |             |                    | USD 28448          |
+
+## Terms
+
+- Half is paid when the order is placed, the rest after the handover.
+- The time for the work, counted from the order, is to be confirmed (see Open questions).
+- The quotation stays valid until around mid April 2027.
+
+## Signers
+
+| Name {text}                | Organisation {text} | Email {email optional} | Role {enum:signer-role} |
+|----------------------------|---------------------|------------------------|-------------------------|
+| Tom Sample                 | Sample Joinery      | tom@joinery.example    | prepared-by             |
+| Grace Contoh, head teacher | Example Hill School |                        | accepted-by             |
+
+## Open questions
+
+- How long does the work take from the order? The brief says 6 weeks, but a colleague's site note says 8 weeks. It has not been checked which is right.
+- What is the exact last day of validity? The brief only says around mid April, so the valid-until date is left empty.
+- What is Grace Contoh's email? It is still to come.

@@ -1,0 +1,92 @@
+---
+format: 1
+profile: contract@1.0
+title: Perjanjian sewa dan pengelolaan mesin fotokopi
+lang: id
+number: 009/SM/KSB/2027
+date: 2027-01-20
+effective-date: 2027-02-01
+value: IDR 94400000
+---
+
+## Para pihak {#parties}
+
+| Peran {text #role} | Nama {text #name}     | Alamat {text #address}      | Diwakili oleh {text #representative} |
+|--------------------|-----------------------|-----------------------------|--------------------------------------|
+| Penyewa            | Yayasan Contoh Pelita | Jalan Contoh 17, Yogyakarta | Ibu Wulan Contoh, Ketua              |
+| Pemberi sewa       | CV Sampel Mandiri     | Jalan Sampel 5, Sleman      | Bapak Eko Sampel, Direktur           |
+
+## Istilah {#definitions}
+
+"Mesin" adalah tiga mesin fotokopi multifungsi yang disewakan.
+
+"Lembar Gratis" adalah 6000 lembar per bulan untuk ketiga mesin bersama.
+
+## Lingkup {#scope}
+
+Lingkup meliputi pemasangan, sewa, toner, servis berkala dan perbaikan. Kertas disediakan oleh penyewa. Teknisi datang paling lambat 1 hari kerja setelah laporan.
+
+Tidak disebutkan apakah toner, servis berkala dan perbaikan termasuk dalam sewa bulanan.
+
+## Jangka waktu {#term}
+
+Perjanjian mulai berlaku 1 Februari 2027 dan berlangsung [24 months]{term}. Tanggal berakhir yang disebut adalah 31 Desember 2028, lihat Pertanyaan terbuka.
+
+## Jadwal pembayaran {#payment}
+
+Sewa bulanan ditagih tiap bulan, ditambah biaya pemasangan sekali di awal. Biaya pemasangan masuk di subtotal tahun pertama.
+
+| Tahap {text #milestone}                         | Jumlah {money sum #amount} |
+|-------------------------------------------------|----------------------------|
+| B-00 pemasangan dan pelatihan, sekali di awal   | IDR 2000000                |
+| B-01 sewa bulanan tahun pertama, Februari 2027  | IDR 3600000                |
+| B-02 sewa bulanan tahun pertama, Maret 2027     | IDR 3600000                |
+| B-03 sewa bulanan tahun pertama, April 2027     | IDR 3600000                |
+| B-04 sewa bulanan tahun pertama, Mei 2027       | IDR 3600000                |
+| B-05 sewa bulanan tahun pertama, Juni 2027      | IDR 3600000                |
+| B-06 sewa bulanan tahun pertama, Juli 2027      | IDR 3600000                |
+| B-07 sewa bulanan tahun pertama, Agustus 2027   | IDR 3600000                |
+| B-08 sewa bulanan tahun pertama, September 2027 | IDR 3600000                |
+| B-09 sewa bulanan tahun pertama, Oktober 2027   | IDR 3600000                |
+| B-10 sewa bulanan tahun pertama, November 2027  | IDR 3600000                |
+| B-11 sewa bulanan tahun pertama, Desember 2027  | IDR 3600000                |
+| B-12 sewa bulanan tahun pertama, Januari 2028   | IDR 3600000                |
+| [Subtotal tahun pertama]{subtotal}              | IDR 45200000               |
+| B-13 sewa bulanan tahun kedua, Februari 2028    | IDR 4100000                |
+| B-14 sewa bulanan tahun kedua, Maret 2028       | IDR 4100000                |
+| B-15 sewa bulanan tahun kedua, April 2028       | IDR 4100000                |
+| B-16 sewa bulanan tahun kedua, Mei 2028         | IDR 4100000                |
+| B-17 sewa bulanan tahun kedua, Juni 2028        | IDR 4100000                |
+| B-18 sewa bulanan tahun kedua, Juli 2028        | IDR 4100000                |
+| B-19 sewa bulanan tahun kedua, Agustus 2028     | IDR 4100000                |
+| B-20 sewa bulanan tahun kedua, September 2028   | IDR 4100000                |
+| B-21 sewa bulanan tahun kedua, Oktober 2028     | IDR 4100000                |
+| B-22 sewa bulanan tahun kedua, November 2028    | IDR 4100000                |
+| B-23 sewa bulanan tahun kedua, Desember 2028    | IDR 4100000                |
+| B-24 sewa bulanan tahun kedua, Januari 2029     | IDR 4100000                |
+| [Subtotal tahun kedua]{subtotal}                | IDR 49200000               |
+| [Total]{total}                                  | IDR 94400000               |
+
+## Pengakhiran {#termination}
+
+Masing-masing pihak boleh mengakhiri perjanjian dengan pemberitahuan tertulis 60 hari. Jika penyewa mengakhiri di tahun pertama, ada denda satu bulan sewa.
+
+## Penyelesaian sengketa {#disputes}
+
+Cara penyelesaian sengketa tidak diatur dalam sumber.
+
+## Penandatangan {#signers}
+
+| Nama {text #name} | Organisasi {text #organisation} | Peran {text #role}     | Surel {email #email} |
+|-------------------|---------------------------------|------------------------|----------------------|
+| Wulan Contoh      | Yayasan Contoh Pelita           | Ketua, penyewa         | wulan@pelita.example |
+| Eko Sampel        | CV Sampel Mandiri               | Direktur, pemberi sewa |                      |
+
+## Pertanyaan terbuka
+
+- Tanggal berakhir 31 Desember 2028 tidak sesuai dengan jangka 24 bulan dari 1 Februari 2027, yang berakhir Januari 2029. Jadwal juga memuat sewa sampai Januari 2029 (B-24).
+- Proposal lama menulis nilai kontrak Rp 96.000.000. Dihitung ulang dari jadwal dengan ralat, totalnya IDR 94400000.
+- Surel Bapak Eko Sampel tidak diberikan.
+- Harga lembar di luar Lembar Gratis tidak diberikan.
+- Tanggal pembayaran tiap bulan dan tanggal pembayaran biaya pemasangan tidak diberikan.
+- Denda satu bulan sewa tidak memiliki jumlah tertulis; sewa tahun pertama IDR 3600000 per bulan.

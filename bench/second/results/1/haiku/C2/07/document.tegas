@@ -1,0 +1,85 @@
+---
+format: 1
+profile: minutes@1.0
+title: Festival planning meeting
+lang: en
+date: 2027-03-15
+start: 09:30
+end: 11:45
+place: Harbour Room
+---
+
+## Attendees
+
+| Name {text}  | Organisation {text}  | Present {bool} |
+|--------------|----------------------|----------------|
+| Nadia Contoh | Example Town Council | true           |
+| Peter Contoh | Example Town Council | true           |
+| Lucy Contoh  | Example Town Council | true           |
+| Mark Sample  | Sample Events Ltd    | true           |
+| Irene Sample | Sample Events Ltd    | true           |
+| Dev Sample   | Sample Events Ltd    | true           |
+| Carla Contoh | Example Fire Service | true           |
+| Owen Sample  | Sample Events Ltd    | false          |
+
+Owen Sample was invited and did not attend.
+
+## Agenda
+
+The meeting went through the site, safety, food stalls, music, budget, publicity and volunteers.
+
+## Decisions
+
+| ID {id} | Decision {text}                                                                         |
+|---------|-----------------------------------------------------------------------------------------|
+| D-01    | The festival is on 12 and 13 June 2027.                                                 |
+| D-02    | The main site is the North Field, not the car park.                                     |
+| D-03    | Gates open at 10:00 and close at 22:00.                                                 |
+| D-04    | 36 food stalls at most. The fire lane takes the space.                                  |
+| D-05    | The stall fee is USD 135 for the weekend.                                               |
+| D-06    | No glass bottles on the site.                                                           |
+| D-07    | The budget ceiling is USD 48,000.                                                       |
+| D-08    | One stage only.                                                                         |
+| D-09    | Entry is free. Parking is USD 5.                                                        |
+| D-10    | The first aid tent is next to the main gate.                                            |
+| D-11    | Music stops at 21:30. This conflicts with the printed safety sheet, see Open questions. |
+| D-12    | Volunteers get two meals a day.                                                         |
+
+## Actions
+
+| ID {id} | Action {text}                                     | Owner {text} | Due {date optional} | Status {enum:action-status} |
+|---------|---------------------------------------------------|--------------|---------------------|-----------------------------|
+| A-01    | Send the site plan to the fire service            | Peter Contoh | 2027-03-22          | open                        |
+| A-02    | Comment on the site plan                          | Carla Contoh | 2027-04-05          | open                        |
+| A-03    | Book the stage (Mark asked for more time)         | Mark Sample  | 2027-04-02          | open                        |
+| A-04    | Open stall applications                           | Irene Sample | 2027-04-01          | open                        |
+| A-05    | Confirm the toilet hire (before 18 April)         | Lucy Contoh  |                     | open                        |
+| A-06    | Draft the poster                                  | Dev Sample   | 2027-04-09          | open                        |
+| A-07    | Present the budget to the council                 | Nadia Contoh | 2027-03-30          | done                        |
+| A-08    | Apply for the road closure                        | Peter Contoh | 2027-04-16          | open                        |
+| A-09    | Get three quotes for fencing                      | Irene Sample | 2027-04-02          | open                        |
+| A-10    | Set up the volunteer sign-up form                 | Irene Sample |                     | done                        |
+| A-11    | Ask the bus company about extra buses (mid April) | Lucy Contoh  |                     | open                        |
+| A-12    | Book the local radio spot                         | Dev Sample   | 2027-05-03          | open                        |
+| A-13    | Send the crowd limit for the North Field          | Carla Contoh | 2027-03-29          | open                        |
+| A-14    | Get the generator quote                           | Owen Sample  |                     | cancelled                   |
+| A-15    | Write to the neighbours                           | Nadia Contoh | 2027-04-30          | open                        |
+| A-16    | Arrange the litter bins (nobody took it)          |              | 2027-05-14          | open                        |
+| A-17    | Check the food hygiene papers of each stall       | Irene Sample | 2027-05-28          | open                        |
+| A-18    | Order signs                                       | Peter Contoh | 2027-05-21          | open                        |
+| A-19    | Send the running order to all                     | Mark Sample  | 2027-06-01          | open                        |
+| A-20    | Publish the programme online                      | Dev Sample   | 2027-05-24          | open                        |
+
+## Next meeting
+
+The next meeting is sometime after Easter. The date is not set.
+
+## Open questions
+
+- The next meeting date is not given: "sometime after Easter" is not a day.
+- D-11 says music stops at 21:30, but Carla's printed safety sheet says 22:00. The two versions are not resolved.
+- No crowd limit figure for the North Field was agreed. Carla will send it (A-13).
+- A-05 "before 18 April" and A-11 "mid April" are not exact days, so the due dates are empty.
+- A-16 has no owner: nobody took the litter bins action.
+- A-10 is marked done at the meeting, but the source gives no due date for it.
+- A-14 is cancelled, and the source gives no due date for it.

@@ -1,0 +1,76 @@
+---
+format: 1
+profile: uat@1.0
+title: UAT report for the ferry ticketing app
+lang: en
+client: Example Ferry Lines
+vendor: Sample Tideworks
+project: Ferry ticketing app
+version: 3.7.2
+date: 2027-01-22
+period: 2027-01-11/2027-01-20
+---
+
+## Summary
+
+Build 3.7.2 of the ferry ticketing app was tested from 11 to 20 January 2027. Of 28 tests, 21 passed, 4 failed, 1 was blocked and 2 were not run.
+
+The failed tests are FT-05 (group discount), FT-07 (e-wallet payment), FT-14 (offline scanning) and FT-22 (daily sales report). FT-17 was blocked. FT-26 and FT-28 were not run.
+
+Five defects are logged: four are open and one is fixed. The fix for DF-02 is expected sometime next week.
+
+## Results
+
+| ID {id} | Scenario {text}                                  | Expected {text}                                   | Actual {text}                                      | Result {enum:result} | Evidence {evidence list optional} |
+|---------|--------------------------------------------------|---------------------------------------------------|----------------------------------------------------|----------------------|-----------------------------------|
+| FT-01   | Buy a single adult ticket                        | A ticket with a code is issued                    | A ticket with a code was issued                    | pass                 | single-adult.png                  |
+| FT-02   | Buy a return ticket                              | Both legs are on one code                         | As expected                                        | pass                 | return.png                        |
+| FT-03   | Child fare for ages 4 to 11                      | The fare is half price                            | As expected                                        | pass                 | child-fare.png                    |
+| FT-04   | Senior fare                                      | The card number is asked for                      | As expected                                        | pass                 | senior.png                        |
+| FT-05   | Group discount                                   | A group of 10 or more gets 15% off                | The discount only showed from 11 people            | fail                 | group-discount.log                |
+| FT-06   | Pay by bank card                                 | The booking is confirmed                          | The booking was confirmed                          | pass                 | pay-card.png                      |
+| FT-07   | Pay by e-wallet                                  | The booking is confirmed                          | The second run failed: the wallet charged twice    | fail                 | wallet-double.log                 |
+| FT-08   | Declined card                                    | A clear message is shown and no booking is made   | As expected                                        | pass                 | declined.png                      |
+| FT-09   | Receipt by mail                                  | The receipt arrives by mail within 5 minutes      | As expected                                        | pass                 | receipt-mail.png                  |
+| FT-10   | Add a bicycle to a booking                       | The fee is added                                  | As expected                                        | pass                 | bicycle.png                       |
+| FT-11   | Scan a ticket on a phone screen                  | The scanner reads the ticket                      | As expected                                        | pass                 | scan-phone.png                    |
+| FT-12   | Scan a printed ticket                            | The scanner reads the ticket                      | As expected                                        | pass                 | scan-paper.png                    |
+| FT-13   | Scan a ticket twice                              | The second scan is refused                        | As expected                                        | pass                 | scan-twice.png                    |
+| FT-14   | Scanner with no network                          | The scanner works with no network and syncs later | After reconnecting, 3 scans were lost              | fail                 | offline-sync.log                  |
+| FT-15   | Gate display                                     | The display shows seats left                      | As expected                                        | pass                 | gate-seats.png                    |
+| FT-16   | Full sailing                                     | No more tickets are sold                          | As expected                                        | pass                 | full-sailing.png                  |
+| FT-17   | Board a passenger by name when the phone is dead | Crew can board the passenger by name              | Blocked: the crew tablets had not arrived          | blocked              |                                   |
+| FT-18   | Cancelled sailing                                | A message is sent to all passengers               | As expected                                        | pass                 | cancel-notice.png                 |
+| FT-19   | Refund up to 2 hours before sailing              | The ticket is refunded                            | As expected                                        | pass                 | refund.png                        |
+| FT-20   | Refund after the 2-hour limit                    | No refund is given                                | As expected                                        | pass                 | refund-limit.png                  |
+| FT-21   | Change the date of a ticket                      | The price difference is charged                   | As expected                                        | pass                 | change-date.png                   |
+| FT-22   | Daily sales report                               | The report matches the card payments              | The report was IDR 180000 short on 18 January 2027 | fail                 | sales-report.csv                  |
+| FT-23   | Manager changes a fare                           | The new fare is used from the next booking        | As expected                                        | pass                 |                                   |
+| FT-24   | Fare change without the manager role             | Staff without the role cannot change fares        | As expected                                        | pass                 | fare-role.png                     |
+| FT-25   | Export the passenger list                        | The list is exported for the harbour office       | As expected                                        | pass                 | passengers.csv                    |
+| FT-26   | App in Indonesian                                | All screens are translated                        | Not run: the translation was not delivered yet     | not-run              |                                   |
+| FT-27   | Text size at 200%                                | The app works                                     | As expected                                        | pass                 | large-text.png                    |
+| FT-28   | 1,000 bookings in one hour                       | No errors                                         | Not run: there was no load tool on site            | not-run              |                                   |
+
+## Defects
+
+| ID {id} | Test {ref} | Description {text}                      | Severity {enum:severity optional} | Status {enum:defect-status} |
+|---------|------------|-----------------------------------------|-----------------------------------|-----------------------------|
+| DF-01   | FT-05      | Group discount starts at 11 people      | medium                            | open                        |
+| DF-02   | FT-14      | Offline scans are lost                  | critical                          | open                        |
+| DF-03   | FT-22      | Sales report is short                   |                                   | open                        |
+| DF-04   | FT-01      | Ticket code is cut off on small screens | low                               | fixed                       |
+| DF-05   | FT-07      | The e-wallet charged twice              | critical                          | open                        |
+
+## Signers
+
+| Name {text}  | Organisation {text} | Role {text}        | Email {email optional}  |
+|--------------|---------------------|--------------------|-------------------------|
+| Jonas Contoh | Sample Tideworks    | Delivery lead      | jonas@tideworks.example |
+| Marta Sample | Example Ferry Lines | Operations manager |                         |
+
+## Open questions
+
+- The severity of DF-03 is not settled: our tester marked it high, but the harbour office mail calls it critical.
+- FT-23 is recorded as pass, but it has no evidence: the screenshot was not saved.
+- The email address of Marta Sample is not given.

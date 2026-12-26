@@ -1,0 +1,91 @@
+---
+format: 1
+profile: contract@1.0
+title: Clinic records system contract
+lang: en
+number: 2027/ER/031
+date: 2027-02-08
+effective-date: 2027-03-01
+end-date: 2028-02-28
+value: USD 82500
+---
+
+## Parties
+
+| Name {text}          | Role {text} | Address {text}                 | Representative {text optional} |
+|----------------------|-------------|--------------------------------|--------------------------------|
+| Example River Clinic | Client      | 4 Sample Quay, Dock Town       |                                |
+| Sample Ledger Works  | Supplier    | 19 Sample Hill Road, Dock Town | Ana Sample, Director           |
+
+## Definitions
+
+[System]{term} means the patient records and booking software that the supplier builds under this contract.
+
+[Go-live]{term} means the first day the clinic uses the [System]{ref} with real patients.
+
+## Scope
+
+The supplier will build the [System]{ref}, move the old records over, train the staff, and support the [System]{ref} after [Go-live]{ref}. Hardware and the internet line are not part of the scope.
+
+## Payment
+
+Each payment falls due when the clinic accepts the milestone. The amounts are in USD.
+
+| Milestone {text}                                  | Amount {money sum} |
+|---------------------------------------------------|--------------------|
+| Phase 1, design and setup: M-01 kick-off and plan | USD 2000           |
+| M-02 workflow study                               | USD 3500           |
+| M-03 screen designs                               | USD 4200           |
+| M-04 data model                                   | USD 2800           |
+| M-05 test server                                  | USD 1500           |
+| M-06 security review of the design                | USD 2250           |
+| M-07 design sign-off                              | USD 1000           |
+| [Subtotal]{subtotal}                              | USD 17250          |
+| Phase 2, build: M-08 patient register             | USD 6500           |
+| M-09 booking calendar                             | USD 6300           |
+| M-10 visit notes                                  | USD 7200           |
+| M-11 prescriptions                                | USD 4800           |
+| M-12 lab results                                  | USD 3900           |
+| M-13 billing                                      | USD 5400           |
+| M-14 reports                                      | USD 2600           |
+| M-15 roles and audit log                          | USD 2400           |
+| M-16 SMS reminders                                | USD 1350           |
+| M-17 record import tool                           | USD 3100           |
+| [Subtotal]{subtotal}                              | USD 43550          |
+| Phase 3, move and support: M-18 data cleaning     | USD 2700           |
+| M-19 data move and check                          | USD 4400           |
+| M-20 staff training, round 1                      | USD 1500           |
+| M-21 staff training, round 2                      | USD 1500           |
+| M-22 go-live week                                 | USD 3200           |
+| M-23 support, months 1 to 3                       | USD 3600           |
+| M-24 support, months 4 to 6                       | USD 3600           |
+| M-25 handover of source code and manuals          | USD 1200           |
+| [Subtotal]{subtotal}                              | USD 21700          |
+| [Total]{total}                                    | USD 82500          |
+
+## Term
+
+The contract takes effect on 1 March 2027 and ends on 28 February 2028.
+
+## Termination
+
+Either side may end the contract with 60 days' written notice. The clinic then pays for the milestones it has accepted.
+
+## Disputes
+
+The brief does not give the terms for disputes.
+
+## Signers
+
+| Name {text}    | Organisation {text}  | Email {email}            |
+|----------------|----------------------|--------------------------|
+| Ana Sample     | Sample Ledger Works  | ana@ledgerworks.example  |
+| Dr Ravi Contoh | Example River Clinic | ravi@riverclinic.example |
+
+## Open questions
+
+- Contract value: the clinic's purchase note says USD 79000. The total of the payments in this document is USD 82500, and the value above uses that total.
+- Notice period: the main price and terms text says 45 days. The changes after the call say 60 days. This document uses 60 days. Please confirm.
+- Clinic representative: the brief does not name who represents the clinic in the contract, so the place is empty. The clinic's board has not yet decided.
+- Disputes: the brief gives no terms for disputes, so that section is left without terms.
+- Price changes after the call applied in this document: M-09 booking calendar from USD 5800 to USD 6300; M-20 and M-21 from USD 1800 to USD 1500 each.

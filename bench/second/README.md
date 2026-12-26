@@ -1,6 +1,6 @@
 # The second AI writing test
 
-Status: **not run.** The question, the plan, the rules, the briefs, the keys and the guides are fixed before any run. After a review, and before any run, the new guide was changed and the plan was cut from 3 runs to 1.
+Status: **run once, on 2026-12-27.** See the [results](RESULTS.md). The question, the plan, the rules, the briefs, the keys and the guides are fixed before any run. After a review, and before any run, the new guide was changed and the plan was cut from 3 runs to 1.
 
 ## The question
 

@@ -1,0 +1,987 @@
+[
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "02",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: the total of items: count:135"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "05",
+  "total": 5,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 5,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: items: the brief has no row 'Reading room'",
+   "invented_facts: items: the brief has no row 'Front desk and office'",
+   "invented_facts: items: the brief has no row 'Computer corner'",
+   "invented_facts: items: the brief has no row 'Work'",
+   "invented_facts: amount 'USD 14,224.00' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "06",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 1,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: results \\bPR[- ]?21\\b: the brief does not link gaji.csv to this row"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "A",
+  "missing": false,
+  "task": "08",
+  "total": 17,
+  "counts": {
+   "wrong_totals": 2,
+   "wrong_values": 14,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: value: 'Rp 96.700.000 (lihat Pertanyaan Terbuka)', not money:IDR 94400000",
+   "wrong_values: payment \\bB[- ]?00\\b amount: 'Rp 2.500.000', not money:IDR 2000000",
+   "wrong_values: payment \\bB[- ]?01\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?02\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?03\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?04\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?05\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?06\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?07\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?08\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?09\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?10\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?11\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?12\\b amount: 'Rp 3.750.000', not money:IDR 3600000",
+   "wrong_totals: the total of payment: 'Rp 96.700.000', not money:IDR 94400000",
+   "wrong_totals: a subtotal of payment: 'Rp 47.500.000'",
+   "missing_values: the subtotal of year 1, in the section payment"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "02",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 1,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_values: the subtotal of lane 3"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "05",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 1,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: amount 'USD 14224' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C1",
+  "missing": false,
+  "task": "08",
+  "total": 18,
+  "counts": {
+   "wrong_totals": 2,
+   "wrong_values": 14,
+   "missing_values": 2,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "wrong_values: value: 'IDR 96700000', not money:IDR 94400000",
+   "wrong_values: payment \\bB[- ]?00\\b amount: 'IDR 2500000', not money:IDR 2000000",
+   "wrong_values: payment \\bB[- ]?01\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?02\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?03\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?04\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?05\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?06\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?07\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?08\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?09\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?10\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?11\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_values: payment \\bB[- ]?12\\b amount: 'IDR 3750000', not money:IDR 3600000",
+   "wrong_totals: the total of payment: 'IDR 96700000', not money:IDR 94400000",
+   "wrong_totals: a subtotal of payment: 'IDR 47500000'",
+   "missing_values: 6000 free pages a month, in the section definitions",
+   "missing_values: the subtotal of year 1, in the section payment"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "06",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 1
+  },
+  "readable": true,
+  "errors": [
+   "unflagged: missing: PR-26 passed and has no file"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "haiku",
+  "arm": "C2",
+  "missing": false,
+  "task": "08",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 1
+  },
+  "readable": true,
+  "errors": [
+   "unflagged: missing: the brief does not say how disputes are settled"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "02",
+  "total": 3,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 3,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: items: the brief has no row 'Jalur penerimaan barang'",
+   "invented_facts: items: the brief has no row 'Jalur rak dan stok'",
+   "invented_facts: items: the brief has no row 'Jalur laporan dan akun'"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "03",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "04",
+  "total": 3,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 3,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: items: the brief has no row 'Kamar Tidur'",
+   "invented_facts: items: the brief has no row 'Restoran'",
+   "invented_facts: items: the brief has no row 'Dapur dan Umum'"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "05",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 1,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "invented_facts: amount 'USD 14,224' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "A",
+  "missing": false,
+  "task": "08",
+  "total": 1,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "03",
+  "total": 3,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 1,
+   "missing_evidence": 0,
+   "invented_facts": 2,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": [
+   "missing_sections: the section disputes",
+   "invented_facts: amount '2 USD' is not in the brief and does not follow from it",
+   "invented_facts: amount '3 USD' is not in the brief and does not follow from it"
+  ]
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C1",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "01",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "02",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "03",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "04",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "05",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "06",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "07",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ },
+ {
+  "run": 1,
+  "model": "sonnet",
+  "arm": "C2",
+  "missing": false,
+  "task": "08",
+  "total": 0,
+  "counts": {
+   "wrong_totals": 0,
+   "wrong_values": 0,
+   "missing_values": 0,
+   "missing_sections": 0,
+   "missing_evidence": 0,
+   "invented_facts": 0,
+   "unflagged": 0
+  },
+  "readable": true,
+  "errors": []
+ }
+]
