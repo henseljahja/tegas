@@ -139,10 +139,9 @@ pub fn engine_version() -> String {
         .take(4)
         .map(|b| format!("{b:02x}"))
         .collect();
-    format!(
-        "tegas-render {}; typst 0.15.1; lopdf 0.48.0; layout {LAYOUT} {hash}",
-        env!("CARGO_PKG_VERSION")
-    )
+    // Not the version of the package: a new release of the program with the same
+    // PDF bytes must name the same engine.
+    format!("tegas-render; typst 0.15.1; lopdf 0.48.0; layout {LAYOUT} {hash}")
 }
 
 #[cfg(test)]
