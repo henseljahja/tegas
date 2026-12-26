@@ -253,7 +253,7 @@ ${content}
 </main>
 <footer>
 <p>${w.footer}</p>
-<p><a href="${REPO}">GitHub</a> <a href="${prefix}docs/format/">${w.spec}</a> <a href="${REPO}/blob/main/SECURITY.md">${w.security}</a> <a href="${prefix}status/">${w.notProven}</a>${source ? ` <a href="${REPO}/edit/main/${source}">${w.edit}</a>` : ""}</p>
+<p><a href="${REPO}">GitHub</a> <a href="${prefix}docs/format/">${w.spec}</a> <a href="${REPO}/blob/main/SECURITY.md">${w.security}</a> <a href="${prefix}status/">${w.notProven}</a> <a href="${prefix}app/THIRD-PARTY-NOTICES.txt" lang="en">Third-party notices</a>${source ? ` <a href="${REPO}/edit/main/${source}">${w.edit}</a>` : ""}</p>
 <p>${by(prefix)}</p>
 </footer>
 </body>

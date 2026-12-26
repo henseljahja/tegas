@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "wasm": "sh scripts/build-wasm.sh",
-    "build": "tsc --noEmit && vite build && node scripts/build-site.mjs",
+    "build": "tsc --noEmit && vite build && python3 ../scripts/third-party-notices.py dist/app/THIRD-PARTY-NOTICES.txt --web && node scripts/build-site.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "node --test tests/unit/*.test.ts tests/unit/*.test.mjs",
     "e2e": "playwright test",

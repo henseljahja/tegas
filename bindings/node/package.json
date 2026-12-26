@@ -10,7 +10,7 @@
   },
   "main": "index.js",
   "types": "index.d.ts",
-  "files": ["index.js", "index.d.ts", "wasm/", "LICENSE"],
+  "files": ["index.js", "index.d.ts", "wasm/", "LICENSE", "THIRD-PARTY-NOTICES.txt"],
   "engines": { "node": ">=18" },
   "scripts": {
     "build": "node build.js",

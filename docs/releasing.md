@@ -47,15 +47,15 @@ A published version cannot be changed on npm or PyPI. For a mistake, release the
 
 Once, make the public repository `straventa/homebrew-tap`. After each release:
 
-The formula pins the sums of the four programs, so check first where they came from. From the root of this repository:
+The formula pins the sums of the four programs and of the third-party notices, so check first where they came from. From the root of this repository:
 
 ```sh
 sh -ec '
   dir=$(mktemp -d)
   gh release download v0.2.0 --repo straventa/tegas --dir "$dir" \
-    --pattern SHA256SUMS --pattern "tegas-macos-*" --pattern "tegas-linux-*"
-  for name in macos-arm64 macos-x86_64 linux-arm64 linux-x86_64; do
-    gh attestation verify "$dir/tegas-$name" --repo straventa/tegas --source-ref refs/tags/v0.2.0 \
+    --pattern SHA256SUMS --pattern "tegas-macos-*" --pattern "tegas-linux-*" --pattern THIRD-PARTY-NOTICES.txt
+  for name in tegas-macos-arm64 tegas-macos-x86_64 tegas-linux-arm64 tegas-linux-x86_64 THIRD-PARTY-NOTICES.txt; do
+    gh attestation verify "$dir/$name" --repo straventa/tegas --source-ref refs/tags/v0.2.0 \
       --signer-workflow straventa/tegas/.github/workflows/release.yml
   done
   (cd "$dir" && shasum -a 256 --check --ignore-missing SHA256SUMS)

@@ -55,6 +55,9 @@ jobs:
               'dist/tegas-${{ matrix.name }} --version &&
                dist/tegas-${{ matrix.name }} export pdf conformance/samples/minutes-weekly-en.tegas -o /tmp/a.pdf'
           done
+      # Goes into the wheel, so it is made first.
+      - name: third-party notices
+        run: python3 scripts/third-party-notices.py bindings/python/THIRD-PARTY-NOTICES.txt
       # manylinux2014: glibc 2.17 or newer.
       - name: Python wheel (Linux)
         if: runner.os == 'Linux'
@@ -86,6 +89,8 @@ jobs:
               python:3.9-slim-bullseye@sha256:b9e06687fbfc57f6fe563e94e4c8751e39513dde89afc120dc6f56afe5ffc761 \
               sh -c 'pip install --quiet --no-index dist/*.whl && python -I scripts/try-wheel.py'
           fi
+      - name: the wheel holds the third-party notices
+        run: python3 -I scripts/third-party-notices.py --check dist/*.whl
       - name: the sum of the wheel
         run: |
           python -c 'import hashlib,pathlib
@@ -142,6 +147,10 @@ jobs:
           cd bindings/node
           npm run build
           npm pack --pack-destination ../../dist
+          # The same file beside the programs of the release, and in the
+          # source package of Python.
+          cp THIRD-PARTY-NOTICES.txt ../../dist/
+          cp THIRD-PARTY-NOTICES.txt ../python/
       - name: Python source package, built and tried
         run: |
           python -m venv "$RUNNER_TEMP/maturin"
@@ -154,11 +163,13 @@ jobs:
           MATURIN_PEP517_ARGS=--locked "$RUNNER_TEMP/try/bin/python" -m pip install --quiet \
             --no-build-isolation --no-deps --no-index dist/*.tar.gz
           "$RUNNER_TEMP/try/bin/python" -I scripts/try-wheel.py
+      - name: the packages hold the third-party notices
+        run: python3 -I scripts/third-party-notices.py --check dist/*.tgz dist/*.tar.gz dist/THIRD-PARTY-NOTICES.txt
       - name: sums
         run: |
           cd dist
           ls -l
-          for file in *.tgz *.tar.gz; do sha256sum "$file" > "$file.sha256"; done
+          for file in *.tgz *.tar.gz THIRD-PARTY-NOTICES.txt; do sha256sum "$file" > "$file.sha256"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tegas-packages

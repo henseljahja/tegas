@@ -15,7 +15,7 @@
   "keywords": ["tegas", "markdown", "document"],
   "engines": { "vscode": "^1.100.0" },
   "main": "./src/extension.js",
-  "files": ["src", "dist/core/tegas.js", "dist/core/tegas_bg.wasm", "dist/samples", "tegas.tmLanguage.json", "icon.png", "README.md", "LICENSE"],
+  "files": ["src", "dist/core/tegas.js", "dist/core/tegas_bg.wasm", "dist/samples", "tegas.tmLanguage.json", "icon.png", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"],
   "capabilities": {
     "untrustedWorkspaces": { "supported": true },
     "virtualWorkspaces": true
