@@ -51,7 +51,7 @@ test("a wrong company domain is refused before anything is fetched", async ({ pa
 });
 
 test("a program file that does not arrive is said in the words of the page", async ({ page }) => {
-  await page.route(/\.wasm\.gzip/, (route) => route.abort());
+  await page.route(/\.wasm[^/]*\.gzip/, (route) => route.abort());
   for (const path of ["/", "/editor.html"]) {
     await page.goto(path);
     await expect(page.getByRole("alert")).toContainText("Check the connection and try again.");
