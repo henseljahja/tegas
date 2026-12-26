@@ -8,7 +8,9 @@ version = "0.2.0"
 description = "Check, format, export, import and verify Tegas documents. Signatures are previews."
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+# The notices are made by the release build. A pattern, so that a build of a
+# checkout works without them.
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES.tx*"]
 requires-python = ">=3.9"
 classifiers = [
     "Development Status :: 3 - Alpha",

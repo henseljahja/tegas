@@ -29,6 +29,9 @@ def formula(version, sums):
                 "    end",
             ]
         blocks.append("\n".join(lines + ["  end"]))
+    notices = found.get("THIRD-PARTY-NOTICES.txt", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", notices):
+        sys.exit("SHA256SUMS has no sum of THIRD-PARTY-NOTICES.txt")
     return f'''class Tegas < Formula
   desc "Strict document format: check, export and verify"
   homepage "https://github.com/straventa/tegas"
@@ -37,8 +40,14 @@ def formula(version, sums):
 
 {(chr(10) * 2).join(blocks)}
 
+  resource "notices" do
+    url "https://github.com/straventa/tegas/releases/download/v{version}/THIRD-PARTY-NOTICES.txt"
+    sha256 "{notices}"
+  end
+
   def install
     bin.install Dir["tegas-*"].first => "tegas"
+    resource("notices").stage {{ prefix.install "THIRD-PARTY-NOTICES.txt" }}
   end
 
   test do

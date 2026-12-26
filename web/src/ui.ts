@@ -251,7 +251,8 @@ export function frame(page: "sign" | "editor", draw: (main: HTMLElement) => void
   const by = logo(byLight, byDark, "Straventa", 115, 24);
   // The app can be hosted alone, so the address of the project site is whole.
   const site = h("a", { class: "site" });
-  main.after(h("footer", {}, h("p", {}, site), h("a", { class: "by", href: "https://straventa.com", lang: "en" }, "An open source project by ", ...by)));
+  const notices = h("a", { href: "THIRD-PARTY-NOTICES.txt", lang: "en" }, "Third-party notices");
+  main.after(h("footer", {}, h("p", {}, site, " ", notices), h("a", { class: "by", href: "https://straventa.com", lang: "en" }, "An open source project by ", ...by)));
 
   const paint = () => {
     document.documentElement.lang = lang;

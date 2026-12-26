@@ -15,7 +15,7 @@ Needs Rust (with the `wasm32-unknown-unknown` target) and Node 24.
 cd web
 npm ci
 npm run wasm    # builds src/wasm; installs wasm-bindgen into web/.tools once
-npm run build   # makes dist/app/ (the two pages) and dist/ (the web site around them)
+npm run build   # makes dist/app/ (the two pages) and dist/ (the web site around them); needs Rust and Python 3
 npm run hashes  # prints the SHA-256 of every file of dist/app
 ```
 

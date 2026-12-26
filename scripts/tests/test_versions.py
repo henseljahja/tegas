@@ -19,3 +19,11 @@ class Versions(unittest.TestCase):
         self.assertEqual(json.loads(read("bindings/node/package.json"))["version"], version)
         self.assertEqual(tomllib.loads(read("bindings/python/pyproject.toml"))["project"]["version"], version)
         self.assertEqual(re.search(r"TEGAS_VERSION: v(\S+)", read("action.yml")).group(1), version)
+
+    def test_the_documents_name_that_version(self):
+        version = tomllib.loads(read("Cargo.toml"))["workspace"]["package"]["version"]
+        for path in [ROOT / "README.md", *sorted((ROOT / "docs/guides").rglob("*.md"))]:
+            text = path.read_text(encoding="utf-8")
+            for found in re.findall(r"(?:straventa/tegas@|TEGAS_VERSION=)v([\w.]+)", text):
+                self.assertEqual(found.rstrip("."), version, path.name)
+        self.assertIn(f"straventa/tegas@v{version}", read("README.md"))

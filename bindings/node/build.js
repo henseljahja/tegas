@@ -38,3 +38,6 @@ run(bindgen, [
   path.join(target, "wasm32-unknown-unknown/release/tegas_node.wasm"),
 ]);
 fs.copyFileSync(path.join(root, "LICENSE"), path.join(__dirname, "LICENSE"));
+run(process.platform === "win32" ? "python" : "python3", [
+  path.join(root, "scripts/third-party-notices.py"), path.join(__dirname, "THIRD-PARTY-NOTICES.txt"),
+]);
