@@ -22,6 +22,7 @@ use tegas_core::json::Json;
 pub const MAX_REQUEST: usize = 734_003_200;
 
 /// The stack of one call, the usual size of the main thread of the command.
+#[cfg(not(target_family = "wasm"))]
 const STACK: usize = 8 << 20;
 
 /// Answers one request. It never panics: a failure inside is answered with
@@ -39,8 +40,16 @@ pub fn failure(message: &str) -> String {
     .to_compact()
 }
 
+/// WebAssembly has no threads, and a panic there is a trap that the caller
+/// catches. Its stack is set when the module is built.
+#[cfg(target_family = "wasm")]
+pub fn guard(work: impl FnOnce() -> Result<Json, String> + Send) -> String {
+    work().map_or_else(|message| failure(&message), |json| json.to_compact())
+}
+
 /// Runs `work` on its own thread, so that neither a panic nor a small stack of
 /// the caller reaches the other language.
+#[cfg(not(target_family = "wasm"))]
 pub fn guard(work: impl FnOnce() -> Result<Json, String> + Send) -> String {
     let answer = std::thread::scope(|scope| {
         let thread = std::thread::Builder::new().stack_size(STACK);

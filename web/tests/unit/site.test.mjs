@@ -33,8 +33,9 @@ test("links of the repository become links of the site, and raw HTML is text", (
   assert.equal(slug("T1001 not-UTF8!"), "t1001-not-utf8");
 });
 
-test("the Build part of the README, which is the install page, says what is needed", () => {
-  const build = section(readFileSync(new URL("../../../README.md", import.meta.url), "utf8"), "Build");
+test("the Install part of the README, which is the install page, says what is needed", () => {
+  const build = section(readFileSync(new URL("../../../README.md", import.meta.url), "utf8"), "Install");
+  assert.match(build, /raw\.githubusercontent\.com\/straventa\/tegas\/main\/install\.sh \| sh/);
   assert.match(build, /You need Git and Rust/);
   assert.match(build, /git clone https:\/\/github\.com\/straventa\/tegas\ncd tegas\ncargo install --path crates\/tegas-cli/);
 });

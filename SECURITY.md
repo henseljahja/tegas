@@ -18,7 +18,7 @@ Say what you did, what happened, what you expected, and which version or commit 
 gh attestation verify FILE --repo straventa/tegas
 ```
 
-It confirms that this repository's release workflow built the file. The SHA-256 sums beside a release only catch a damaged download.
+It confirms that this repository's release workflow built the file: a program, a wheel or the npm package file of a release. The SHA-256 sums beside a release only catch a damaged download, and `install.sh` checks only those.
 
 ## What counts
 

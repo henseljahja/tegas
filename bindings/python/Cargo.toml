@@ -3,7 +3,7 @@
 
 [package]
 name = "tegas-python"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.96"
 license = "Apache-2.0"
@@ -15,4 +15,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 tegas-api = { path = "../../crates/tegas-api" }
-pyo3 = { version = "0.30", features = ["extension-module"] }
+# One wheel for each system, for every CPython from 3.9.
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }

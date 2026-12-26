@@ -18,7 +18,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 /** `file` is a whole Markdown file, `[file, ...headings]` only those parts. */
 export const PAGES = [
-  { url: "install/", title: "Install", lead: "Build Tegas from source.", parts: [["README.md", "Build", "Use from other languages"]] },
+  { url: "install/", title: "Install", lead: "Get a program of a release, or build it from source.", parts: [["README.md", "Install", "Use from other languages"]] },
   { url: "install/python/", title: "Python", parts: ["bindings/python/README.md"] },
   { url: "install/node/", title: "Node", parts: ["bindings/node/README.md"] },
   { url: "install/c/", title: "C and Java", parts: ["bindings/c/README.md"] },

@@ -2687,7 +2687,7 @@ dependencies = [
 
 [[package]]
 name = "tegas-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "lopdf",
@@ -2702,14 +2702,14 @@ dependencies = [
 
 [[package]]
 name = "tegas-c"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "tegas-api",
 ]
 
 [[package]]
 name = "tegas-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sha2",
  "unicode-normalization",
@@ -2717,7 +2717,7 @@ dependencies = [
 
 [[package]]
 name = "tegas-data"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "saphyr-parser",
  "tegas-core",
@@ -2726,7 +2726,7 @@ dependencies = [
 
 [[package]]
 name = "tegas-office"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "miniz_oxide 0.9.1",
  "pulldown-cmark",
@@ -2738,7 +2738,7 @@ dependencies = [
 
 [[package]]
 name = "tegas-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "comemo",
  "lopdf",
@@ -2752,7 +2752,7 @@ dependencies = [
 
 [[package]]
 name = "tegas-seal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2769,7 +2769,7 @@ dependencies = [
 
 [[package]]
 name = "tegas-theme"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sha2",
  "tegas-core",

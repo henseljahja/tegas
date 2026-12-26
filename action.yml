@@ -1,0 +1,25 @@
+name: Tegas check
+description: Check Tegas documents with `tegas check`. Signatures are previews.
+
+inputs:
+  files:
+    description: Git patterns of the documents, one on each line. Run actions/checkout first.
+    default: "**/*.tegas"
+
+runs:
+  using: composite
+  steps:
+    - name: install tegas
+      shell: bash
+      env:
+        # The version of this action. A test holds it equal to Cargo.toml.
+        TEGAS_VERSION: v0.2.0
+        TEGAS_BIN: ${{ runner.temp }}/tegas-bin
+      run: sh "$GITHUB_ACTION_PATH/install.sh"
+    - name: tegas check
+      shell: bash
+      # Inputs reach the script as data only, never as part of it.
+      env:
+        FILES: ${{ inputs.files }}
+        TEGAS_BIN: ${{ runner.temp }}/tegas-bin
+      run: bash "$GITHUB_ACTION_PATH/scripts/action-check.sh"

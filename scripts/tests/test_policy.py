@@ -12,6 +12,11 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
+# The one command of a project tool that a job with write access may run: it
+# uploads a file that another job checked, and runs no script.
+UPLOAD = "npm publish ./dist/*.tgz --access public --provenance --ignore-scripts"
+
+
 def jobs(name):
     body = read(f".github/workflows/{name}").split("\njobs:\n", 1)[1]
     parts = re.split(r"^  ([a-z][a-z0-9-]*):\n", body, flags=re.M)
@@ -23,6 +28,7 @@ class Workflows(unittest.TestCase):
         for path in WORKFLOWS.glob("*.yml"):
             for name, body in jobs(path.name).items():
                 if ": write" in body:
+                    body = body.replace(UPLOAD, "")
                     self.assertIsNone(re.search(r"cargo|target/|npm |scripts/.*\.sh", body), f"{path.name} {name}")
 
     def test_only_the_key_commit_keeps_the_token(self):
@@ -44,6 +50,17 @@ class Workflows(unittest.TestCase):
         self.assertIn("needs: [gate, checks]", release["build"])
         self.assertIn("attest-build-provenance@", release["attest"])
         self.assertIn("needs: attest", release["draft"])
+
+    def test_publishing_sends_the_files_of_a_release_and_builds_nothing(self):
+        text = read(".github/workflows/publish.yml")
+        self.assertIn("types: [published]", text)
+        self.assertNotIn("actions/checkout@", text)
+        publish = jobs("publish.yml")
+        self.assertIn("gh attestation verify", publish["files"])
+        self.assertIn(UPLOAD, publish["npm"])
+        for name in ("npm", "pypi"):
+            self.assertIn("needs: files", publish[name])
+            self.assertIn(f"environment: {name}", publish[name])
 
     def test_checks_run_weekly_and_main_is_not_cancelled(self):
         text = read(".github/workflows/checks.yml")

@@ -3,7 +3,7 @@
 
 [package]
 name = "tegas-node"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.96"
 license = "Apache-2.0"
@@ -14,8 +14,11 @@ crate-type = ["cdylib"]
 
 [dependencies]
 tegas-api = { path = "../../crates/tegas-api" }
-napi = { version = "3", default-features = false, features = ["napi6"] }
-napi-derive = "3"
+wasm-bindgen = "=0.2.130"
 
-[build-dependencies]
-napi-build = "2"
+# One file for every system, so it is downloaded more than it is built.
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

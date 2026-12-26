@@ -1,9 +1,11 @@
-//! The Node add-on: one function, JSON in and out.
+//! The WebAssembly module of the Node package: one function, JSON in and out.
 
-use napi_derive::napi;
+#![forbid(unsafe_code)]
+
+use wasm_bindgen::prelude::wasm_bindgen;
 
 /// Answers one request of `tegas-api`.
-#[napi]
-pub fn call(request: String) -> String {
-    tegas_api::call(&request)
+#[wasm_bindgen]
+pub fn call(request: &str) -> String {
+    tegas_api::call(request)
 }

@@ -1,1 +1,3 @@
-tegas.node
+wasm/
+.tools/
+LICENSE
