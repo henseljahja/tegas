@@ -36,6 +36,14 @@ fn wrong_spellings_show_a_right_one() {
 }
 
 #[test]
+fn a_wrong_word_in_the_front_matter_shows_the_right_ones() {
+    let input = b"---\nformat: 1\nprofile: record@1.0\ntitle: T\nstatus: maybe\n---\n";
+    let report = tegas_core::check(input, &Options::default());
+    let found = report.diagnostics.iter().find(|d| d.code == 1502).unwrap();
+    assert!(found.message.contains("Use one of: proposed"), "{found:?}");
+}
+
+#[test]
 fn sums_and_products_are_right_spellings() {
     let found = messages(
         "| Item | Amount {money sum} |\n|------|--------------------|\n| a    | USD 0.10           |\n| b    | USD 0.20           |\n| [T]{total} | USD 1 |\n",

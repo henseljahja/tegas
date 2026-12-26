@@ -917,6 +917,7 @@ pub(crate) fn front(front: &mut Front, enums: &Enums, sink: &mut Sink) {
             })
         };
         let fits = |ok: bool| ok.then(|| Value::Text(raw.clone()));
+        let mut list = None;
         let (value, known) = match field.key.as_str() {
             "format" => (fits(raw == "1"), Some("1")),
             "profile" | "theme" => (fits(versioned()), Some("name@version")),
@@ -927,7 +928,7 @@ pub(crate) fn front(front: &mut Front, enums: &Enums, sink: &mut Sink) {
             ),
             key => match enums.profile.and_then(|p| p.fields.get(key)) {
                 Some((name, argument)) => {
-                    let list = argument.as_deref().and_then(|a| enums.get(a));
+                    list = argument.as_deref().and_then(|a| enums.get(a));
                     let value =
                         TypeName::from_name(name).and_then(|ty| check_value(ty, &raw, list));
                     (value, Some(name.as_str()))
@@ -937,7 +938,8 @@ pub(crate) fn front(front: &mut Front, enums: &Enums, sink: &mut Sink) {
         };
         if let Some(kind) = known {
             if value.is_none() {
-                let hint = TypeName::from_name(kind).map(|ty| value::hint(ty, &raw, None));
+                let words = list.map(|l| l.values.as_slice());
+                let hint = TypeName::from_name(kind).map(|ty| value::hint(ty, &raw, words));
                 sink.add(
                     1502,
                     value_at,

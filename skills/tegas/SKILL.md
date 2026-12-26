@@ -166,7 +166,7 @@ Give a column a type in its header, `Due {date}`, or a value in the text, `[IDR 
 - In the text you may write amounts and dates as normal words.
 - A column of yes or no, such as `present` in the minutes, is `{bool}` with `true` or `false`.
 - A column of words from a list is `{enum:LIST}`, and the words are English in every language. The common lists are `result`, `severity` and `defect-status` (UAT), `delivery-status`, `item-status` (sprint), `action-status` (minutes), `line-kind` (quotation, invoice) and `signer-role` (signers, where the profile has roles). To find the words of a list, write `?` in one of its cells and run the check: the message says `Use one of:` and the words.
-- For a front matter key with a list, the check does not name the words (the message ends at `Use one of: .`). `payment-method` is `transfer`, `cash`, `card` or `other`. For another key, look under `enums` in `profiles/NAME@1.0.json`.
+- For a front matter key with a list, such as `status` or `payment-method`, write `?` as the value and run the check: the message names the words.
 - `optional` lets a cell be empty: `{date optional}`. If the profile needs the value anyway, the checker still says so, and that is right. `list` puts several values in one cell, with commas.
 - A file that proves a row goes in an `{evidence list}` column by its name, as in the source.
 - `ref` points at an `id` that exists: `[BUG-01]{ref}`. Each id is used once.
