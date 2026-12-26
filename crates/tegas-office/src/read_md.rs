@@ -231,12 +231,14 @@ impl Read {
             }
             self.odd("a `math` block that is not in the maths subset is kept as code");
         }
-        let fits = language.len() <= 32
-            && language
+        // The format writes the name in lower case.
+        let lower = language.to_ascii_lowercase();
+        let fits = lower.len() <= 32
+            && lower
                 .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "-_+.#".contains(c));
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-+.#".contains(c));
         let language = if fits {
-            language
+            lower
         } else {
             self.odd(&format!(
                 "the name of the language of a code block: {language}"

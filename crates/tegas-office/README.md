@@ -57,6 +57,9 @@ The draft may still have errors against its profile.
   large parts are refused. So is a file that grows too much when it is read:
   over 16 MB of cell or link text or 64 MB of pictures, counting each use, or
   tables of over a million cells.
+- A file is also refused if its draft would be over a limit of the format: a
+  paragraph, row or line of code over 65536 characters, or over 10 MB of text.
+- Text that is bold and italic at once keeps only the bold.
 
 ## Comparing an embedded source
 

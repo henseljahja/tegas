@@ -3,6 +3,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write;
 
+use unicode_normalization::UnicodeNormalization;
+
 use tegas_core::decimal::Decimal;
 use tegas_core::value::{self, TypeName};
 
@@ -25,15 +27,26 @@ struct Draft {
 /// The most entries in the list of what was dropped.
 const MAX_NOTES: usize = 200;
 
-/// One line of text that the format can hold.
+/// One line of text that the format can hold, in NFC. NFC comes first: it can
+/// make a character that needs an escape.
 fn clean(text: &str) -> String {
-    text.chars()
+    text.nfc()
         .filter_map(|c| match c {
             '\t' | '\n' | '\r' | '\u{A0}' | '\u{2000}'..='\u{200A}' | '\u{202F}' => Some(' '),
             c if value::is_forbidden(c) => None,
             c => Some(c),
         })
+        // What was left out may have stood between two that now join.
+        .nfc()
         .collect()
+}
+
+/// The last character before the end of a text, as the reader of the draft
+/// sees it, in NFC.
+fn last_char(text: &str) -> Option<char> {
+    let mut tail: Vec<char> = text.chars().rev().take(32).collect();
+    tail.reverse();
+    tail.into_iter().nfc().last()
 }
 
 /// Escapes for plain text. `fmt` removes those that are not needed.
@@ -85,6 +98,11 @@ impl Draft {
 
     /// A formula that the reader of the file has checked.
     fn formula(&mut self, latex: &str, block: bool, allowed: bool, cell: bool) -> String {
+        // Code cannot hold these.
+        if latex.contains('`') || cell && latex.contains("\\|") {
+            self.drop_note(format!("A formula was kept as text: {latex}"));
+            return escape(latex);
+        }
         let code = if cell {
             latex.replace('|', "\\|")
         } else {
@@ -111,6 +129,17 @@ impl Draft {
     /// Runs as inline content of one line.
     fn inline(&mut self, runs: &[Run], marks: bool, cell: bool) -> String {
         let mut out = String::new();
+        // Where `out` ends, if the last thing written there is a code span.
+        let mut code_end = None;
+        // A code span right after another is one: two backticks are an error.
+        let join = |out: &mut String, end: Option<usize>, lead: &str, next: &mut String| {
+            if lead.is_empty() && end == Some(out.len()) && next.starts_with('`') {
+                out.pop();
+                next.remove(0);
+                return true;
+            }
+            false
+        };
         for (i, run) in runs.iter().enumerate() {
             let text = clean(&run.text);
             if run.hidden {
@@ -136,14 +165,21 @@ impl Draft {
                         .iter()
                         .enumerate()
                         .all(|(j, r)| j == i || r.text.trim().is_empty());
-                out.push_str(&self.formula(core, run.math == Some(true) && alone, marks, cell));
+                let mut inner = self.formula(core, run.math == Some(true) && alone, marks, cell);
+                let code = inner.starts_with('`');
+                join(&mut out, code_end, "", &mut inner);
+                out.push_str(&inner);
+                if code {
+                    code_end = Some(out.len());
+                }
                 continue;
             }
             let lead = &text[..text.len() - text.trim_start().len()];
             let tail = &text[text.trim_end().len()..];
             let mut inner = escape(core);
             if run.code {
-                if core.contains('`') {
+                // In a table, code cannot hold a backslash before a `|`.
+                if core.contains('`') || cell && core.contains("\\|") {
                     self.drop_note("A code mark was left out");
                 } else {
                     // In a table a bare `|` ends the cell.
@@ -155,32 +191,7 @@ impl Draft {
                     inner = format!("`{core}`");
                 }
             }
-            if !marks && (run.bold || run.italic) {
-                self.drop_note("Bold or italic was left out");
-            }
-            if marks && (run.bold || run.italic) {
-                // A mark may not touch a letter or digit on the outside.
-                // What is left out does not stand between them.
-                let kept = |c: &char| !value::is_forbidden(*c);
-                let shown = |r: &&Run| !r.hidden;
-                let before = runs[..i].iter().rev().filter(shown);
-                let before = before.flat_map(|r| r.text.chars().rev()).filter(kept);
-                let after = runs[i + 1..].iter().filter(shown);
-                let after = after.flat_map(|r| r.text.chars()).filter(kept);
-                let touches = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '*');
-                let left = lead.is_empty() && touches(before.clone().next());
-                let right = tail.is_empty() && touches(after.clone().next());
-                if left || right || out.ends_with('*') {
-                    self.drop_note("Bold or italic inside a word was left out");
-                } else {
-                    if run.italic {
-                        inner = format!("*{inner}*");
-                    }
-                    if run.bold {
-                        inner = format!("**{inner}**");
-                    }
-                }
-            }
+            // The text of a link holds no marks, so they go around the link.
             if let Some(link) = &run.link {
                 if marks && address(link) {
                     inner = format!("[{inner}]({link})");
@@ -188,8 +199,45 @@ impl Draft {
                     self.drop_note(format!("A link was left out: {link}"));
                 }
             }
-            let _ = write!(out, "{lead}{inner}{tail}");
+            if !marks && (run.bold || run.italic) {
+                self.drop_note("Bold or italic was left out");
+            }
+            if marks && (run.bold || run.italic) {
+                // A mark may not touch a letter or digit on the outside.
+                // What is left out does not stand between them.
+                let after = runs[i + 1..].iter().filter(|r| !r.hidden);
+                let mut after = after.map(|r| clean(&r.text));
+                let after = after.find_map(|t| t.chars().next());
+                let touches = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '*');
+                let left = lead.is_empty() && touches(last_char(&out));
+                let right = tail.is_empty() && touches(after);
+                if left || right {
+                    self.drop_note("Bold or italic inside a word was left out");
+                } else if run.bold {
+                    // Three `*` in a row are not in the format.
+                    if run.italic {
+                        self.drop_note("Italic was left out of bold text");
+                    }
+                    inner = format!("**{inner}**");
+                } else {
+                    inner = format!("*{inner}*");
+                }
+            }
+            let code = inner.starts_with('`') && inner.ends_with('`');
+            if join(&mut out, code_end, lead, &mut inner) {
+                let _ = write!(out, "{inner}{tail}");
+            } else {
+                let _ = write!(out, "{lead}{inner}{tail}");
+            }
+            if code && tail.is_empty() {
+                code_end = Some(out.len());
+            }
         }
+        // NFC joins these with a slash of the next run, also after a backslash.
+        let out = out
+            .replace("\\<\u{338}", "\u{226E}")
+            .replace("\\>\u{338}", "\u{226F}")
+            .replace("=\u{338}", "\u{2260}");
         out.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
@@ -472,7 +520,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             Block::Code { language, text } => {
                 in_list = false;
                 let text: String = text
-                    .chars()
+                    .nfc()
                     .filter(|&c| c == '\t' || c == '\n' || !value::is_forbidden(c))
                     .collect();
                 let fence = fence(&text);
@@ -490,7 +538,7 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 // A line break inside the paragraph starts a new line.
                 let text = draft.flat(&runs, "a code block", true);
                 code.extend(text.split(['\n', '\r']).map(|line| {
-                    line.chars()
+                    line.nfc()
                         .filter(|&c| c == '\t' || !value::is_forbidden(c))
                         .collect::<String>()
                 }));
@@ -500,13 +548,14 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 title = draft.flat(&runs, "the title", false);
             }
             Block::Paragraph(Kind::Title, runs) => {
-                in_list = false;
                 let text = draft.inline(&runs, false, false);
+                // What writes nothing does not end a list.
+                in_list &= text.is_empty();
                 draft.heading(2, &text);
             }
             Block::Paragraph(Kind::Heading(n), runs) => {
-                in_list = false;
                 let text = draft.inline(&runs, false, false);
+                in_list &= text.is_empty();
                 draft.heading(n + 1, &text);
             }
             Block::Paragraph(kind @ (Kind::Bullet(_) | Kind::Number(..)), runs) => {
@@ -554,9 +603,15 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
             }
             Block::Paragraph(kind, runs) => {
                 let text = draft.inline(&runs, true, false);
+                if text.is_empty() {
+                    continue;
+                }
                 match kind {
-                    Kind::Continue(level) if in_list && !text.is_empty() => {
-                        let indent: usize = list.iter().take(level).sum();
+                    Kind::Continue(level) if in_list && level > 0 => {
+                        // The lists inside this item end here.
+                        list.truncate(level);
+                        numbers.truncate(level);
+                        let indent: usize = list.iter().sum();
                         draft.block(&format!("{}{}", " ".repeat(indent), line_start(text)));
                     }
                     _ => {
@@ -579,10 +634,10 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 header,
                 fields,
             } => {
-                in_list = false;
                 if rows.is_empty() || rows[0].is_empty() {
                     continue;
                 }
+                in_list = false;
                 draft.tables += 1;
                 if rows.iter().flatten().any(|c| c.merged) {
                     draft.drop_note("Merged cells were split");
@@ -889,6 +944,23 @@ pub(crate) fn from_xlsx(read: Xlsx, source: EmbeddedSource) -> Import {
 mod tests {
     use super::*;
     use crate::read_docx::Cell as TextCell;
+
+    #[test]
+    fn a_hidden_paragraph_does_not_end_a_numbered_list() {
+        let run = |hidden| Run {
+            text: "a".into(),
+            hidden,
+            ..Run::default()
+        };
+        let item = |n| Block::Paragraph(Kind::Number(0, n), vec![run(false)]);
+        let hidden = Block::Paragraph(Kind::Text, vec![run(true)]);
+        let read = Docx {
+            blocks: vec![item(1), hidden, item(2)],
+            ..Docx::default()
+        };
+        let import = from_docx(read, EmbeddedSource::None);
+        assert!(import.tegas.contains("2. a"), "{}", import.tegas);
+    }
 
     #[test]
     fn hidden_text_of_a_title_or_header_is_said() {
