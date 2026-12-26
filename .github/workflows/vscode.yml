@@ -1,0 +1,51 @@
+name: vscode
+
+on:
+  push:
+    paths:
+      - "editors/vscode/**"
+      - "crates/tegas-core/**"
+      - "crates/tegas-data/**"
+      - "crates/tegas-wasm/**"
+      - "web/scripts/build-wasm.sh"
+      - ".github/workflows/vscode.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vscode-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: editors/vscode
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  extension:
+    name: VS Code extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: tests in VS Code
+        run: xvfb-run -a npm run test:vscode
+      - run: npm run package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tegas-vsix
+          path: editors/vscode/*.vsix
+          retention-days: 7
