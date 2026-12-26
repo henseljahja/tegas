@@ -3,8 +3,9 @@ Hyphenation patterns, from https://github.com/typst/hypher (commit d81cc506416bf
 They are part of every Tegas program and package in a compiled form; the source of each is in that folder.
 The text above the patterns of each file is below, as it is there.
 
-The Slovak patterns (hyph-sk.tex) are under the GNU General Public License, version 2 or later
-(http://www.gnu.org/licenses/gpl.html), and no other licence is offered for them.
+The Slovak patterns (hyph-sk.tex) moved from the GPL to the MIT licence on 2026-02-18, with no change to the patterns:
+https://github.com/hyphenation/tex-hyphen/commit/645e87e9d5d528e8689560a071593da4cfbd8907
+Their text below is the one of that commit; the copy in hypher 0.1.8 still has the older header.
 
 --- hyph-af.tex
 % title: Hyphenation patterns for Afrikaans
@@ -3180,10 +3181,8 @@ The Slovak patterns (hyph-sk.tex) are under the GNU General Public License, vers
 %     affiliation: Department of Informatics Education, Comenius University, 842 15 Bratislava, Slovakia
 %     contact: chlebikj (at) dcs.fmph.uniba.sk
 % licence:
-%     name: GPL
-%     version: 2
-%     or_later: true
-%     url: http://www.gnu.org/licenses/gpl.html
+%     name: MIT
+%     url: http://www.opensource.org/licenses/MIT
 % hyphenmins:
 %     typesetting:
 %         left: 2
