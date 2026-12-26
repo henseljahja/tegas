@@ -190,15 +190,17 @@ jobs:
         shell: pwsh
         run: |
           $code = ((Get-Content README.md -Raw) -split '```powershell')[1].Split('```')[0]
-          $release = Join-Path $env:RUNNER_TEMP windows-release
+          $fake = Join-Path $env:RUNNER_TEMP windows-release
+          # The lines of the README run inside this script and see its names, so
+          # none here may be one of theirs.
           function Invoke-WebRequest($Uri, [string]$OutFile) {
-            $from = Join-Path $release (Split-Path $Uri -Leaf)
+            $from = Join-Path $fake $Uri.Split('/')[-1]
             if (-not (Test-Path $from)) { throw "404 $Uri" }
             Copy-Item $from $OutFile
           }
           function New-Release {
-            Remove-Item $release -Recurse -Force -ErrorAction SilentlyContinue
-            Copy-Item (Join-Path $env:GITHUB_WORKSPACE files) $release -Recurse
+            Remove-Item $fake -Recurse -Force -ErrorAction SilentlyContinue
+            Copy-Item (Join-Path $env:GITHUB_WORKSPACE files) $fake -Recurse
           }
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/download" | Out-Null
           Set-Location "$env:RUNNER_TEMP/download"
@@ -210,10 +212,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Remove-Item tegas.exe, SHA256SUMS
           $cases = @{
-            'a changed program' = { Add-Content "$release/tegas-windows-x86_64.exe" x -NoNewline }
-            'sums that do not list it' = { Set-Content "$release/SHA256SUMS" "$('0' * 64)  other" }
-            'no sums' = { Remove-Item "$release/SHA256SUMS" }
-            'no program' = { Remove-Item "$release/tegas-windows-x86_64.exe" }
+            'a changed program' = { Add-Content "$fake/tegas-windows-x86_64.exe" x -NoNewline }
+            'sums that do not list it' = { Set-Content "$fake/SHA256SUMS" "$('0' * 64)  other" }
+            'no sums' = { Remove-Item "$fake/SHA256SUMS" }
+            'no program' = { Remove-Item "$fake/tegas-windows-x86_64.exe" }
           }
           foreach ($case in $cases.GetEnumerator()) {
             New-Release
