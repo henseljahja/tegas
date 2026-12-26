@@ -101,10 +101,11 @@ function shown(diagnostics, lineCount, lineText) {
 }
 
 /** How often each path is an image of the text. The preview holds a picture
- * once for each. */
+ * once for each. The core reads each line in the form NFC, so a path that is
+ * written with other characters can be the same path. */
 function images(text) {
   const uses = new Map();
-  for (let line of text.split("\n")) {
+  for (let line of text.normalize("NFC").split("\n")) {
     line = line.trimEnd();
     const at = line.lastIndexOf("](");
     if (at < 0 || !line.endsWith(")") || !line.includes("![")) continue;
@@ -155,7 +156,10 @@ function oneAtATime(run) {
       try {
         do {
           job.again = false;
-          await run(key);
+          // A run that failed does not take the next one with it.
+          await run(key).catch((error) => {
+            if (!job.again) throw error;
+          });
         } while (job.again);
       } finally {
         jobs.delete(key);

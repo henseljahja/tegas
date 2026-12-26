@@ -5,7 +5,7 @@ These targets give made-up and changed input to the code that reads files from s
 | Target | Input | It must hold, beside no panic |
 |---|---|---|
 | `text` | a `.tegas` text | `fmt` is stable and keeps the meaning |
-| `sealed` | the bytes of a `.tegasx` file | a file that opens has only one form of bytes; a file that passes in full holds what one good case holds: a changed one never passes, but for a signature file that lost its time stamp, or has one that the crate confirms in place of another |
+| `sealed` | the bytes of a `.tegasx` file | a file that opens has only one form of bytes; a file that passes in full holds what one good case holds: a changed one never passes, but for a signature file that lost its time stamp, or has one that the crate confirms in place of another. The second right form of an ES256 login token (SEAL section 15) would show here as a crash, and is none |
 | `sealed_entries` | the files inside a `.tegasx` file, put in a good zip, each signature file named after its bytes | the same |
 | `final_pdf` | a final PDF, or a PDF signature in one | only the final PDF that was made matches |
 | `office` | a Word, Excel or Markdown file | the draft has no error of syntax |

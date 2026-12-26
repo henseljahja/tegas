@@ -744,4 +744,6 @@ A program must accept everything within these limits and must never crash on any
 - That no newer version exists.
 - That a signature with a past date was made then, if an old provider key leaked, unless it has a confirmed time stamp.
 - That a certificate of a stamp or a time stamp was not revoked.
+- That a time stamp is the one that was first there. The signature does not cover it. Anyone who holds the file can remove it, put another right one in its place, or change bytes in it that nobody reads (section 9). That changes no proven time, signer or content.
+- That a signature has only one signature file. The same signature can stand in files with other bytes, and so with other names: see the point above, and an ES256 login token has two right forms of its signature. Do not use the name of the file to tell signatures apart.
 - Certified legal status.

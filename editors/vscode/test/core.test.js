@@ -152,6 +152,21 @@ test("a picture that is too large is not read", async () => {
   const text = "![a](a.png)\n".repeat(5);
   const sum = await tegas.attached(["a.png"], text, async () => tegas.limits.picture, read);
   assert.match(sum.message, /larger than 20 MB together/);
+  // The same picture, written with the Kelvin sign, which the core reads as K.
+  const kelvin = await tegas.attached(["K.png"], "![a](\u212A.png)\n".repeat(5), async () => tegas.limits.picture, read);
+  assert.match(kelvin.message, /larger than 20 MB together/);
   const small = await tegas.attached(["a.png", "a.log"], text, async () => 3, async () => new Uint8Array(3));
   assert.deepEqual([...small.files].map(([n, b]) => [n, b.length]), [["a.png", 3], ["a.log", 0]]);
+});
+
+test("a check that fails does not lose the one that waits", async () => {
+  let runs = 0;
+  const check = tegas.oneAtATime(async () => {
+    runs += 1;
+    await null;
+    if (runs === 1) throw new Error("the picture is gone");
+  });
+  check("a");
+  await check("a");
+  assert.equal(runs, 2);
 });
