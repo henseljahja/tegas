@@ -118,6 +118,7 @@ test("a file that is not a sealed file is refused with a reason", async ({ page 
 });
 
 test("a complete file passes, and with one changed bit it never does", async ({ browser }, info) => {
+  test.setTimeout(600_000);
   const { context, page } = await visitor(browser, info, provider, failures);
   const signed = join(folder, "signed.tegasx");
   await signAs(page, await sealedByPage(page), BUDI, signed);

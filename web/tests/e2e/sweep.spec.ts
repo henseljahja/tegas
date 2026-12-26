@@ -62,11 +62,12 @@ for (const kind of ["rules", "types", "hard", "targets"]) {
       const lacks = !profiles.includes(`${profile}.json`);
       const want: string[] = json("cases", kind, name, "diagnostics.json").map((d: { code: string; line: number }) => `${d.code} ${d.line}`);
       // The page has no attachments here, and no profile that only the tests use.
-      // It must report more than the case then, and never less.
-      if (lacks && !want.includes("T2001 3")) want.push(...found.filter((d) => d === "T2001 3"));
+      // So it may report more of these two than the case, and never less.
       const attached = json("cases", kind, name, "case.json").attachments?.length;
-      const same = (list: string[]) => list.filter((d) => !attached || !d.startsWith("T1704")).sort();
-      if (same(found).join() !== same(want).join()) wrong.push({ name, want, found });
+      const more = [...found];
+      for (const d of want) if (more.includes(d)) more.splice(more.indexOf(d), 1);
+      const extra = more.filter((d) => !(lacks && d === "T2001 3") && !(attached && d.startsWith("T1704")));
+      if (extra.length || more.length !== found.length - want.length) wrong.push({ name, want, found });
       compared++;
     }
     expect(wrong).toEqual([]);
