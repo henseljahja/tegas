@@ -50,6 +50,8 @@ jobs:
         run: |
           rustup toolchain install "$NIGHTLY" --profile minimal
           cargo +"$NIGHTLY" install cargo-fuzz --version 0.13.2 --locked
+      - name: tests of the targets
+        run: cargo +"$NIGHTLY" test --locked --manifest-path fuzz/Cargo.toml
       - name: first inputs from the files of the repository
         run: cargo +"$NIGHTLY" run --locked --release --manifest-path fuzz/Cargo.toml --example seeds -- fuzz/seeds
       # What earlier runs found to reach new code.
@@ -58,23 +60,40 @@ jobs:
           path: fuzz/corpus/${{ matrix.target }}
           key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
           restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: build the target
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo +"$NIGHTLY" fuzz build "$TARGET"
+      # The logs of a public repository are public, and libFuzzer prints the
+      # input that fails. So nothing of its output is shown.
       - name: fuzz
         env:
           TARGET: ${{ matrix.target }}
           MAX_LEN: ${{ matrix.max_len }}
         run: |
           mkdir -p "fuzz/corpus/$TARGET"
-          cargo +"$NIGHTLY" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
-            -max_total_time="$SECONDS_PER_TARGET" -max_len="$MAX_LEN" -timeout=30 -rss_limit_mb=2048
+          if ! cargo +"$NIGHTLY" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
+            -max_total_time="$SECONDS_PER_TARGET" -max_len="$MAX_LEN" -timeout=30 -rss_limit_mb=2048 \
+            > "$RUNNER_TEMP/fuzz.log" 2>&1; then
+            echo "::error::The target $TARGET failed at commit $GITHUB_SHA. See fuzz/README.md, \"A crash\"."
+            exit 1
+          fi
+          grep '^Done ' "$RUNNER_TEMP/fuzz.log" || true
+      # Keeps the saved corpus small. Its output is not shown either.
+      - name: minimise the corpus
+        if: "!cancelled()"
+        env:
+          TARGET: ${{ matrix.target }}
+          MAX_LEN: ${{ matrix.max_len }}
+        run: |
+          if [ -d "fuzz/corpus/$TARGET" ] &&
+            ! cargo +"$NIGHTLY" fuzz cmin "$TARGET" "fuzz/corpus/$TARGET" -- \
+              -max_len="$MAX_LEN" -timeout=30 -rss_limit_mb=2048 > "$RUNNER_TEMP/cmin.log" 2>&1; then
+            echo "::error::The corpus of $TARGET could not be minimised at commit $GITHUB_SHA."
+            exit 1
+          fi
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: "!cancelled()"
         with:
           path: fuzz/corpus/${{ matrix.target }}
           key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: fuzz-crash-${{ matrix.target }}
-          path: fuzz/artifacts/${{ matrix.target }}
-          if-no-files-found: ignore
-          retention-days: 30

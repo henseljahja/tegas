@@ -1,8 +1,9 @@
 //! Sealed files, final PDFs and the lists that a person imports.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::OnceLock;
 
+use tegas_core::json::{self, Json};
 use tegas_seal::*;
 
 use crate::entries::{split, Entry};
@@ -49,8 +50,10 @@ struct World {
     /// The `final` case: its sealed file and its final PDF.
     sealed: Vec<u8>,
     made: Vec<u8>,
-    /// Every file of every case that passes in full.
-    good: HashSet<Entry>,
+    /// The cases that pass in full, by their `statement.json`.
+    good: GoodFiles,
+    /// The times of their time stamps.
+    stamp_times: HashSet<i64>,
     incomplete: Vec<u8>,
 }
 
@@ -64,9 +67,98 @@ impl World {
     }
 }
 
+type Parts = BTreeMap<String, Vec<u8>>;
+type GoodFiles = HashMap<Vec<u8>, Good>;
+
+const STATEMENT: &str = "statement.json";
+const SIGNATURES: &str = "signatures/";
+
+/// What a file with one statement may hold and still pass in full.
+#[derive(Clone, Default)]
+struct Good {
+    /// Every content file, and no other.
+    content: Parts,
+    /// The signature files of the good cases, each also without its time stamp.
+    /// The stamp is not under the Ed25519 signature, so such a file may pass.
+    signatures: HashSet<Vec<u8>>,
+    /// Those that had a time stamp, without it. SEAL section 9 does not read
+    /// all of a stamp, so another one that the crate confirms may pass too.
+    stamped: HashSet<Vec<u8>>,
+}
+
+/// The name of a signature file with these bytes.
+fn signature_name(bytes: &[u8]) -> String {
+    signature_file_name(&FileEntry::of("", bytes).sha256)
+}
+
+fn unstamped(signature: &[u8]) -> Vec<u8> {
+    let text = std::str::from_utf8(signature).expect("UTF-8");
+    let mut json = json::parse(text, 16).expect("a signature file");
+    if let Json::Object(members) = &mut json {
+        for (name, value) in members {
+            if name == "timestamp" {
+                *value = Json::Null;
+            }
+        }
+    }
+    json.to_compact().into_bytes()
+}
+
+fn add_good(good: &mut GoodFiles, mut parts: Parts) {
+    let statement = parts.remove(STATEMENT).expect("a statement");
+    let (signatures, content): (Parts, Parts) = parts
+        .into_iter()
+        .partition(|(name, _)| name.starts_with(SIGNATURES));
+    let known = good.entry(statement).or_insert_with(|| Good {
+        content: content.clone(),
+        ..Good::default()
+    });
+    assert!(known.content == content, "one statement, two contents");
+    for signature in signatures.into_values() {
+        let bare = unstamped(&signature);
+        if bare != signature {
+            known.stamped.insert(bare.clone());
+        }
+        known.signatures.insert(bare);
+        known.signatures.insert(signature);
+    }
+}
+
+/// Panics unless a file with these parts may pass in full: it has the statement
+/// of a good case, exactly its content files and only its signatures.
+fn held(good: &GoodFiles, mut parts: Parts) {
+    let statement = parts.remove(STATEMENT).expect("no statement passes");
+    let known = good.get(&statement).expect("a changed statement passes");
+    let (signatures, content): (Parts, Parts) = parts
+        .into_iter()
+        .partition(|(name, _)| name.starts_with(SIGNATURES));
+    assert!(
+        content == known.content,
+        "changed content passes: {:?}",
+        content.keys()
+    );
+    for (name, bytes) in signatures {
+        assert!(
+            name == signature_name(&bytes)
+                && (known.signatures.contains(&bytes)
+                    || known.stamped.contains(&unstamped(&bytes))),
+            "a changed signature passes: {name}"
+        );
+    }
+}
+
 /// Nothing to report: everybody signed and all is confirmed.
 fn passes(report: &Report) -> bool {
     report.exit_code() == 0 && report.complete
+}
+
+/// The times of the time stamps that a report shows.
+fn stamp_times(report: &Report) -> impl Iterator<Item = i64> + '_ {
+    report
+        .sealed
+        .iter()
+        .flat_map(|s| std::iter::once(&s.author).chain(&s.signers))
+        .filter_map(|p| p.timestamp.map(|t| t.1))
 }
 
 fn world() -> &'static World {
@@ -76,7 +168,12 @@ fn world() -> &'static World {
         let case = |name: &str| read(&format!("{CASES}/{name}"));
         let made = case("final/final.pdf");
         let mut roots = Roots::default();
-        for path in files("crates/tegas-seal/tests/data") {
+        // The second is the root of the `timestamp` case.
+        let stamp_root = format!("{CASES}/timestamp/timestamp-root.der");
+        for path in files("crates/tegas-seal/tests/data")
+            .into_iter()
+            .chain([stamp_root])
+        {
             if path.ends_with("root.der") {
                 for usage in [RootUse::Timestamp, RootUse::EMeterai, RootUse::Certified] {
                     roots.add(usage, &path, &read(&path)).expect("a root");
@@ -94,33 +191,46 @@ fn world() -> &'static World {
             roots,
             sealed: case("final/sealed.tegasx"),
             made,
-            good: HashSet::new(),
+            good: GoodFiles::new(),
+            stamp_times: HashSet::new(),
             incomplete: case("incomplete/sealed.tegasx"),
         };
-        let mut good = HashSet::new();
+        let mut good = GoodFiles::new();
         for path in files(CASES) {
             if path.ends_with("/sealed.tegasx") {
                 let bytes = read(&path);
-                if passes(&verify(&bytes, &world.options())) {
-                    good.extend(parts(&bytes));
+                let report = verify(&bytes, &world.options());
+                if passes(&report) {
+                    world.stamp_times.extend(stamp_times(&report));
+                    add_good(&mut good, parts(&bytes));
                 }
             }
         }
         assert!(!good.is_empty(), "no case passes");
         world.good = good;
+        let report = verify(
+            &world.sealed,
+            &VerifyOptions {
+                final_pdf: Some(&world.made),
+                ..world.options()
+            },
+        );
+        assert!(
+            report.final_pdf == "matches" && report.exit_code() == 0,
+            "the unchanged final PDF does not match"
+        );
         world
     })
 }
 
-fn parts(sealed: &[u8]) -> impl Iterator<Item = Entry> {
+fn parts(sealed: &[u8]) -> Parts {
     tegas_office::zip::open(sealed)
         .expect("a sealed file is a zip")
         .parts
-        .into_iter()
 }
 
 /// A container that opens has one form of bytes. A file that passes in full
-/// holds only files of the good cases: a changed one never passes.
+/// holds what one good case holds (see [`held`]): a changed one never passes.
 pub fn sealed(data: &[u8]) {
     let world = world();
     if let Ok(container) = Container::open(data) {
@@ -135,12 +245,11 @@ pub fn sealed(data: &[u8]) {
     report.to_json().to_compact();
     report.to_text();
     if passes(&report) {
-        for (name, content) in parts(data) {
-            assert!(
-                world.good.contains(&(name.clone(), content)),
-                "a changed file passes: {name}"
-            );
-        }
+        held(&world.good, parts(data));
+        assert!(
+            stamp_times(&report).all(|t| world.stamp_times.contains(&t)),
+            "another time passes"
+        );
     }
     let _ = status(data);
     let _ = merge(&[data, &world.sealed], Some(&options));
@@ -203,9 +312,20 @@ fn pack(mut entries: Vec<Entry>) -> Vec<u8> {
     out
 }
 
+/// The entries in a good zip. A signature file is named after its bytes, as
+/// its name must be, so that changed bytes are read and not only refused.
+fn named(mut entries: Vec<Entry>) -> Vec<u8> {
+    for (name, content) in &mut entries {
+        if name.starts_with(SIGNATURES) {
+            *name = signature_name(content);
+        }
+    }
+    pack(entries)
+}
+
 /// The files of a sealed file in a good zip, held to the same as [`sealed`].
 pub fn sealed_entries(data: &[u8]) {
-    sealed(&pack(split(data)));
+    sealed(&named(split(data)));
 }
 
 /// The first byte says what the rest is: a whole final PDF, what follows the
@@ -346,5 +466,99 @@ mod tests {
         let package = tegas_office::zip::open(&file).expect("zip");
         assert_eq!(pack(split(&crate::join(&package.parts))), file);
         assert!(passes(&verify(&file, &world().options())));
+    }
+
+    fn case(name: &str) -> Parts {
+        parts(&read(&format!("{CASES}/{name}/sealed.tegasx")))
+    }
+
+    fn signature_of(parts: &Parts, holds: &str) -> (String, String) {
+        parts
+            .iter()
+            .filter(|(name, _)| name.starts_with(SIGNATURES))
+            .map(|(name, bytes)| (name.clone(), String::from_utf8(bytes.clone()).unwrap()))
+            .find(|(_, text)| text.contains(holds))
+            .expect("a signature")
+    }
+
+    /// The report on `parts` with one signature changed, as `sealed_entries`
+    /// makes the file.
+    fn with_signature(mut parts: Parts, old: &str, new: &str) -> (Vec<u8>, Report) {
+        let bytes = parts.remove(old).expect("the signature");
+        assert_ne!(bytes, new.as_bytes());
+        parts.insert(old.to_string(), new.as_bytes().to_vec());
+        let file = named(split(&crate::join(&parts)));
+        let report = verify(&file, &world().options());
+        (file, report)
+    }
+
+    #[test]
+    fn a_changed_signature_is_read() {
+        let good = case("final");
+        let (name, text) = signature_of(&good, "salt");
+        let changed = text.replace(r#""salt":""#, r#""salt":"A"#);
+        let (_, report) = with_signature(good, &name, &changed);
+        let codes: Vec<Code> = report.problems.iter().map(|p| p.code).collect();
+        assert!(!codes.contains(&Code::S4002), "{codes:?}");
+        assert!(codes.contains(&Code::S4001), "{codes:?}");
+        assert!(!passes(&report));
+    }
+
+    #[test]
+    fn a_signature_without_its_time_stamp_may_pass() {
+        let good = case("timestamp");
+        let (name, text) = signature_of(&good, r#""timestamp":""#);
+        let changed = String::from_utf8(unstamped(text.as_bytes())).unwrap();
+        let (file, report) = with_signature(good, &name, &changed);
+        assert!(passes(&report), "{}", report.to_text());
+        held(&world().good, parts(&file));
+    }
+
+    /// The byte is in the set of digest algorithms of the token, which SEAL
+    /// section 9 does not read.
+    #[test]
+    fn a_stamp_changed_where_it_is_not_read_may_pass() {
+        let good = case("timestamp");
+        let (name, mut text) = signature_of(&good, r#""timestamp":""#);
+        let at = text.find(r#""timestamp":""#).unwrap() + r#""timestamp":""#.len() + 41;
+        assert_eq!(&text[at..=at], "g");
+        text.replace_range(at..=at, "w");
+        let (file, report) = with_signature(good, &name, &text);
+        assert!(passes(&report), "{}", report.to_text());
+        held(&world().good, parts(&file));
+    }
+
+    /// Whether [`held`] refuses these parts, if they are said to pass.
+    fn caught(good: &GoodFiles, parts: Parts) -> bool {
+        std::panic::catch_unwind(|| held(good, parts)).is_err()
+    }
+
+    #[test]
+    fn a_pass_of_mixed_or_missing_files_is_caught() {
+        let mut good = world().good.clone();
+        let one = case("final");
+        let other = case("complete");
+        assert!(!caught(&good, one.clone()));
+        assert!(!caught(&good, other.clone()));
+
+        // All good cases hold the same attachment, so one more is made up.
+        let attachment = "attachments/gate-01.txt";
+        let mut third = one.clone();
+        third.insert(STATEMENT.into(), b"another statement".to_vec());
+        third.insert(attachment.into(), b"another attachment".to_vec());
+        add_good(&mut good, third.clone());
+        assert!(!caught(&good, third.clone()));
+        let mut swapped = one.clone();
+        swapped.insert(attachment.into(), third[attachment].clone());
+        assert!(caught(&good, swapped), "an attachment of another case");
+
+        let mut left_out = one.clone();
+        assert!(left_out.remove(attachment).is_some());
+        assert!(caught(&good, left_out), "an attachment left out");
+
+        let (name, _) = signature_of(&other, "salt");
+        let mut foreign = one.clone();
+        foreign.insert(name.clone(), other[&name].clone());
+        assert!(caught(&good, foreign), "a signature of another statement");
     }
 }
