@@ -25,6 +25,11 @@ export const PAGES = [
   { url: "docs/quickstart/", title: "Quickstart", group: "Start", about: "The first commands, with example files.", parts: ["docs/quickstart.md"] },
   { url: "docs/export/", title: "Check, export, import", group: "Start", about: "One source, many files.", parts: [["README.md", "Check and export", "Import"]] },
   { url: "docs/sign/", title: "Sign", group: "Start", about: "Signatures are previews.", lead: "Signatures are previews.", parts: [["README.md", "Sign", "Keys and settings"]] },
+  { url: "docs/guides/contract-signatures/", title: "Sign a contract", group: "Guides", about: "From a sample to a verified PDF, with two signers.", parts: ["docs/guides/contract-signatures.md"] },
+  { url: "docs/guides/host-signing-page/", title: "Host the signing page", group: "Guides", about: "Your own page, with your own login.", parts: ["docs/guides/host-signing-page.md"] },
+  { url: "docs/guides/invoice-to-pdf-and-excel/", title: "Invoice to PDF and Excel", group: "Guides", about: "Check, fix, export and import back.", parts: ["docs/guides/invoice-to-pdf-and-excel.md"] },
+  { url: "docs/guides/check-in-github/", title: "Check in GitHub", group: "Guides", about: "Every pull request, or a hook before each commit.", parts: ["docs/guides/check-in-github.md"] },
+  { url: "docs/guides/own-document-type/", title: "Your own document type", group: "Guides", about: "Write a profile and see its rules work.", parts: ["docs/guides/own-document-type.md"] },
   { url: "docs/timestamps/", title: "Time stamps", group: "Use", about: "The optional time stamp of a signature.", parts: ["docs/timestamps.md"] },
   { url: "docs/e-meterai/", title: "e-Meterai", group: "Use", about: "Not tested with a real provider.", parts: ["docs/e-meterai.md"] },
   { url: "docs/host/", title: "Host the web pages", group: "Use", about: "The signing page and the editor on your own host.", parts: ["web/README.md"] },
@@ -66,7 +71,7 @@ const fileOf = (part) => (typeof part === "string" ? part : part[0]);
 
 /** Where a path of the repository, with its anchor, is on the site. */
 function addresses() {
-  const map = new Map([["README.md", ""], ["profiles", "types/"], ["themes", "styles/"], ["README.md#not-proven-yet", "status/"]]);
+  const map = new Map([["README.md", ""], ["profiles", "types/"], ["themes", "styles/"], ["README.md#not-proven-yet", "status/"], ["README.md#install", "install/"]]);
   for (const page of PAGES) {
     for (const part of page.parts) {
       if (typeof part === "string") map.set(part, page.url);
