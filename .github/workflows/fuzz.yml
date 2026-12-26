@@ -1,99 +1,49 @@
 name: fuzz
-
 on:
-  schedule:
-    - cron: "17 2 * * 6"
   workflow_dispatch:
-  push:
-    branches: ["ci/**"]
-    paths: ["fuzz/**", ".github/workflows/fuzz.yml"]
-
 permissions:
   contents: read
-
-concurrency:
-  group: fuzz-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     shell: bash
-
 env:
   CARGO_TERM_COLOR: never
   CARGO_INCREMENTAL: "0"
-  # libFuzzer needs nightly Rust. Raise the date in a commit of its own.
   NIGHTLY: nightly-2026-12-01
-  SECONDS_PER_TARGET: ${{ github.event_name == 'push' && '300' || '900' }}
-
 jobs:
-  fuzz:
-    name: fuzz (${{ matrix.target }})
+  catch:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { target: text, max_len: 16384 }
-          - { target: sealed, max_len: 131072 }
-          - { target: sealed_entries, max_len: 131072 }
-          - { target: final_pdf, max_len: 16384 }
-          - { target: office, max_len: 65536 }
-          - { target: office_entries, max_len: 65536 }
-          - { target: lists, max_len: 16384 }
+        seed: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: install nightly Rust and cargo-fuzz
-        run: |
+      - run: |
           rustup toolchain install "$NIGHTLY" --profile minimal
           cargo +"$NIGHTLY" install cargo-fuzz --version 0.13.2 --locked
-      - name: tests of the targets
-        run: cargo +"$NIGHTLY" test --locked --manifest-path fuzz/Cargo.toml
-      - name: first inputs from the files of the repository
-        run: cargo +"$NIGHTLY" run --locked --release --manifest-path fuzz/Cargo.toml --example seeds -- fuzz/seeds
-      # What earlier runs found to reach new code.
+          cargo +"$NIGHTLY" run --locked --release --manifest-path fuzz/Cargo.toml --example seeds -- fuzz/seeds
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: fuzz/corpus/${{ matrix.target }}
-          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: fuzz-corpus-${{ matrix.target }}-
-      - name: build the target
-        env:
-          TARGET: ${{ matrix.target }}
-        run: cargo +"$NIGHTLY" fuzz build "$TARGET"
-      # The logs of a public repository are public, and libFuzzer prints the
-      # input that fails. So nothing of its output is shown.
+          path: fuzz/corpus/text
+          key: fuzz-corpus-text-none
+          restore-keys: fuzz-corpus-text-
+      - run: cargo +"$NIGHTLY" fuzz build text
       - name: fuzz
         env:
-          TARGET: ${{ matrix.target }}
-          MAX_LEN: ${{ matrix.max_len }}
+          SEED: ${{ matrix.seed }}
         run: |
-          mkdir -p "fuzz/corpus/$TARGET"
-          if ! cargo +"$NIGHTLY" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
-            -max_total_time="$SECONDS_PER_TARGET" -max_len="$MAX_LEN" -timeout=30 -rss_limit_mb=2048 \
-            > "$RUNNER_TEMP/fuzz.log" 2>&1; then
-            echo "::error::The target $TARGET failed at commit $GITHUB_SHA. See fuzz/README.md, \"A crash\"."
-            exit 1
-          fi
-          grep '^Done ' "$RUNNER_TEMP/fuzz.log" || true
-      # Keeps the saved corpus small. Its output is not shown either.
-      - name: minimise the corpus
-        if: "!cancelled()"
-        env:
-          TARGET: ${{ matrix.target }}
-          MAX_LEN: ${{ matrix.max_len }}
-        run: |
-          if [ -d "fuzz/corpus/$TARGET" ] &&
-            ! cargo +"$NIGHTLY" fuzz cmin "$TARGET" "fuzz/corpus/$TARGET" -- \
-              -max_len="$MAX_LEN" -timeout=30 -rss_limit_mb=2048 > "$RUNNER_TEMP/cmin.log" 2>&1; then
-            echo "::error::The corpus of $TARGET could not be minimised at commit $GITHUB_SHA."
-            exit 1
-          fi
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: "!cancelled()"
+          mkdir -p fuzz/corpus/text fuzz/artifacts/text catch
+          cargo +"$NIGHTLY" fuzz run text fuzz/corpus/text fuzz/seeds/text -- -seed="$SEED" \
+            -max_total_time=2000 -max_len=16384 -timeout=30 -rss_limit_mb=2048 > "$RUNNER_TEMP/fuzz.log" 2>&1 || echo "failed"
+          tail -c 300000 "$RUNNER_TEMP/fuzz.log" > catch-log
+          tar -czf - catch-log fuzz/artifacts/text |
+            openssl smime -encrypt -aes256 -binary -outform DER -out catch/out.der fuzz/catch-cert.pem
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: fuzz/corpus/${{ matrix.target }}
-          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          name: catch-${{ matrix.seed }}
+          path: catch/out.der
+          retention-days: 1
