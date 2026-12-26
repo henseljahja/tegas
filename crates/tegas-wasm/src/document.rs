@@ -23,7 +23,8 @@ fn check_with(source: &[u8], names: &str) -> Report {
     )
 }
 
-/// The diagnostics, the blocks that can be exported, and the front matter.
+/// The diagnostics, the blocks that can be exported, the number of errors and
+/// the names of the files that the document points at.
 #[wasm_bindgen]
 pub fn check(source: &[u8], names: &str) -> String {
     let report = check_with(source, names);
@@ -42,7 +43,9 @@ pub fn check(source: &[u8], names: &str) -> String {
             ])
         })
         .collect();
+    let files = report.document.iter().flat_map(|d| d.referenced_files());
     Json::Object(vec![
+        ("files".into(), Json::Array(files.map(Json::str).collect())),
         ("diagnostics".into(), Json::Array(diagnostics)),
         ("blocks".into(), Json::Array(blocks)),
         (
