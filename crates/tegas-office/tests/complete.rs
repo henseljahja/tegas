@@ -242,3 +242,31 @@ fn the_words_of_word_samples_are_in_the_draft_or_the_notes() {
     }
     assert!(failures.is_empty(), "{failures:?}");
 }
+
+#[test]
+fn a_long_paragraph_of_a_source_imports_from_its_word_file() {
+    // Each source line is within the limit, and each paragraph is over it.
+    let lines = "alder birch cedar doum elm fig gum hazel\n".repeat(2000);
+    let lines = lines.trim_end();
+    let item = lines.replace('\n', "\n  ");
+    let source = format!(
+        "---\nformat: 1\nprofile: record@1.0\ntitle: Long\ndate: 2026-12-24\nowner: Team\nstatus: accepted\n---\n\n## Context\n\n{lines}\n\n- {item}\n\n## Decision\n\nNone.\n\n## Consequences\n\nNone.\n"
+    );
+    let options = ExportOptions {
+        embed_source: true,
+        ..ExportOptions::default()
+    };
+    let word = export_docx(source.as_bytes(), &options).unwrap();
+    let import = import_docx(&word, &ImportOptions::default()).unwrap();
+    let EmbeddedSource::Match { source: kept, .. } = &import.source else {
+        panic!("{:?}", import.source);
+    };
+    assert_eq!(kept, source.as_bytes());
+    let report = tegas_core::check(import.tegas.as_bytes(), &Default::default());
+    assert!(
+        !report.diagnostics.iter().any(|d| d.code < 1500),
+        "{:?}",
+        report.diagnostics
+    );
+    assert_eq!(import.tegas.matches("alder").count(), 4000);
+}

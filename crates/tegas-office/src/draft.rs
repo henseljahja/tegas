@@ -73,6 +73,90 @@ fn line_start(text: String) -> String {
     }
 }
 
+/// The parts of a line of inline content between the spaces where it can
+/// break. A code span, a link and a formula are on one line.
+fn words(text: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    let (mut start, mut code, mut bracket, mut escaped) = (0, false, false, false);
+    for (i, c) in text.char_indices() {
+        match c {
+            _ if escaped => escaped = false,
+            '`' => code = !code,
+            _ if code => {}
+            '\\' => escaped = true,
+            '[' => bracket = true,
+            ']' => bracket = false,
+            ' ' if !bracket => {
+                words.push(&text[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    words.push(&text[start..]);
+    words
+}
+
+/// A paragraph after `first`, the indentation and list marker. It is one line,
+/// unless that is over the limit of the format: then it breaks at spaces,
+/// where a line break means the same (SPEC 5.2).
+fn paragraph(first: &str, text: String) -> String {
+    let text = line_start(text);
+    let mut out = format!("{first}{text}");
+    if out.chars().count() <= tegas_core::MAX_LINE {
+        return out;
+    }
+    let indent = " ".repeat(first.len());
+    out = first.to_string();
+    let mut length = first.len();
+    for (i, word) in words(&text).into_iter().enumerate() {
+        let size = word.chars().count();
+        if i > 0 && length + 1 + size > tegas_core::MAX_LINE {
+            let word = line_start(word.to_string());
+            length = indent.len() + word.chars().count();
+            let _ = write!(out, "\n{indent}{word}");
+        } else {
+            if i > 0 {
+                out.push(' ');
+                length += 1;
+            }
+            out.push_str(word);
+            length += size;
+        }
+    }
+    out
+}
+
+/// `\|` is not in the maths subset, and code in a table cell cannot hold it. It
+/// is written `\Vert`, which means the same.
+fn without_backslash_bar(latex: &str) -> String {
+    let mut out = String::new();
+    let mut chars = latex.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('|') => {
+                out.push_str("\\Vert");
+                if chars.peek().is_some_and(char::is_ascii_alphabetic) {
+                    out.push(' ');
+                }
+            }
+            next => {
+                out.push(c);
+                out.extend(next);
+                // A space means nothing: it keeps the end of a row from a bar.
+                if next == Some('\\') && chars.peek() == Some(&'|') {
+                    out.push(' ');
+                }
+            }
+        }
+    }
+    out
+}
+
 fn address(link: &str) -> bool {
     ["https://", "http://", "mailto:"]
         .iter()
@@ -98,17 +182,26 @@ impl Draft {
 
     /// A formula that the reader of the file has checked.
     fn formula(&mut self, latex: &str, block: bool, allowed: bool, cell: bool) -> String {
+        let mut latex = latex.to_string();
+        let mut held = !latex.contains('`');
+        if held && cell && latex.contains("\\|") {
+            let same = without_backslash_bar(&latex);
+            held = allowed && tegas_core::math::parse(&same, block).is_ok();
+            if held {
+                latex = same;
+            }
+        }
         // Code cannot hold these.
-        if latex.contains('`') || cell && latex.contains("\\|") {
+        if !held {
             self.drop_note(format!("A formula was kept as text: {latex}"));
-            return escape(latex);
+            return escape(&latex);
         }
         let code = if cell {
             latex.replace('|', "\\|")
         } else {
-            latex.to_string()
+            latex.clone()
         };
-        if allowed && tegas_core::math::parse(latex, block).is_ok() {
+        if allowed && tegas_core::math::parse(&latex, block).is_ok() {
             let block = if block { ":block" } else { "" };
             format!("[`{code}`]{{math{block}}}")
         } else {
@@ -132,13 +225,24 @@ impl Draft {
         // Where `out` ends, if the last thing written there is a code span.
         let mut code_end = None;
         // A code span right after another is one: two backticks are an error.
-        let join = |out: &mut String, end: Option<usize>, lead: &str, next: &mut String| {
-            if lead.is_empty() && end == Some(out.len()) && next.starts_with('`') {
-                out.pop();
-                next.remove(0);
-                return true;
+        // In a table, the one span may not have a backslash before a `|`, so
+        // there the second stays plain text.
+        let join = |draft: &mut Draft,
+                    out: &mut String,
+                    end: Option<usize>,
+                    lead: &str,
+                    next: &mut String| {
+            if !lead.is_empty() || end != Some(out.len()) || !next.starts_with('`') {
+                return false;
             }
-            false
+            if cell && out.ends_with("\\`") && next.starts_with("`\\|") {
+                draft.drop_note("A code mark was left out");
+                *next = escape(&next[1..next.len() - 1].replace("\\|", "|"));
+                return false;
+            }
+            out.pop();
+            next.remove(0);
+            true
         };
         for (i, run) in runs.iter().enumerate() {
             let text = clean(&run.text);
@@ -167,9 +271,9 @@ impl Draft {
                         .all(|(j, r)| j == i || r.text.trim().is_empty());
                 let mut inner = self.formula(core, run.math == Some(true) && alone, marks, cell);
                 let code = inner.starts_with('`');
-                join(&mut out, code_end, "", &mut inner);
+                join(self, &mut out, code_end, "", &mut inner);
                 out.push_str(&inner);
-                if code {
+                if code && inner.ends_with('`') {
                     code_end = Some(out.len());
                 }
                 continue;
@@ -224,12 +328,12 @@ impl Draft {
                 }
             }
             let code = inner.starts_with('`') && inner.ends_with('`');
-            if join(&mut out, code_end, lead, &mut inner) {
+            if join(self, &mut out, code_end, lead, &mut inner) {
                 let _ = write!(out, "{inner}{tail}");
             } else {
                 let _ = write!(out, "{lead}{inner}{tail}");
             }
-            if code && tail.is_empty() {
+            if code && inner.ends_with('`') && tail.is_empty() {
                 code_end = Some(out.len());
             }
         }
@@ -595,11 +699,8 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                 };
                 list.push(marker.len());
                 in_list = true;
-                draft.block(&format!(
-                    "{}{marker}{}",
-                    " ".repeat(indent),
-                    line_start(text)
-                ));
+                let first = format!("{}{marker}", " ".repeat(indent));
+                draft.block(&paragraph(&first, text));
             }
             Block::Paragraph(kind, runs) => {
                 let text = draft.inline(&runs, true, false);
@@ -612,11 +713,11 @@ pub(crate) fn from_docx(read: Docx, source: EmbeddedSource) -> Import {
                         list.truncate(level);
                         numbers.truncate(level);
                         let indent: usize = list.iter().sum();
-                        draft.block(&format!("{}{}", " ".repeat(indent), line_start(text)));
+                        draft.block(&paragraph(&" ".repeat(indent), text));
                     }
                     _ => {
                         in_list = false;
-                        draft.block(&line_start(text));
+                        draft.block(&paragraph("", text));
                     }
                 }
             }

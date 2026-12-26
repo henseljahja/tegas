@@ -203,19 +203,92 @@ pub fn export_xlsx_table(
     xlsx::write(&doc, None, options.allow_long_numbers, Some(table))
 }
 
-/// Refuses a draft that is over a limit of the format (SPEC section 16). A
-/// paragraph, row or line of code is not broken to make it fit.
-fn checked(import: Import) -> Result<Import, OfficeError> {
-    let long = |line: &str| line.chars().count() > tegas_core::MAX_LINE;
+/// Refuses a draft that is over a limit of the format (SPEC section 16). The
+/// paragraphs are already wrapped; a word, row or line of code is not broken
+/// to make it fit. `section` is what a heading of the draft stands for.
+fn checked(import: Import, section: &str) -> Result<Import, OfficeError> {
     if import.tegas.len() > tegas_core::MAX_BYTES {
         return Err(limits::too_much("much text"));
     }
-    if import.tegas.lines().any(long) {
-        return Err(OfficeError::new(
-            "The file has a paragraph, row or line that is too long. Break it up",
-        ));
+    match too_long(&import.tegas, section) {
+        Some(message) => Err(OfficeError::new(message)),
+        None => Ok(import),
     }
-    Ok(import)
+}
+
+/// What and where the first line of a draft over the limit is.
+fn too_long(draft: &str, section: &str) -> Option<String> {
+    let mut heading = None;
+    let (mut fence, mut table, mut row) = (0, 0, 0);
+    let mut front = true;
+    for (n, line) in draft.lines().enumerate() {
+        let long = line.chars().count() > tegas_core::MAX_LINE;
+        let text = line.trim_start_matches(' ');
+        let ticks = text.len() - text.trim_start_matches('`').len();
+        // The divider of a table is not one of its rows.
+        let divider = row == 1 && text.starts_with("|-");
+        if !text.starts_with('|') {
+            row = 0;
+        } else if !divider {
+            table += usize::from(row == 0);
+            row += 1;
+        }
+        let place = || match &heading {
+            Some(name) => format!("in the {section} `{name}`"),
+            None => format!("before the first {section}"),
+        };
+        if front {
+            front = n == 0 || line != "---";
+            if long {
+                return Some("The title is too long. Shorten it".into());
+            }
+        } else if fence > 0 {
+            if long {
+                return Some(format!(
+                    "A line of a code block {} is too long. Break it up",
+                    place()
+                ));
+            }
+            if ticks >= fence && ticks == text.len() {
+                fence = 0;
+            }
+        } else if ticks >= 3 {
+            fence = ticks;
+        } else if let Some(name) = text.strip_prefix('#') {
+            if long {
+                return Some(format!("A heading {} is too long. Shorten it", place()));
+            }
+            heading = Some(shown(name.trim_start_matches('#').trim()));
+        } else if long && row > 0 {
+            return Some(format!(
+                "Row {row} of table {table} {} is too long. Shorten its cells",
+                place()
+            ));
+        } else if long {
+            let digits = text.trim_start_matches(|c: char| c.is_ascii_digit());
+            let item =
+                text.starts_with("- ") || digits.len() < text.len() && digits.starts_with(". ");
+            let what = if item { "A list item" } else { "A paragraph" };
+            return Some(format!(
+                "{what} {} has a word, link or code that is too long. Break it up",
+                place()
+            ));
+        }
+    }
+    None
+}
+
+/// The start of the text of a heading, without its escapes.
+fn shown(heading: &str) -> String {
+    let mut out = String::new();
+    let mut chars = heading.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.extend(chars.next()),
+            c => out.push(c),
+        }
+    }
+    out.chars().take(60).collect()
 }
 
 /// Reads a Word file.
@@ -227,15 +300,13 @@ pub fn import_docx(bytes: &[u8], options: &ImportOptions) -> Result<Import, Offi
         Ok(None) => EmbeddedSource::None,
         Ok(Some(source)) => compare::docx(source, &read, options),
     };
-    checked(draft::from_docx(read, source))
+    checked(draft::from_docx(read, source), "section")
 }
 
 /// Reads a Markdown file (GFM). There is no embedded source.
 pub fn import_md(bytes: &[u8]) -> Result<Import, OfficeError> {
-    checked(draft::from_docx(
-        read_md::read(bytes)?,
-        EmbeddedSource::None,
-    ))
+    let draft = draft::from_docx(read_md::read(bytes)?, EmbeddedSource::None);
+    checked(draft, "section")
 }
 
 /// Reads an Excel file.
@@ -247,5 +318,21 @@ pub fn import_xlsx(bytes: &[u8], options: &ImportOptions) -> Result<Import, Offi
         Ok(None) => EmbeddedSource::None,
         Ok(Some(source)) => compare::xlsx(source, &read, options),
     };
-    checked(draft::from_xlsx(read, source))
+    checked(draft::from_xlsx(read, source), "sheet")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_line_of_a_workbook_is_placed_by_its_sheet_and_row() {
+        let cell = "w".repeat(tegas_core::MAX_LINE);
+        let draft =
+            format!("---\nformat: 1\n---\n\n## Q1\\_costs\n\n| A |\n|---|\n| b |\n| {cell} |\n");
+        assert_eq!(
+            too_long(&draft, "sheet").as_deref(),
+            Some("Row 3 of table 1 in the sheet `Q1_costs` is too long. Shorten its cells")
+        );
+    }
 }

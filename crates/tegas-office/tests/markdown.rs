@@ -65,7 +65,7 @@ fn characters_that_nfc_changes_make_no_error() {
 
 #[test]
 fn a_formula_or_code_that_a_cell_cannot_hold_stays_text() {
-    let import = draft("| a | b |\n|---|---|\n| $\\\\|x\\\\|$ | `y\\\\\\|` |\n");
+    let import = draft("| a | b |\n|---|---|\n| $\\\\|\\\\def$ | `y\\\\\\|` |\n");
     said(&import, "A formula was kept as text");
     said(&import, "A code mark was left out");
 }
@@ -78,12 +78,111 @@ fn the_language_of_a_code_block_is_in_lower_case() {
 }
 
 #[test]
-fn a_draft_with_a_line_over_the_limit_is_refused() {
-    let words = "word ".repeat(14_000);
-    for text in [words.clone(), format!("| a |\n|---|\n| {words}|\n")] {
+fn a_draft_with_a_line_over_the_limit_is_refused_and_says_where() {
+    let word = "w".repeat(70_000);
+    let cases = [
+        (
+            word.clone(),
+            "A paragraph before the first section has a word, link or code that is too long. Break it up",
+        ),
+        (
+            format!("## A\n\n1. {word}\n"),
+            "A list item in the section `A` has a word, link or code that is too long. Break it up",
+        ),
+        (
+            format!("## A\n\n| a |\n|---|\n| {word} |\n"),
+            "Row 2 of table 1 in the section `A` is too long. Shorten its cells",
+        ),
+        (
+            format!("## A\n\n## B\n\n```\n## not a heading\n{word}\n```\n"),
+            "A line of a code block in the section `B` is too long. Break it up",
+        ),
+        (
+            format!("## A\n\n## {word}\n"),
+            "A heading in the section `A` is too long. Shorten it",
+        ),
+        (format!("# {word}\n"), "The title is too long. Shorten it"),
+    ];
+    for (text, wanted) in cases {
         let error = import_md(text.as_bytes()).unwrap_err();
-        assert!(error.message.contains("too long"), "{error}");
+        assert_eq!(error.message, wanted);
     }
+}
+
+/// The lines of a draft after its front matter and heading.
+fn body(import: &Import) -> Vec<&str> {
+    let (_, body) = import.tegas.split_once("## A\n\n").unwrap();
+    assert!(body
+        .lines()
+        .all(|l| l.chars().count() <= tegas_core::MAX_LINE));
+    body.lines().collect()
+}
+
+#[test]
+fn a_long_paragraph_is_wrapped_at_spaces() {
+    let max = tegas_core::MAX_LINE;
+    let words = "word ".repeat(30_000);
+    for (before, first, indent) in [("", "", ""), ("- ", "- ", "  "), ("- a\n\n  ", "  ", "  ")] {
+        let import = draft(&format!("## A\n\n{before}{words}\n"));
+        let lines = body(&import);
+        let at = lines.iter().position(|l| l.contains("word")).unwrap();
+        let lines = &lines[at..];
+        assert_eq!(lines.len(), 3);
+        assert!(lines[0].starts_with(&format!("{first}word")));
+        for line in &lines[1..] {
+            assert!(line.starts_with(&format!("{indent}word")));
+        }
+        assert_eq!(lines.join(" ").matches("word").count(), 30_000);
+    }
+    // A line that is just at the limit is not broken.
+    let full = format!("{} b", "a".repeat(max - 2));
+    assert_eq!(body(&draft(&format!("## A\n\n{full}\n"))), [full.as_str()]);
+}
+
+#[test]
+fn a_wrapped_line_does_not_start_a_block() {
+    let filler = "a".repeat(tegas_core::MAX_LINE - 1);
+    for (word, wanted) in [("-", "\\- z"), ("+", "\\+ z"), ("12.", "12\\. z")] {
+        let import = draft(&format!("## A\n\n{filler} {word} z\n"));
+        assert_eq!(body(&import), [filler.as_str(), wanted]);
+    }
+}
+
+#[test]
+fn a_code_span_link_or_formula_stays_on_one_line() {
+    for (written, kept) in [
+        ("`c d`", "`c d`"),
+        ("[c d](https://a.example)", "[c d](https://a.example)"),
+        (
+            "**[`c ]d`](https://a.example)**",
+            "**[`c ]d`](https://a.example)**",
+        ),
+        ("$x + y$", "[`x + y`]{math}"),
+    ] {
+        let filler = "a".repeat(tegas_core::MAX_LINE - 4);
+        let import = draft(&format!("## A\n\n{filler} {written} z\n"));
+        assert_eq!(body(&import), [filler.as_str(), &format!("{kept} z")]);
+    }
+}
+
+#[test]
+fn code_spans_that_join_in_a_cell_make_no_cell_border() {
+    for text in [
+        "`a\\`~~`\\|b`~~",
+        "`a\\`$\\|\\def$",
+        "`a\\`~~`\\|b\\`~~`\\|c`",
+    ] {
+        let import = draft(&format!("## A\n\n| N |\n|---|\n| {text} |\n"));
+        assert!(import.tegas.contains("`a\\`\\|"), "{}", import.tegas);
+        said(&import, "A code mark was left out");
+    }
+}
+
+#[test]
+fn a_norm_in_a_cell_stays_a_formula() {
+    let import = draft("## A\n\n| N |\n|---|\n| $\\\\|x\\\\| + \\\\|2\\\\|$ |\n");
+    let wanted = "[`\\Vert x\\Vert + \\Vert2\\Vert`]{math}";
+    assert!(import.tegas.contains(wanted), "{}", import.tegas);
 }
 
 #[test]
