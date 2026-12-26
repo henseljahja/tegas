@@ -16,12 +16,20 @@ In this guide, the registration has the client ID `tegas-signing` at `https://lo
 
 ## 1. Write the contract
 
-Run this in the folder of your clone of Tegas:
+If you have a clone of Tegas, run this in its folder:
 
 ```sh
 mkdir my-contract
 cp conformance/samples/contract-software-en.tegas my-contract/contract.tegas
 cd my-contract
+```
+
+With a downloaded program and no clone, get the sample from the repository instead:
+
+```sh skip
+mkdir my-contract
+cd my-contract
+curl -fsSLo contract.tegas https://raw.githubusercontent.com/straventa/tegas/main/conformance/samples/contract-software-en.tegas
 ```
 
 Open `contract.tegas` in any text editor. Change what you want. To sign with your own logins, change the email addresses under `## Signers` to real accounts.
@@ -52,7 +60,7 @@ Added to your trusted list.
 Added to your trusted list.
 ```
 
-If your company publishes a company file, `tegas trust add client.example` does this for you. See [host the signing page](host-signing-page.md).
+If a company publishes a company file, use `tegas trust add client.example` in place of the line for its domain. If you ran that line first, `trust add` is refused (S6004). See [host the signing page](host-signing-page.md).
 
 ## 4. Seal the contract
 
@@ -162,11 +170,13 @@ The exit code is 0 if everything passed.
 
 The signing page does the same steps in a browser. **The page needs a login registration in its settings.** `sign.straventa.com` has no login registered yet, and the [demo](https://straventa.github.io/tegas/app/) has none, so nobody can sign there. First [host your own copy](host-signing-page.md). A page without a registration says: "No login registration is set up on this page."
 
+The author and both signers open the same hosted page: send the signers its address with the file. The page must trust a login for each email domain that signs, here `vendor.example` and `client.example`.
+
 1. The author opens the page and chooses **Start a signing round**. Under **Document (.tegas)**, choose `contract.tegas`.
 2. In **Author**, write `Hana <hana@vendor.example>`. In **Signers, one on each line**, write the two signers, such as `Rina Contoh <rina@client.example>`.
 3. Choose **Seal and continue**, then **Check the file and continue**. Read the warnings, if there are any, and tick **I have read these warnings.**
 4. Choose **Log in at ... to finish**. After the login, the page says **Your signature is added**. Choose **Save the file** and send it to both signers.
-5. Each signer opens the file with **Open a sealed file (.tegasx)**, reads it, chooses their name under **I am**, then **Check the file and continue**, logs in, and saves their copy.
+5. Each signer opens the same page, opens the file with **Open a sealed file (.tegasx)**, reads it, chooses their name under **I am**, then **Check the file and continue**, logs in, and saves their copy.
 6. The author chooses **Merge signed copies** and picks both copies. The page shows **2 of 2 signed**. Save the file, then choose **Open the merged file**.
 7. Choose **Check signatures**. The page says **Every check passed, and this copy is complete.**
 8. Choose **Make the final PDF**, then **Save the final PDF**.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Runs the commands of docs/guides, so that a guide cannot go stale.
+"""Runs the commands of docs/guides and compares their output, to find a guide
+that went stale. It finds that only when it is run, and not in `sh skip` blocks.
 
     scripts/check-guides.py target/debug/tegas
 
@@ -38,15 +39,19 @@ def tidy(text):
 def check(path, program):
     """The number of blocks run in one guide, and what went wrong."""
     found = list(steps(path.read_text(encoding="utf-8")))
-    script = "".join(f"{{\n{code}}} 2>&1\nprintf '\\036%s\\036' \"$?\"\n" for _, code, _ in found)
+    # A guide says `python3`, a name that Windows may lack: use this Python.
+    script = 'python3() { "$GUIDE_PYTHON" "$@"; }\n'
+    script += "".join(f"{{\n{code}}} 2>&1\nprintf '\\036%s\\036' \"$?\"\n" for _, code, _ in found)
     with tempfile.TemporaryDirectory() as folder:
         shutil.copytree(ROOT / "conformance/samples", pathlib.Path(folder, "conformance/samples"))
-        env = dict(os.environ, TEGAS_HOME=str(pathlib.Path(folder, ".tegas")),
+        # From a file: Windows can change the quotes of a long argument.
+        pathlib.Path(folder, "guide.sh").write_bytes(script.encode())
+        env = dict(os.environ, GUIDE_PYTHON=sys.executable, TEGAS_HOME=str(pathlib.Path(folder, ".tegas")),
                    PATH=str(pathlib.Path(program).resolve().parent) + os.pathsep + os.environ["PATH"],
                    GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                    GIT_AUTHOR_NAME="Guide", GIT_AUTHOR_EMAIL="guide@client.example",
                    GIT_COMMITTER_NAME="Guide", GIT_COMMITTER_EMAIL="guide@client.example")
-        done = subprocess.run(["sh", "-c", script], cwd=folder, env=env, capture_output=True,
+        done = subprocess.run([shutil.which("sh") or "sh", "guide.sh"], cwd=folder, env=env, capture_output=True,
                               encoding="utf-8", errors="replace", timeout=600)
     parts = done.stdout.split(END)
     problems = []
@@ -64,11 +69,14 @@ def check(path, program):
 
 
 def main():
-    if len(sys.argv) != 2 or not shutil.which(sys.argv[1]):
+    sys.stdout.reconfigure(errors="replace")  # A Windows console lacks letters.
+    # Before Python 3.12, `which` does not add `.exe` to a path on Windows.
+    program = len(sys.argv) == 2 and (shutil.which(sys.argv[1]) or shutil.which(sys.argv[1] + ".exe"))
+    if not program:
         sys.exit("usage: scripts/check-guides.py PATH/TO/tegas")
     total, problems = 0, []
     for path in sorted((ROOT / "docs/guides").glob("*.md")):
-        count, wrong = check(path, shutil.which(sys.argv[1]))
+        count, wrong = check(path, program)
         total += count
         problems += wrong
     print("\n\n".join(problems + [f"guides: {total} blocks run, {len(problems)} wrong"]))

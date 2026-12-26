@@ -8,7 +8,7 @@ Install Tegas first: see [Install](../../README.md#install).
 
 ## 1. Take the sample
 
-Run this in the folder of your clone of Tegas:
+If you have a clone of Tegas, run this in its folder:
 
 ```sh
 mkdir my-invoice
@@ -19,6 +19,15 @@ tegas check invoice.tegas
 
 ```text
 invoice.tegas: 0 format errors. Facts, names and legal terms were not checked. 0 warnings.
+```
+
+With a downloaded program and no clone, do this instead. The check gives the same line:
+
+```sh skip
+mkdir my-invoice
+cd my-invoice
+curl -fsSLo invoice.tegas https://raw.githubusercontent.com/straventa/tegas/main/conformance/samples/invoice-network-en.tegas
+tegas check invoice.tegas
 ```
 
 ## 2. Make a total wrong

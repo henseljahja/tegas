@@ -23,9 +23,9 @@ jobs:
       - uses: straventa/tegas@v0.2.0
 ```
 
-The action downloads the released program, checks its SHA-256 and runs `tegas check`. It needs release v0.2.0 of Tegas.
+The action downloads the released program of its own version, checks its SHA-256 and runs `tegas check`. It marks each problem with its file and line in the pull request. It needs release v0.2.0 of Tegas.
 
-By default it checks `**/*.tegas`. To check fewer files, give `files`:
+By default it checks `**/*.tegas`, which is every `.tegas` file. To check fewer files, give `files`: Git patterns, one on each line. The job fails if no file matches.
 
 ```yaml
       - uses: straventa/tegas@v0.2.0
@@ -37,7 +37,7 @@ Commit the file and open a pull request. The job `tegas` shows in its list of ch
 
 ## 2. Read an error
 
-Here the same command runs on a computer. Run this in the folder of your clone of Tegas. It makes a small repository with one right and one wrong contract:
+Here `tegas check` runs on a computer. The action shows the same messages in the form of GitHub. Run this in the folder of your clone of Tegas. It makes a small repository with one right and one wrong contract:
 
 ```sh
 mkdir -p my-repo/docs
@@ -58,17 +58,23 @@ Each error names the file, the line, the column and a code. The command ends wit
 
 ## 3. A hook without GitHub
 
-A Git hook runs on your computer before each commit:
+A Git hook runs on your computer before each commit. These commands write one only if you have none:
 
 ```sh
 git init -q
-cat > .git/hooks/pre-commit <<'END'
+if [ -e .git/hooks/pre-commit ]; then
+  echo "You have a pre-commit hook already. It was not changed."
+else
+  cat > .git/hooks/pre-commit <<'END'
 #!/bin/sh
 git diff --cached -z --name-only --diff-filter=ACMR -- '*.tegas' |
   xargs -0 sh -c 'if [ $# -gt 0 ]; then tegas check "$@"; fi' sh
 END
-chmod +x .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+fi
 ```
+
+If you have a hook already, add the `git diff` command (its two lines) to it yourself, before any `exit` or `exec` line, and make the hook fail when the command fails. A hook in another language must run it through `sh`. If you set `core.hooksPath`, Git reads the hooks from that folder, not from `.git/hooks`.
 
 Now try to commit both files:
 
