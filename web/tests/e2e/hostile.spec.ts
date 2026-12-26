@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { startProvider, type Provider } from "./provider.ts";
-import { AUTHOR, download, nameOf, signAs, SIGNERS, toLogin, visitor, watch, writeDocument } from "./helpers.ts";
+import { AUTHOR, download, openAs, setText, signAs, SIGNERS, toLogin, visitor, watch, writeDocument } from "./helpers.ts";
 import { root } from "./setup.ts";
 
 let folder: string;
@@ -94,12 +94,6 @@ async function sealedByPage(page: Page): Promise<string> {
   return sealed;
 }
 
-async function openAs(page: Page, sealed: string, email: string): Promise<void> {
-  await page.goto("/");
-  await open(page, sealed);
-  await page.getByLabel("I am").selectOption({ label: `${nameOf(email)} <${email}>` });
-}
-
 test("a file that is not a sealed file is refused with a reason", async ({ page }) => {
   const zip = readFileSync(complete);
   await page.goto("/");
@@ -123,20 +117,32 @@ test("a file that is not a sealed file is refused with a reason", async ({ page 
   await expect(page.getByRole("heading", { name: "Gate check" })).toBeVisible();
 });
 
-test("a sealed file with one changed bit never passes", async ({ page }) => {
-  const zip = readFileSync(complete);
+test("a complete file passes, and with one changed bit it never does", async ({ browser }, info) => {
+  const { context, page } = await visitor(browser, info, provider, failures);
+  const signed = join(folder, "signed.tegasx");
+  await signAs(page, await sealedByPage(page), BUDI, signed);
+  const good = readFileSync(signed);
   const { button, result } = checking(page);
-  for (let i = 0; i < 20; i++) {
-    const at = Math.floor((i + 0.5) * (zip.length / 20));
-    const copy = Buffer.from(zip);
-    copy[at]! ^= 1;
+  const check = async (content: Buffer, what: string) => {
     await page.goto("/");
-    await open(page, file("changed.tegasx", copy));
-    await expect(button.or(refused(page)).first(), `byte ${at}`).toBeVisible();
-    if (!(await button.isVisible())) continue;
+    await open(page, file("copy.tegasx", content));
+    await expect(button.or(refused(page)).first(), what).toBeVisible();
+    if (!(await button.isVisible())) return "refused";
     await button.click();
-    await expect(result, `byte ${at}`).toHaveClass(/bad/, { timeout: 60_000 });
+    await expect(result, what).toBeVisible({ timeout: 60_000 });
+    return result.innerText();
+  };
+  const passed = "Every check passed, and this copy is complete.";
+  expect(await check(good, "unchanged")).toContain(passed);
+  const passing: number[] = [];
+  for (let i = 0; i < 40; i++) {
+    const at = Math.floor((i + 0.5) * (good.length / 40));
+    const copy = Buffer.from(good);
+    copy[at]! ^= 1;
+    if ((await check(copy, `byte ${at}`)).includes(passed)) passing.push(at);
   }
+  expect(passing).toEqual([]);
+  await context.close();
 });
 
 test("copies that do not belong together are not merged", async ({ page }) => {
@@ -169,16 +175,20 @@ test("a signing round refuses wrong people and documents", async ({ browser }, i
     await expect(refused(page), `${author} / ${signers}`).toContainText(reason, { timeout: 60_000 });
   }
   const source = readFileSync(join(folder, "uat.tegas"), "utf8");
-  for (const wrong of ["", "hello", source.replace("uat@1.0", "nothing@1.0")]) {
+  for (const [wrong, reason] of [
+    ["", "S3001"],
+    ["hello", "S3001"],
+    [source.replace("uat@1.0", "nothing@1.0"), "The profile `nothing@1.0` was not found"],
+  ] as const) {
     await fillRound(page);
     await page.getByLabel("Document (.tegas)").setInputFiles(file("wrong.tegas", wrong));
     await seal.click();
-    await expect(refused(page), wrong.slice(0, 40)).toBeVisible({ timeout: 60_000 });
+    await expect(refused(page), wrong.slice(0, 40)).toContainText(reason, { timeout: 60_000 });
   }
   await fillRound(page);
   await page.getByLabel("Attached files (if the document uses them)").setInputFiles([]);
   await seal.click();
-  await expect(refused(page)).toBeVisible({ timeout: 60_000 });
+  await expect(refused(page)).toContainText("T1704 `login.png` is not attached", { timeout: 60_000 });
   await context.close();
 });
 
@@ -208,13 +218,13 @@ test("a changed or missing login token signs nothing", async ({ browser }, info)
     const answer = JSON.parse(body);
     return JSON.stringify({ ...answer, id_token: change(answer.id_token.split(".")) });
   };
-  for (const [what, status, change] of [
-    ["another name", 200, changed((t) => [t[0], part({ ...claims(t), name: "Somebody" }), t[2]].join("."))],
-    ["no signature", 200, changed((t) => `${part({ alg: "none" })}.${t[1]}.`)],
-    ["no token", 200, () => "{}"],
-    ["no JSON", 200, () => "<html>"],
-    ["server error", 500, () => "{}"],
-  ] as [string, number, (body: string) => string][]) {
+  for (const [what, status, reason, change] of [
+    ["another name", 200, "S5010", changed((t) => [t[0], part({ ...claims(t), name: "Somebody" }), t[2]].join("."))],
+    ["no signature", 200, "S5002", changed((t) => `${part({ alg: "none" })}.${t[1]}.`)],
+    ["no token", 200, "no id_token in the answer", () => "{}"],
+    ["no JSON", 200, "JSON", () => "<html>"],
+    ["server error", 500, "HTTP 500", () => "{}"],
+  ] as [string, number, string, (body: string) => string][]) {
     const { context, page } = await visitor(browser, info, provider, failures);
     let used = false;
     await context.route(`${provider.issuer}/token`, async (route) => {
@@ -224,7 +234,7 @@ test("a changed or missing login token signs nothing", async ({ browser }, info)
     });
     await openAs(page, sealed, BUDI);
     await (await toLogin(page)).click();
-    await expect(refused(page), what).toBeVisible({ timeout: 60_000 });
+    await expect(refused(page), what).toContainText(reason, { timeout: 60_000 });
     await expect(added(page), what).toBeHidden();
     expect(used, what).toBe(true);
     await context.close();
@@ -280,7 +290,7 @@ test("nobody signs before the author, twice, or rejects without a reason", async
   await open(page, yes);
   await page.getByLabel("I am").selectOption("1");
   await go.click();
-  await expect(refused(page)).toBeVisible({ timeout: 60_000 });
+  await expect(refused(page)).toContainText("S4014", { timeout: 60_000 });
 
   // One person who signs one copy and rejects another: not complete.
   const no = join(folder, "no.tegasx");
@@ -292,6 +302,7 @@ test("nobody signs before the author, twice, or rejects without a reason", async
   const { button, result } = checking(page);
   await button.click();
   await expect(result).toHaveClass(/bad/, { timeout: 120_000 });
+  await expect(page.locator(".output li", { hasText: "S4013" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Make the final PDF" })).toHaveCount(0);
   await expect(page.locator(".reason", { hasText: "<b>no</b>" }).first()).toBeVisible();
   await context.close();
@@ -319,11 +330,6 @@ test("the editor stands odd and hostile text", async ({ page }) => {
     void dialog.accept();
   });
   await page.goto("/editor.html");
-  const type = (value: string) =>
-    text(page).evaluate((area: HTMLTextAreaElement, value) => {
-      area.value = value;
-      area.dispatchEvent(new Event("input", { bubbles: true }));
-    }, value);
   // Each of these is an error. The good text before it shows that the page still checks.
   for (const [what, value] of [
     ["empty", ""],
@@ -339,9 +345,9 @@ test("the editor stands odd and hostile text", async ({ page }) => {
     ["many errors", record("[x]{count} ".repeat(3000))],
     ["a deep formula", record(`\`${"\\frac{1}{".repeat(400)}1${"}".repeat(400)}\`{math}`)],
   ] as const) {
-    await type(record("fine"));
+    await setText(page, record("fine"));
     await expect(status(page), `before ${what}`).toContainText("No problems found.");
-    await type(value);
+    await setText(page, value);
     await expect(status(page), what).not.toContainText("No problems found.");
   }
   await page.getByRole("tab", { name: "Preview" }).click();
@@ -355,7 +361,7 @@ test("the editor stands odd and hostile text", async ({ page }) => {
       ["marker-5", "", "| N {count} |", "|-----------|", ...Array.from({ length: 5000 }, (_, i) => `| ${i} |`)].join("\n"),
     ), "marker-5"],
   ] as const) {
-    await type(value);
+    await setText(page, value);
     await expect(preview, what).toContainText(shown);
     const active = await preview.evaluate(
       (host) => host.shadowRoot!.querySelectorAll('script, [onerror], a[href^="javascript"], a[href^="data"]').length,

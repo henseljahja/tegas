@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
-import { watch } from "./helpers.ts";
+import { setText, watch } from "./helpers.ts";
 import { root } from "./setup.ts";
 
 test.describe.configure({ mode: "parallel" });
@@ -42,31 +42,30 @@ for (const kind of ["rules", "types", "hard", "targets"]) {
       if (!Buffer.from(source).equals(bytes) || source.includes("\r")) continue;
       if (existsSync(join(folder, "baseline.tegas")) && name.includes("bad")) continue;
       if (OWN_PROFILE.includes(`${kind}/${name}`)) continue;
-      const found = await page.getByLabel("Document text").evaluate(async (area: HTMLTextAreaElement, source) => {
-        const type = async (value: string) => {
-          const panel = document.querySelector("#panel")!;
-          const drawn = new Promise<void>((done) => {
-            const seen = new MutationObserver(() => {
-              seen.disconnect();
-              done();
-            });
-            seen.observe(panel, { childList: true, subtree: true });
+      // The list is drawn anew after each check, also when nothing in it changes.
+      await page.evaluate(() => {
+        const panel = document.querySelector("#panel")!;
+        (window as unknown as { drawn: Promise<void> }).drawn = new Promise((done) => {
+          const seen = new MutationObserver(() => {
+            seen.disconnect();
+            done();
           });
-          area.value = value;
-          area.dispatchEvent(new Event("input", { bubbles: true }));
-          await drawn;
-        };
-        await type(source);
-        return [...document.querySelectorAll("#panel .problems li")].map((item) => {
-          const text = item.textContent!;
-          return `${/[A-Z]\d{4}/.exec(text)?.[0]} ${/line (\d+)/i.exec(text)?.[1]}`;
+          seen.observe(panel, { childList: true });
         });
-      }, source);
+      });
+      await setText(page, source);
+      await page.evaluate(() => (window as unknown as { drawn: Promise<void> }).drawn);
+      const found = (await page.locator("#panel .problems li").allTextContents()).map(
+        (text) => `${/[A-Z]\d{4}/.exec(text)?.[0]} ${/line (\d+)/i.exec(text)?.[1]}`,
+      );
       const profile = /^profile: *(\S+)/m.exec(source)?.[1];
       const lacks = !profiles.includes(`${profile}.json`);
-      const want = json("cases", kind, name, "diagnostics.json").map((d: { code: string; line: number }) => `${d.code} ${d.line}`);
+      const want: string[] = json("cases", kind, name, "diagnostics.json").map((d: { code: string; line: number }) => `${d.code} ${d.line}`);
       // The page has no attachments here, and no profile that only the tests use.
-      const same = (list: string[]) => list.filter((d) => !d.startsWith("T1704") && !(lacks && d === "T2001 3")).sort();
+      // It must report more than the case then, and never less.
+      if (lacks && !want.includes("T2001 3")) want.push(...found.filter((d) => d === "T2001 3"));
+      const attached = json("cases", kind, name, "case.json").attachments?.length;
+      const same = (list: string[]) => list.filter((d) => !attached || !d.startsWith("T1704")).sort();
       if (same(found).join() !== same(want).join()) wrong.push({ name, want, found });
       compared++;
     }
@@ -114,6 +113,8 @@ test("each broken sealed file is refused, or fails with its codes", async ({ pag
     const result = card.locator(".output .alert").first();
     await expect(result, name).toBeVisible({ timeout: 60_000 });
     // No provider of these files is trusted, so not even a good one may pass.
+    // About one file in five has no code that the page can reach: for those
+    // this shows only that the page stands them.
     await expect(result, name).toHaveClass(/bad/);
     const found = await card.locator(".output li").allInnerTexts();
     const missing = want.filter(
@@ -150,6 +151,7 @@ test("each part of each sample exports in each format, or says why not", async (
   page.on("dialog", (dialog) => void dialog.accept());
   const wrong: unknown[] = [];
   let exported = 0;
+  const met = new Set<string>();
   for (const { file } of json("samples/samples.json") as { file: string }[]) {
     const sample = file.replace(/\.tegas$/, "");
     const source = readFileSync(join(conformance, "samples", `${sample}.tegas`), "utf8");
@@ -200,9 +202,11 @@ test("each part of each sample exports in each format, or says why not", async (
     for (const { what, good, said } of rows) {
       const reason = REFUSED.find(([which]) => which.test(`${sample} ${what}`))?.[1];
       if (reason ? good || !said.includes(reason) : !good) wrong.push({ sample, what, said });
+      else if (reason) met.add(reason);
       else exported++;
     }
   }
   expect(wrong).toEqual([]);
+  expect([...met].sort()).toEqual(REFUSED.map(([, reason]) => reason).sort());
   expect(exported).toBeGreaterThan(500);
 });

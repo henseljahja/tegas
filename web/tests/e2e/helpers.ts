@@ -124,6 +124,21 @@ export async function fits(page: Page): Promise<void> {
   expect(found).toEqual({ wide: 0, small: [], unnamed: [], narrow: [] });
 }
 
+/** Puts a whole text in the editor at once. Typing or `fill` is slow for a large one. */
+export async function setText(page: Page, value: string): Promise<void> {
+  await page.getByLabel("Document text").evaluate((area: HTMLTextAreaElement, value) => {
+    area.value = value;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);
+}
+
+/** Opens a sealed file as one of its people. */
+export async function openAs(page: Page, sealed: string, email: string): Promise<void> {
+  await page.goto("/");
+  await page.getByLabel("Open a sealed file (.tegasx)").setInputFiles(sealed);
+  await page.getByLabel("I am").selectOption({ label: `${nameOf(email)} <${email}>` });
+}
+
 /** Checks the open file, accepts its warnings and gives the button to log in. */
 export async function toLogin(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Check the file and continue" }).click();
@@ -136,10 +151,7 @@ export async function toLogin(page: Page): Promise<Locator> {
 
 /** Opens a sealed file, signs or rejects as `email`, and saves the result. */
 export async function signAs(page: Page, sealed: string, email: string, out: string, reason?: string): Promise<void> {
-  await page.goto("/");
-  await page.getByLabel("Open a sealed file (.tegasx)").setInputFiles(sealed);
-  const who = page.getByLabel("I am");
-  await who.selectOption({ label: `${nameOf(email)} <${email}>` });
+  await openAs(page, sealed, email);
   if (reason) {
     await page.getByRole("radio", { name: "Reject" }).check();
     await page.getByLabel("Reason for rejecting").fill(reason);
