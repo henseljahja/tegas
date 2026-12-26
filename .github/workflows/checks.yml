@@ -112,6 +112,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
       # The tests compare each binding with the command.
       - run: cargo build --locked -p tegas-cli
       - name: format, lint and Rust tests
@@ -144,29 +147,65 @@ jobs:
           npm run build
           npm test
 
-  # The release workflow runs only for a tag, so try its build script here.
+  # The release workflow runs only for a tag, so try what it builds here.
   release-build:
-    name: release build (${{ matrix.name }})
+    name: release build
     if: github.event_name != 'schedule' && startsWith(github.ref, 'refs/heads/ci/')
+    uses: ./.github/workflows/build.yml
+
+  # action.yml, with a program built here in the place of a release.
+  action:
+    name: action (${{ matrix.os }})
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-24.04 }
-          - { name: linux-arm64, os: ubuntu-24.04-arm }
-          - { name: macos-arm64, os: macos-15 }
-          - { name: windows-x86_64, os: windows-2025 }
+          - { os: ubuntu-24.04, file: tegas-linux-x86_64 }
+          - { os: macos-15, file: tegas-macos-arm64 }
+          - { os: windows-2025, file: tegas-windows-x86_64.exe }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # GitHub's arm image has a broken copy of this Rust version. Repairing it
-      # fails now and then, so take it away and let cargo install a whole one.
-      - if: runner.os == 'Linux' && runner.arch == 'ARM64'
-        run: rustup toolchain uninstall "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
-      - run: scripts/release-build.sh ${{ matrix.name }}
+      - name: a made-up release and a wrong document
+        env:
+          FILE: ${{ matrix.file }}
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: |
+          cargo build --locked -p tegas-cli
+          exe=""
+          [ "$RUNNER_OS" != Windows ] || exe=.exe
+          mkdir -p files bad
+          cp "target/debug/tegas$exe" "files/$FILE"
+          python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path("files",sys.argv[1]); pathlib.Path("files/SHA256SUMS").write_bytes(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n".encode())' "$FILE"
+          echo "Hello." > bad/wrong.tegas
+          if [ "$RUNNER_OS" = Windows ]; then url="file:///$(cygpath -m "$PWD/files")"; else url="file://$PWD/files"; fi
+          echo "TEGAS_DOWNLOAD_URL=$url" >> "$GITHUB_ENV"
+      - name: right documents pass
+        uses: ./
+        with:
+          files: |
+            conformance/samples/minutes-weekly-en.tegas
+            conformance/samples/api-*.tegas
+      - name: a wrong document fails
+        id: wrong
+        continue-on-error: true
+        uses: ./
+        with:
+          files: bad/*.tegas
+      - name: no file fails
+        id: none
+        continue-on-error: true
+        uses: ./
+        with:
+          files: nothing/*.tegas
+      - env:
+          WRONG: ${{ steps.wrong.outcome }}
+          NONE: ${{ steps.none.outcome }}
+        run: test "$WRONG $NONE" = "failure failure"
 
   outputs:
     name: PDF bytes (${{ matrix.name }})
