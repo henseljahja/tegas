@@ -26,6 +26,72 @@ fn a_mark_beside_a_character_that_is_left_out_makes_no_error() {
     }
 }
 
+/// Found by the fuzz target `office`, as are the tests below.
+#[test]
+fn bold_italic_text_keeps_only_the_bold() {
+    let import = draft("## A\n\n***a*** and _**b**_\n");
+    assert!(import.tegas.contains("**a** and **b**"), "{}", import.tegas);
+    said(&import, "Italic was left out of bold text");
+}
+
+#[test]
+fn the_marks_of_a_link_go_around_it() {
+    let import = draft("## A\n\n[**a**](https://a.example) [*`b`*](https://b.example)\n");
+    for wanted in ["**[a](https://a.example)**", "*[`b`](https://b.example)*"] {
+        assert!(import.tegas.contains(wanted), "{wanted}\n{}", import.tegas);
+    }
+}
+
+#[test]
+fn code_spans_side_by_side_become_one() {
+    let import = draft("## A\n\n`a`~~`b`~~ and $~$$~$\n\n\\``c`\n");
+    for wanted in ["`ab`", "`~~`", "\\``c`"] {
+        assert!(import.tegas.contains(wanted), "{wanted}\n{}", import.tegas);
+    }
+}
+
+#[test]
+fn characters_that_nfc_changes_make_no_error() {
+    for text in [
+        "a\u{1FEF}b",
+        "```\n\u{1FEF}\u{1FEF}\u{1FEF}\n```",
+        "=\u{338} <\u{1}\u{338}",
+        "a \\<\u{338} **b**\\>\u{338}",
+        "e\u{301}**b**",
+    ] {
+        draft(text);
+    }
+}
+
+#[test]
+fn a_formula_or_code_that_a_cell_cannot_hold_stays_text() {
+    let import = draft("| a | b |\n|---|---|\n| $\\\\|x\\\\|$ | `y\\\\\\|` |\n");
+    said(&import, "A formula was kept as text");
+    said(&import, "A code mark was left out");
+}
+
+#[test]
+fn the_language_of_a_code_block_is_in_lower_case() {
+    let import = draft("```Rust\n```\n\n~~~a_b\nx\n~~~\n");
+    assert!(import.tegas.contains("```rust\n```"), "{}", import.tegas);
+    said(&import, "the name of the language of a code block: a_b");
+}
+
+#[test]
+fn a_draft_with_a_line_over_the_limit_is_refused() {
+    let words = "word ".repeat(14_000);
+    for text in [words.clone(), format!("| a |\n|---|\n| {words}|\n")] {
+        let error = import_md(text.as_bytes()).unwrap_err();
+        assert!(error.message.contains("too long"), "{error}");
+    }
+}
+
+#[test]
+fn a_list_after_a_paragraph_of_an_item_counts_from_1() {
+    let import = draft("1. a\n\n   1. b\n\n   c\n\n   1. d\n");
+    assert!(import.tegas.contains("1. d"), "{}", import.tegas);
+}
+
 #[test]
 fn a_file_becomes_a_draft() {
     let import = draft(

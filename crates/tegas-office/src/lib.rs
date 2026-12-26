@@ -203,6 +203,21 @@ pub fn export_xlsx_table(
     xlsx::write(&doc, None, options.allow_long_numbers, Some(table))
 }
 
+/// Refuses a draft that is over a limit of the format (SPEC section 16). A
+/// paragraph, row or line of code is not broken to make it fit.
+fn checked(import: Import) -> Result<Import, OfficeError> {
+    let long = |line: &str| line.chars().count() > tegas_core::MAX_LINE;
+    if import.tegas.len() > tegas_core::MAX_BYTES {
+        return Err(limits::too_much("much text"));
+    }
+    if import.tegas.lines().any(long) {
+        return Err(OfficeError::new(
+            "The file has a paragraph, row or line that is too long. Break it up",
+        ));
+    }
+    Ok(import)
+}
+
 /// Reads a Word file.
 pub fn import_docx(bytes: &[u8], options: &ImportOptions) -> Result<Import, OfficeError> {
     let package = zip::open(bytes)?;
@@ -212,12 +227,12 @@ pub fn import_docx(bytes: &[u8], options: &ImportOptions) -> Result<Import, Offi
         Ok(None) => EmbeddedSource::None,
         Ok(Some(source)) => compare::docx(source, &read, options),
     };
-    Ok(draft::from_docx(read, source))
+    checked(draft::from_docx(read, source))
 }
 
 /// Reads a Markdown file (GFM). There is no embedded source.
 pub fn import_md(bytes: &[u8]) -> Result<Import, OfficeError> {
-    Ok(draft::from_docx(
+    checked(draft::from_docx(
         read_md::read(bytes)?,
         EmbeddedSource::None,
     ))
@@ -232,5 +247,5 @@ pub fn import_xlsx(bytes: &[u8], options: &ImportOptions) -> Result<Import, Offi
         Ok(None) => EmbeddedSource::None,
         Ok(Some(source)) => compare::xlsx(source, &read, options),
     };
-    Ok(draft::from_xlsx(read, source))
+    checked(draft::from_xlsx(read, source))
 }

@@ -2735,6 +2735,7 @@ dependencies = [
  "sha2",
  "tegas-core",
  "tegas-theme",
+ "unicode-normalization",
 ]
 
 [[package]]
